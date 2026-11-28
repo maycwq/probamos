@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
 import { describe, expect, it } from 'vitest';
 import { checkPublicUrl, gameSocketUrl, joinUrl } from '../../src/shared/publicUrl.ts';
-import { loadConfig } from '../config.ts';
+import { databaseUrlFrom, loadConfig } from '../config.ts';
 import { setup } from './harness.ts';
 
 const prod = { NODE_ENV: 'production', STATION_KEY: 'k' } as NodeJS.ProcessEnv;
@@ -97,5 +97,31 @@ describe('game server socket', () => {
     expect(gameSocketUrl('https://www.probamos.fun', 'https://jogo.example.org')).toBe('wss://jogo.example.org/ws');
     expect(gameSocketUrl('https://www.probamos.fun', ' https://jogo.example.org/ ')).toBe('wss://jogo.example.org/ws');
     expect(gameSocketUrl('https://www.probamos.fun', 'https://jogo.example.org:8443')).toBe('wss://jogo.example.org:8443/ws');
+  });
+});
+
+describe('database address', () => {
+  const neon = 'postgresql://owner:p%40ss@ep-example-pooler.us-east-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require';
+
+  it('takes off what copying from a dashboard adds', () => {
+    for (const pasted of [neon, ` ${neon} `, `"${neon}"`, `'${neon}'`, `DATABASE_URL=${neon}`, `DATABASE_URL="${neon}"`, `psql '${neon}'`]) {
+      expect(databaseUrlFrom(pasted), pasted).toBe(neon);
+    }
+  });
+
+  it('stops with a clear message, never with the value, when it is not a postgres URL', () => {
+    for (const bad of ['neondb', 'ep-example-pooler.us-east-1.aws.neon.tech', 'https://console.neon.tech/app/projects/x', '"postgresql://']) {
+      expect(() => databaseUrlFrom(bad), bad).toThrow(/must be a connection string that starts with postgresql:\/\//);
+    }
+    try {
+      databaseUrlFrom('secret-value-xyz');
+    } catch (error) {
+      expect((error as Error).message).not.toContain('secret-value-xyz');
+    }
+  });
+
+  it('is optional', () => {
+    expect(databaseUrlFrom(undefined)).toBeNull();
+    expect(databaseUrlFrom('  ')).toBeNull();
   });
 });
