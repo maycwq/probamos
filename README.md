@@ -37,6 +37,14 @@ The rules are not repeated here. Decisions taken where the spec is silent, and t
 - **Surfaces:** each game has its own plane (ojos lilac, bancada moss, cartas butter); the lobby is guava like the poster; the result is the one ink screen.
 - **Scenes:** every game happens in an illustrated room built from flat shapes: ojos in a pastry shop vitrine, la bancada in a kitchen with an island whose top is the composition area, the cards on an easel on a kitchen counter, and the result on Ramiro's stage. Depth comes from drawn surfaces, flat shadows and overlaps, never from CSS effects. Inside scenes nothing is outlined in ink, like the masters; ink outlines mean feedback. All scenery is a provisional complement, see [docs/art-direction.md](docs/art-direction.md).
 
+## languages
+
+Four languages: español, português, english and français. Each phone chooses its own on the entry screen; the stage speaks one language per round, set by the team between rounds. Functional text is complete and plain in every language; Spanish mixes in only through Ramiro's lines (portunhol, Spanglish, fragnol). The cards game keeps its rule: verbs in Spanish, guesses in Portuguese, now said explicitly in every language. See [docs/languages.md](docs/languages.md), including what accepting answers in other languages would require.
+
+## motion
+
+Motion follows the illustration: Ramiro moves only as a whole drawing (anticipation, a pose swap hidden in the motion, a settle, a slow idle), scene objects react on their own (a ticket swings on its rail, covers lift before they drop), and Allo moves on its own axes (weight and roundness) in the countdown, Ramiro's words, the scores and the winner's name. Everything has a still equivalent with reduced motion. See [docs/motion.md](docs/motion.md) for the references examined frame by frame and the decisions.
+
 ## development
 
 Vite + React + TypeScript on the client, a Node server with `ws`, plain CSS with custom properties and CSS Modules, Vitest. The server runs TypeScript directly through Node's type stripping, so there is no server build step. Requires Node 22.18 or newer.
@@ -63,6 +71,7 @@ In development the station key is `dev`. Open `/stage?key=dev` on the notebook a
 | `LEDGER_FILE` | `data/ledger.json` | stock, reservations and deliveries; `memory` keeps nothing |
 | `ALLOW_DEVELOPMENT_CONTENT` | on outside production | `1` lets unapproved challenges run in production |
 | `CARDS_COUNT` | 5 | regular cards per match |
+| `STAGE_LANG` | `pt` | language of the stage at boot: `pt`, `es`, `en` or `fr` (the team can change it between rounds) |
 | `TIMINGS` | see `src/shared/timings.ts` | JSON with any of `voteWindow`, `readyTimeout`, `preloadTimeout`, `leadIn`, `eyesObserve`, `eyesChange`, `eyesAnswer`, `bancadaAssemble`, `cardsGuess`, `cardsFlip`, `revealHold`, `resultHold`, `disconnectGrace`, `resumeDelay`, in milliseconds |
 
 None of the default durations comes from a test with visitors.

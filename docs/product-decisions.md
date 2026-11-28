@@ -82,3 +82,10 @@ When an open point is decided, move it to the decided list. When a decision chan
 - The fair network: Wi-Fi or hotspot, HTTPS, WebSockets, and whether a local server is viable.
 - iOS Safari and Android Chrome on real devices.
 - Interface language choice (pt-BR, es, en) and a review of Ramiro's lines against `05 · verbal identity`.
+
+## languages and Ramiro's voice
+
+- **Each phone chooses its language; the stage has one language per round.** The team sets it between rounds; the server refuses a change during a match. See [languages.md](languages.md).
+- **The cards rule is unchanged:** Spanish verbs, Portuguese guesses, checked against the approved Portuguese answers. Every language now says so explicitly. Accepting other answer languages needs approved keys per language, normalization per language and a fairness decision; the requirements are in [languages.md](languages.md).
+- **Ramiro speaks in short optional lines tied to real states,** kept apart from functional text. Silent during the challenge and during technical problems; never mocking a miss. French lines need native review.
+- **Information that belongs to the place is drawn into it:** in la bancada the counts and the scoring rule are an order ticket clipped to the kitchen wall, and the attempts hang as order tickets at the reveal. Timers, phase labels and the participant rail stay stable interface.
