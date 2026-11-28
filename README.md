@@ -35,6 +35,7 @@ The rules are not repeated here. Decisions taken where the spec is silent, and t
 - **Type:** [Allo](https://allo.joshpuckett.me) by Josh Puckett (SIL OFL 1.1), the Regular, Bold and Black static fonts the Figma styles use, served from `public/fonts/allo` with the license. The stage scales one composition unit with the viewport so that at 1366 px wide it matches the Figma text styles.
 - **Artwork:** sweets, signatures and Ramiro are the official components exported as SVG with their paths untouched (`public/art`). The lettering is always the vector asset, never set as text.
 - **Surfaces:** each game has its own plane (ojos lilac, bancada moss, cartas butter); the lobby is guava like the poster; the result is the one ink screen.
+- **Scenes:** la bancada happens on an illustrated bench (tray, dishes, sweets waiting in front); ojos stays a framed composition; the cards are editorial. Inside scenes nothing is outlined in ink, like the masters; ink outlines mean feedback. Dish, tray edge and card edge are provisional complements, see [docs/art-direction.md](docs/art-direction.md).
 
 ## development
 
@@ -92,7 +93,7 @@ public/
 
 `npm test` runs the referee through the same routing the WebSocket uses, with a manual clock. It covers the acceptance scenarios that don't need a device: two and three players, ties and technical draw in the three games, late and duplicate answers, synonym and accent normalization, short and long disconnections, replacement and the third-failure cancel, device handover, abandonment, ineligible winner, repeated delivery, no stock, commands after the end, borrowed phone reuse, and malformed messages.
 
-Full matches of the three games were also played in Chromium with one stage, one staff screen and three phones (390, 375 and 320 px wide), including reloads, a phone lost past the grace period, a handover, an abandonment, mouse and touch dragging, tap-to-place, keyboard placement and reduced motion. Those scripts are not part of the repository yet.
+Full matches of the three games were also played in Chromium with one stage, one staff screen and three phones (390, 375 and 320 px wide), including reloads, a phone lost past the grace period, a handover, an abandonment, mouse and touch dragging, tap-to-place, keyboard placement, and reduced motion for the card turn and for bancada. Those scripts are not part of the repository yet.
 
 ## content
 
@@ -100,7 +101,7 @@ Full matches of the three games were also played in Chromium with one stage, one
 | --- | --- | --- |
 | ojos | approved derived variant per challenge, 6 + extras + reserves | 11 development challenges using a mirrored master as a stand-in |
 | bancada | prepared pieces, slots and two validated compositions + extras | whole masters as pieces, 7 development compositions |
-| cartas | approved verbs, Portuguese synonyms and an action illustration per card | 10 development cards from the recipe; meanings under review, no illustrations |
+| cartas | approved verbs, Portuguese synonyms and an action illustration per card | 10 development cards from the recipe; meanings under review; illustrations to be supplied, the stage already preloads them once referenced |
 
 Production refuses development content unless `ALLOW_DEVELOPMENT_CONTENT=1`. The stage and the staff screen say when it is running.
 

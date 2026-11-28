@@ -46,11 +46,14 @@ When an open point is decided, move it to the decided list. When a decision chan
 - **The stage shows the target composition during assembly;** the phone shows the same proportional plate with empty slots and the tray in canonical order. A placed piece leaves a marked gap in the tray, so nothing shifts while correcting.
 - **Every change is sent as a draft.** If time runs out, the last arrangement the server received counts, even incomplete, as the spec says. Confirming with empty slots asks once; a complete arrangement confirms directly.
 - **The snap is a short settle with no bounce.** The piece ends exactly in the slot; nothing is validated while dragging.
+- **The composition area is a tray with one dish per slot, on a moss bench.** An empty dish is the destination cue; the slot button remains the whole slot, and outlines only appear as feedback (held piece, slot under the finger, right, wrong). Dish, tray edge and card edge are provisional shapes from the palette, listed in [art-direction.md](art-direction.md).
+- **On the stage Ramiro presents the tray from beside it**, never over a slot. The stage shows the full target anyway, so his presence carries no information.
 
 ### cartas de verbos culinários
 
 - **The stage never shows what anyone typed,** not even after the flip. It shows who discovered the meaning; each phone shows its own guess. A wrong guess stays private.
-- **The back of the card only exists after the window closes,** so the flip cannot show it early. The illustration area says "em produção" until a real illustration exists. When illustrations are approved, the stage will need the reference during preparation to preload it; that is not built yet because there is nothing to preload.
+- **Front cream, back guava, as in the spec's card example.** No ink outline: the card's thickness is a flat edge one tone darker than each face. The turn lifts the card, turns it and sets it down within `cardsFlip`; with reduced motion the faces swap at once.
+- **The back of the card only exists after the window closes,** so the flip cannot show it early. The illustration area says "em produção" until a real illustration exists. Once a card has an approved illustration, the stage receives its reference during preparation and decodes it before ACKing; phones never receive it before the flip.
 - **The guess field and the confirm button sit in the upper half of the phone** so the virtual keyboard never covers them. Autocorrect and spell check are off: they would change Portuguese words on their own.
 
 ### result and prize
