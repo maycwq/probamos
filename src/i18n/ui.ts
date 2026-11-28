@@ -100,6 +100,7 @@ const pt = {
     operator: 'A equipe cancelou a rodada. Sem vencedor.',
     failures: 'A conexão falhou vezes demais para a disputa continuar justa. Sem vencedor.',
     'no-content': 'Acabaram os desafios preparados para esta partida. Sem vencedor.',
+    restart: 'O servidor do jogo reiniciou no meio da rodada, então ela não vale. Sem vencedor.',
   } as Record<string, string>,
   language: { label: 'idioma', choose: 'Escolha o idioma deste celular.' },
   join: {
@@ -275,6 +276,7 @@ const pt = {
   },
   stage: {
     opening: 'abrindo a barraca…',
+    waking: 'O servidor do jogo pode levar até um minuto para acordar na primeira vez do dia.',
     offline: 'palco sem conexão com o servidor · tentando de novo',
     devContent: 'conteúdo de desenvolvimento · não homologado',
     lobby: {
@@ -477,6 +479,7 @@ const es: Dict = {
     operator: 'El equipo ha cancelado la ronda. No hay ganador.',
     failures: 'La conexión ha fallado demasiadas veces para seguir con una partida justa. No hay ganador.',
     'no-content': 'Se han acabado los desafíos preparados para esta partida. No hay ganador.',
+    restart: 'El servidor del juego se ha reiniciado a mitad de la ronda, así que no cuenta. No hay ganador.',
   },
   language: { label: 'idioma', choose: 'Elige el idioma de este móvil.' },
   join: {
@@ -652,6 +655,7 @@ const es: Dict = {
   },
   stage: {
     opening: 'abriendo el puesto…',
+    waking: 'El servidor del juego puede tardar hasta un minuto en despertar la primera vez del día.',
     offline: 'escenario sin conexión con el servidor · reintentando',
     devContent: 'contenido de desarrollo · no homologado',
     lobby: {
@@ -852,6 +856,7 @@ const en: Dict = {
     operator: 'The team cancelled the round. No winner.',
     failures: 'The connection failed too many times for the match to stay fair. No winner.',
     'no-content': 'The challenges prepared for this match ran out. No winner.',
+    restart: "The game server restarted in the middle of the round, so it doesn't count. No winner.",
   },
   language: { label: 'language', choose: 'Choose the language for this phone.' },
   join: {
@@ -1027,6 +1032,7 @@ const en: Dict = {
   },
   stage: {
     opening: 'opening the stand…',
+    waking: 'The game server can take up to a minute to wake up the first time each day.',
     offline: 'stage disconnected from the server · trying again',
     devContent: 'development content · not approved',
     lobby: {
@@ -1227,6 +1233,7 @@ const fr: Dict = {
     operator: 'L’équipe a annulé la partie. Pas de gagnant.',
     failures: 'La connexion a échoué trop souvent pour que la partie reste équitable. Pas de gagnant.',
     'no-content': 'Les défis préparés pour cette partie sont épuisés. Pas de gagnant.',
+    restart: 'Le serveur du jeu a redémarré en pleine partie, elle ne compte donc pas. Pas de gagnant.',
   },
   language: { label: 'langue', choose: 'Choisis la langue de ce téléphone.' },
   join: {
@@ -1402,6 +1409,7 @@ const fr: Dict = {
   },
   stage: {
     opening: 'ouverture du stand…',
+    waking: 'Le serveur du jeu peut mettre jusqu’à une minute à se réveiller la première fois de la journée.',
     offline: 'scène sans connexion au serveur · nouvel essai',
     devContent: 'contenu de développement · non homologué',
     lobby: {

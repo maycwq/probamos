@@ -48,7 +48,13 @@ export function Stage() {
 
   const lang: Lang = isLang(view?.lang) ? view!.lang! : 'pt';
   const t = UI[lang];
-  let scene = <div className={styles.opening}>{t.stage.opening}</div>;
+  // Before the first view the game server may still be waking up (free hosting sleeps when idle).
+  let scene = (
+    <div className={styles.opening}>
+      {t.stage.opening}
+      {station.status !== 'open' && <span className={styles.waking}>{t.stage.waking}</span>}
+    </div>
+  );
   if (session && view) {
     switch (session.phase) {
       case 'lobby':

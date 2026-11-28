@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { BancadaPublic, CardsPublic, EyesPublic } from '../../src/shared/protocol.ts';
+import type { BancadaPublic, CardsPublic, EyesPublic, LedgerStorage, Reset } from '../../src/shared/protocol.ts';
 import { CARDS_CATALOG } from '../content/cards.ts';
-import { expectOk, setup, T, type TestClient } from './harness.ts';
+import { Ledger, type LedgerData, type LedgerStore } from '../ledger.ts';
+import { expectOk, setup, T, TestClient } from './harness.ts';
 
 type Env = ReturnType<typeof setup>;
 
@@ -698,5 +699,137 @@ describe('stage language', () => {
     const reply = env.ops.send({ c: 'set-lang', lang: 'de' as never });
     expect(reply.ok).toBe(false);
     expect(reply.code).toBe('bad-request');
+  });
+});
+
+/** A store that only becomes durable when the test says so, like a remote database. */
+class SlowStore implements LedgerStore {
+  state: LedgerStorage = 'saved';
+  onState?: (state: LedgerStorage) => void;
+  durable: LedgerData | null = null;
+  /** Commit at once, like a healthy database, until a test holds the writes. */
+  auto = true;
+  private latest: LedgerData | null = null;
+  private waiters: (() => void)[] = [];
+
+  save(data: LedgerData): void {
+    this.latest = structuredClone(data);
+    if (this.auto) return this.commit();
+    if (this.state === 'saved') this.set('saving');
+  }
+
+  settled(): Promise<void> | null {
+    return this.state === 'saved' ? null : new Promise((resolve) => this.waiters.push(resolve));
+  }
+
+  /** The database answers: everything so far is durable. */
+  commit(): void {
+    this.durable = structuredClone(this.latest);
+    this.set('saved');
+    for (const resolve of this.waiters.splice(0)) resolve();
+  }
+
+  /** The database stops answering. */
+  fail(): void {
+    this.set('retrying');
+  }
+
+  private set(state: LedgerStorage): void {
+    this.state = state;
+    this.onState?.(state);
+  }
+}
+
+const microtasks = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+describe('storage and restarts', () => {
+  function winEyes(env: Env, phones: TestClient[]) {
+    env.startGame(phones, 'eyes');
+    for (let i = 0; i < 6; i++) playEyesRound(env, phones, phones.map((_, j) => j === 0));
+  }
+
+  function slowEnv() {
+    const store = new SlowStore();
+    const env = setup({ stock: 3, ledger: new Ledger(store) });
+    return { env, store };
+  }
+
+  it('confirms a delivery to the staff only once it is stored', async () => {
+    const { env, store } = slowEnv();
+    const phones = [env.phone('Ana'), env.phone('Bruno')];
+    winEyes(env, phones);
+    const award = env.stage.view().session!.award!;
+    store.auto = false;
+    const reply = env.ops.post({ c: 'deliver', resultId: award.resultId });
+    await microtasks();
+    expect(reply()).toBeUndefined();
+    store.commit();
+    await microtasks();
+    expect(reply()).toMatchObject({ ok: true });
+    expect(store.durable!.awards[award.resultId]!.status).toBe('delivered');
+    expect(store.durable!.physical).toBe(2);
+  });
+
+  it('tells the staff to hold the prize while the database does not answer, and confirming again is safe', async () => {
+    const { env, store } = slowEnv();
+    const phones = [env.phone('Ana'), env.phone('Bruno')];
+    winEyes(env, phones);
+    const award = env.stage.view().session!.award!;
+    store.auto = false;
+    const first = env.ops.post({ c: 'deliver', resultId: award.resultId });
+    store.fail();
+    expect(env.ops.view().ops!.storage).toBe('retrying');
+    env.clock.advance(8_000);
+    expect(first()).toMatchObject({ ok: false, code: 'storage' });
+    // The write keeps being retried; once it lands, a second confirmation answers at once.
+    store.auto = true;
+    store.commit();
+    expect(env.ops.view().ops!.storage).toBe('saved');
+    await microtasks();
+    expect(expectOk(env.ops.send({ c: 'deliver', resultId: award.resultId })).receipt).toBeDefined();
+    expect(env.ledger.stock().physical).toBe(2);
+    expect(store.durable!.physical).toBe(2);
+  });
+
+  it('records each round with its game and outcome', () => {
+    const env = setup({ stock: 2 });
+    const phones = [env.phone('Ana'), env.phone('Bruno')];
+    const sessionId = env.session.sessionId;
+    winEyes(env, phones);
+    expect(env.ledger.round(sessionId)).toMatchObject({ players: 2, prized: true, game: 'eyes', outcome: 'winner' });
+    // A later cancel does not rewrite a result.
+    env.station.session!.cancel('operator');
+    expect(env.ledger.round(sessionId)!.outcome).toBe('winner');
+  });
+
+  it('records a cancelled round without a winner', () => {
+    const env = setup();
+    const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
+    env.startGame([a, b], 'eyes');
+    expectOk(b.send({ c: 'leave' }));
+    expect(env.ledger.round(env.session.sessionId)).toMatchObject({ outcome: 'cancelled', reason: 'participant-left' });
+  });
+
+  it('after a restart, closes the running round without a winner, frees its unit and tells the phones why', () => {
+    const store = new SlowStore();
+    const before = setup({ stock: 2, ledger: new Ledger(store) });
+    const phones = [before.phone('Ana'), before.phone('Bruno')];
+    before.startGame(phones, 'eyes');
+    playEyesRound(before, phones, [true, false]);
+    const resume = phones[0]!.resume!;
+    expect(store.durable!.reservations[before.session.sessionId]).toBeDefined();
+
+    // The process stops; a new one boots from what was stored.
+    const ledger = new Ledger(store, structuredClone(store.durable));
+    expect(ledger.interruptOpenRounds()).toEqual([before.session.sessionId]);
+    ledger.releaseOrphanReservations();
+    expect(ledger.stock()).toMatchObject({ physical: 2, reserved: 0 });
+    expect(ledger.round(before.session.sessionId)).toMatchObject({ outcome: 'interrupted', reason: 'restart' });
+
+    const after = setup({ ledger });
+    const phone = new TestClient(after.station, 'play').hello({ resume });
+    const reset = phone.inbox.find((m): m is Reset => m.t === 'reset');
+    expect(reset).toMatchObject({ reason: 'session-ended', ended: 'restart' });
+    expect(after.stage.view().session!.phase).toBe('lobby');
   });
 });

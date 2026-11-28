@@ -51,6 +51,13 @@ export class TestClient {
   }
 
   // Event ids must be unique per participant across devices and reloads, like the real client's.
+  /** Sends without expecting the reply now (the station may answer later). */
+  post(cmd: Command, eventId = `${this.role}-${++this.n}-${Math.random().toString(36).slice(2)}`): () => Reply | undefined {
+    const view = this.view();
+    this.station.receive(this.conn, { t: 'cmd', eventId, sessionId: view.session?.sessionId, rev: view.session?.rev, cmd });
+    return () => [...this.inbox].reverse().find((m): m is Reply => m.t === 'reply' && m.eventId === eventId);
+  }
+
   send(cmd: Command, eventId = `${this.role}-${++this.n}-${Math.random().toString(36).slice(2)}`): Reply {
     const view = this.view();
     this.station.receive(this.conn, { t: 'cmd', eventId, sessionId: view.session?.sessionId, rev: view.session?.rev, cmd });
@@ -72,9 +79,9 @@ export class TestClient {
   }
 }
 
-export function setup(options: { stock?: number; cardsCount?: number; seed?: number; prize?: boolean; publicUrl?: string | null; stageOrigin?: string } = {}) {
+export function setup(options: { stock?: number; cardsCount?: number; seed?: number; prize?: boolean; publicUrl?: string | null; stageOrigin?: string; ledger?: Ledger } = {}) {
   const clock = new ManualClock();
-  const ledger = new Ledger(null);
+  const ledger = options.ledger ?? new Ledger();
   ledger.setPhysical(options.stock ?? 5);
   if (options.prize === false) ledger.setPrizeEnabled(false);
   const station = new Station({

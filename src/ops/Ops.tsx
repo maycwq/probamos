@@ -74,6 +74,7 @@ export function Ops() {
         <p className={styles.flags}>
           <span data-bad={!ops.stageConnected ? '' : undefined}>{ops.stageConnected ? 'palco conectado' : 'palco desconectado'}</span>
           {station.status !== 'open' && <span data-bad="">sem conexão com o servidor</span>}
+          {ops.storage === 'retrying' && <span data-bad="">banco de dados sem resposta: não entregue prêmios até esta faixa sumir</span>}
           {ops.developmentContent && <span>conteúdo de desenvolvimento</span>}
         </p>
       </header>

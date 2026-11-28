@@ -449,6 +449,7 @@ export class Session {
       this.reserved = this.o.ledger.reserve(this.sessionId);
       if (!this.reserved) this.prize = { mode: 'unprized', reason: 'no-stock' };
     }
+    this.o.ledger.roundOpened(this.sessionId, this.participants.length, this.prize.mode === 'prized');
     this.phase = 'voting';
     this.vote = { eligible, deadlineAt: this.o.clock.now() + this.o.timings.voteWindow, closed: false };
     this.setTimer(this.o.timings.voteWindow, () => this.closeVote());
@@ -489,6 +490,7 @@ export class Session {
   /** Someone left or didn't confirm before the start: reopen seats, clear votes and readiness. */
   private backToLobby(): void {
     this.clearTimer();
+    this.o.ledger.roundClosed(this.sessionId, 'back-to-lobby');
     this.phase = 'lobby';
     this.vote = undefined;
     this.game = undefined;
@@ -707,6 +709,7 @@ export class Session {
       tiebreakScores,
       finalizedAt: now,
     };
+    this.o.ledger.roundClosed(this.sessionId, winner ? 'winner' : 'technical-draw', { game: this.game });
     if (winner && this.reserved) {
       const checkCode = shortCode(4);
       this.o.ledger.recordAward({
@@ -850,6 +853,8 @@ export class Session {
   cancel(reason: NonNullable<SessionView['endedReason']>): void {
     if (this.isTerminal()) return;
     this.clearAllTimers();
+    // A result already recorded stays; anything still running ends here without a winner.
+    this.o.ledger.roundClosed(this.sessionId, 'cancelled', { game: this.game, reason });
     if (this.phase === 'award' && this.award?.status === 'pending') {
       // The result was already final: keep it, record the prize as not handed out.
       this.o.ledger.closeWithoutDelivery(this.award.resultId, 'not-collected', 'rodada encerrada pela equipe');

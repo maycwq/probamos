@@ -95,7 +95,7 @@ export type RejectCode =
   | 'bad-request' | 'unauthorized' | 'no-session' | 'session-ended' | 'join-closed'
   | 'join-code' | 'full' | 'wrong-phase' | 'not-in-play' | 'stale-challenge'
   | 'deadline' | 'already-committed' | 'invalid-answer' | 'not-eligible'
-  | 'need-players' | 'not-connected' | 'unknown-result' | 'handover';
+  | 'need-players' | 'not-connected' | 'unknown-result' | 'handover' | 'storage';
 
 export interface Receipt {
   receiptId: string;
@@ -306,7 +306,8 @@ export interface SessionView {
   pause?: PauseView;
   result?: ResultView;
   award?: AwardView;
-  endedReason?: 'closed' | 'participant-left' | 'operator' | 'failures' | 'no-content';
+  /** 'restart': the game server restarted while the round was running. */
+  endedReason?: 'closed' | 'participant-left' | 'operator' | 'failures' | 'no-content' | 'restart';
 }
 
 export interface YouView {
@@ -340,10 +341,14 @@ export interface PendingAwardView {
   fromEarlierRun: boolean;
 }
 
+/** Whether stock and deliveries are durably stored: 'retrying' means the database is not answering. */
+export type LedgerStorage = 'saved' | 'saving' | 'retrying';
+
 export interface OpsExtras {
   joinCode?: string;
   stageConnected: boolean;
   stock: StockView;
+  storage: LedgerStorage;
   awards: PendingAwardView[];
   handover?: { seat: SeatIndex; code: string; expiresAt: number };
   developmentContent: boolean;

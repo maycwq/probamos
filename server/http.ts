@@ -21,10 +21,6 @@ const HEARTBEAT_MS = 3_000;
 
 function serveStatic(root: string, req: IncomingMessage, res: ServerResponse): void {
   const url = new URL(req.url ?? '/', 'http://local');
-  if (url.pathname === '/healthz') {
-    res.writeHead(200, { 'content-type': 'text/plain' }).end('ok');
-    return;
-  }
   let decoded: string;
   try {
     decoded = decodeURIComponent(url.pathname);
@@ -47,9 +43,21 @@ function serveStatic(root: string, req: IncomingMessage, res: ServerResponse): v
   createReadStream(file).pipe(res);
 }
 
-export function startServer(station: Station, options: { port: number; staticRoot?: string }): Server {
+export function startServer(station: Station, options: { port: number; staticRoot?: string; pagesOrigin?: string | null }): Server {
   const server = createServer((req, res) => {
+    const path = new URL(req.url ?? '/', 'http://local').pathname;
+    // The host's health check, with or without the pages.
+    if (path === '/healthz') {
+      res.writeHead(200, { 'content-type': 'text/plain', 'cache-control': 'no-store' }).end('ok');
+      return;
+    }
     if (options.staticRoot) return serveStatic(options.staticRoot, req, res);
+    // A game server without the pages (they are on another host) sends anyone who
+    // opens its address to the public one, so there is only one way in.
+    if (options.pagesOrigin && (req.method === 'GET' || req.method === 'HEAD')) {
+      res.writeHead(308, { location: `${options.pagesOrigin}${req.url ?? '/'}` }).end();
+      return;
+    }
     res.writeHead(404).end();
   });
 

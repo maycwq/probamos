@@ -29,6 +29,9 @@ When an open point is decided, move it to the decided list. When a decision chan
 - **Each phone's identity bar takes its marker color.** The same letter, shape, color and nickname appear on the stage and on the phone.
 - **Nickname filter:** a short list of obvious offensive words in Portuguese, Spanish and English, compared without accents or spacing. It catches the obvious; the staff still watches the stage.
 - **Phones join through one canonical address, https://www.probamos.fun (`PUBLIC_URL` in `.env.production`), never through the notebook's.** The game server builds one join link from that address and the round's code; the QR code, the address printed on stage and the typed code all lead to it, so they can't disagree. The www form is the canonical one because `probamos.fun` redirects to it, and a QR should not cost a phone an extra hop. Production refuses to start without it, or with `http`, `localhost` or a private network address. The temporary round code stays as the alternative to the camera. In development the link falls back to the stage page's own address.
+- **Hosting costs nothing: Vercel Hobby for the pages, Render Free for the game server, Neon Free for the data.** Render + Neon keeps the referee exactly as it is; Cloudflare Durable Objects would be a stronger fit but needs a rewrite of transport and storage. Details and limits in [hosting.md](hosting.md).
+- **A delivery is confirmed to the staff only once the database has it.** Stock, reservations, deliveries and rounds are written behind the referee to Postgres; staff replies wait for the write. If it doesn't land in 8 s the staff is told to hold the prize, a red band stays on the staff screen while the database is unreachable, and confirming again is safe.
+- **A restart ends the round in progress without a winner.** Its clocks lived in the process; resuming after an unknown gap would not be fair. The round is recorded as interrupted, its unit goes back to stock, and phones that reconnect are told why. The stage opens a new round by itself.
 - **The pages are on Vercel; the game server is a separate long-running process.** Vercel WebSocket connections end after a few minutes and can land on different instances, and the referee is one process with the round in memory and its own clocks. The pages find the server through `VITE_GAME_SERVER`; the production build on Vercel stops if it is missing.
 - **The station key protects `/stage` and `/ops`.** Without it a visitor's phone could pose as the stage or the staff. In development the key is `dev`.
 - **Device handover** uses a single-use code shown on `/ops` as a QR, valid for two minutes, and only while the match is paused. The old phone is told its seat moved and keeps nothing.
@@ -81,7 +84,8 @@ When an open point is decided, move it to the decided list. When a decision chan
 - Verb selection, Portuguese meanings and synonyms, and action illustrations for every card; at least five regular cards, three extras and reserves.
 - Real durations for every parameter in `TIMINGS`, measured with visitors.
 - Initial stock, who confirms deliveries, and whether there is a one-prize-per-person policy.
-- Where the game server runs (a host with one always-on Node process, WebSockets and a persistent disk), and the first deploy of both parts.
+- Creating the Neon and Render services with the team's accounts, and the first deploy of both parts (`docs/hosting.md`).
+- Whether the project is non-commercial in the sense of Vercel's Hobby terms (see `docs/hosting.md`).
 - The stand's connection for the notebook (Wi-Fi or hotspot); the phones use their own data or any network.
 - iOS Safari and Android Chrome on real devices, joining by QR on the final domain.
 - The team's review of Ramiro's lines, and a native review of the French ones.

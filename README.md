@@ -71,6 +71,7 @@ In development the station key is `dev`. Open `/stage?key=dev` on the notebook a
 | `VITE_GAME_SERVER` | empty (`.env.production`) | read by the page build: origin of the game server the pages connect to (`<VITE_GAME_SERVER>/ws`). Empty means the pages' own origin. A production build on Vercel stops if it is empty or not a public https address |
 | `PORT` | 8787, 3000 in production | |
 | `LEDGER_FILE` | `data/ledger.json` | stock, reservations and deliveries; `memory` keeps nothing |
+| `DATABASE_URL` | none | Postgres for stock, reservations, deliveries and rounds; takes the place of `LEDGER_FILE`. Required on Render, whose disk is erased on every restart |
 | `ALLOW_DEVELOPMENT_CONTENT` | on outside production | `1` lets unapproved challenges run in production |
 | `CARDS_COUNT` | 5 | regular cards per match |
 | `STAGE_LANG` | `pt` | language of the stage at boot: `pt`, `es`, `en` or `fr` (the team can change it between rounds) |
@@ -78,28 +79,15 @@ In development the station key is `dev`. Open `/stage?key=dev` on the notebook a
 
 None of the default durations comes from a test with visitors.
 
-Public production settings live in one committed file, `.env.production`, read by both the game server (`npm start`) and the page build (`vite build`). Secrets and machine settings (`STATION_KEY`, `PORT`, `LEDGER_FILE`) go in the host's environment or in a `.env` next to the server (see `.env.example`); either overrides `.env.production`. No component carries a hostname.
+Public production settings live in one committed file, `.env.production`, read by both the game server (`npm start`) and the page build (`vite build`). Secrets and machine settings (`STATION_KEY`, `DATABASE_URL`, `PORT`, `LEDGER_FILE`) go in the host's environment or in a `.env` next to the server (see `.env.example`); either overrides `.env.production`. No component carries a hostname.
 
 ### deploy
 
-The fair version lives at **https://www.probamos.fun**, on Vercel. `probamos.fun` and `http://` answer with a permanent 308 to it, keeping the path and the code. The phones use their own mobile data or any Wi-Fi: nothing assumes they share a network with the notebook.
+The fair version lives at **https://www.probamos.fun** and costs nothing to run: the pages on Vercel Hobby (`vercel.json`), the game server on Render Free (`render.yaml`), stock, deliveries and rounds on Neon Free (Postgres). `probamos.fun` and `http://` answer with a permanent 308 to the canonical address, keeping the path and the code. The phones use their own mobile data or any Wi-Fi: nothing assumes they share a network with the notebook.
 
-It has two parts:
+The game server cannot run on Vercel: Vercel's WebSocket connections close after 300 s on Hobby and new ones may reach a different instance, while the referee keeps each round in one process with its own clocks.
 
-| part | where | what it needs |
-| --- | --- | --- |
-| **pages** (`/stage`, `/play`, `/ops`, art, fonts) | Vercel, from `vercel.json`: `npm run build`, output `dist/`, the three surfaces rewritten to `index.html`, `/stage/` redirected to `/stage`, hashed assets cached for good | `VITE_GAME_SERVER` in `.env.production` (or the Vercel project settings) |
-| **game server** (the referee: rounds, clocks, answers, stock) | a host that keeps one Node process running, with WebSockets and a persistent disk | `npm run build && npm start` (Node 22.18+), `STATION_KEY`, `LEDGER_FILE` on the disk, one instance. `PUBLIC_URL` comes from `.env.production`. `/healthz` answers `ok` |
-
-The game server cannot run on Vercel. Vercel Functions do accept WebSockets, but a connection is closed after 300 s on Hobby (800 s on Pro), and new connections are not guaranteed to reach the same instance. The referee keeps each round in one process's memory with its own clocks, so the stage, the staff and the phones could end up in different rounds. Moving that state to Redis would mean rewriting the referee.
-
-Order of the first deploy:
-
-1. Start the game server on its host and note its https address (its own subdomain at the host is enough; no new domain is needed).
-2. Put that address in `VITE_GAME_SERVER` in `.env.production`, commit, and let Vercel build the production branch.
-3. Open `https://www.probamos.fun/stage` on the notebook and `https://www.probamos.fun/ops` on a staff phone, each with the key once.
-
-The game server builds the join link from `PUBLIC_URL` and the open round's code (`https://www.probamos.fun/play?c=<code>`) and sends it to the stage, which draws the QR code from that same link and prints its address and the code under it. The handover QR on `/ops` uses the same address.
+**[docs/hosting.md](docs/hosting.md)** has the comparison (including Cloudflare Durable Objects), every free limit with its source and how the stand stays inside it, the measured traffic, what is guaranteed and how, the Vercel Hobby terms, the one-time setup and a checklist for the day of the fair.
 
 ### structure
 
@@ -127,7 +115,9 @@ public/
 
 `npm test` runs the referee through the same routing the WebSocket uses, with a manual clock. It covers the acceptance scenarios that don't need a device: two and three players, ties and technical draw in the three games, late and duplicate answers, synonym and accent normalization, short and long disconnections, replacement and the third-failure cancel, device handover, abandonment, ineligible winner, repeated delivery, no stock, commands after the end, borrowed phone reuse, and malformed messages.
 
-Entry from outside phones was checked in the production layout, with test names: the pages on a static host that follows `vercel.json` and has no WebSocket, the game server on another https address, the pages built with `VITE_GAME_SERVER` pointing there. The three surfaces, a joining link and the home page answer 200, `/stage/` redirects, an unknown path is a 404, assets are cached for good and the bundle contains no `localhost`. The stage shows only the public address; the QR code read back from the screen's pixels opens `https://<pages>/play?c=<code>`; one emulated iPhone joins from the QR and one Android phone in Spanish from the typed address and code; an unknown code is refused in the phone's language; the QR disappears once the group closes; and all five screens open their socket on the game server, none on the page host. With `PUBLIC_URL=https://www.probamos.fun` and the stage opened on `localhost`, the QR decodes to `https://www.probamos.fun/play?c=<code>` and the address stays on one line from 1024 to 1920 px wide. The server refuses to start in production without `PUBLIC_URL` or with a local address, and the page build refuses a production deploy on Vercel without a public game server. Those checks ran in Chromium, not on real phones.
+Entry from outside phones was checked in the production layout, with test names: the pages on a static host that follows `vercel.json` and has no WebSocket, the game server on another https address, the pages built with `VITE_GAME_SERVER` pointing there. The three surfaces, a joining link and the home page answer 200, `/stage/` redirects, an unknown path is a 404, assets are cached for good and the bundle contains no `localhost`. The stage shows only the public address; the QR code read back from the screen's pixels opens `https://<pages>/play?c=<code>`; one emulated iPhone joins from the QR and one Android phone in Spanish from the typed address and code; an unknown code is refused in the phone's language; the QR disappears once the group closes; and all five screens open their socket on the game server, none on the page host. With `PUBLIC_URL=https://www.probamos.fun` and the stage opened on `localhost`, the QR decodes to `https://www.probamos.fun/play?c=<code>` and the address stays on one line from 1024 to 1920 px wide. The server refuses to start in production without `PUBLIC_URL` or with a local address, and the page build refuses a production deploy on Vercel without a public game server.
+
+Storage and restarts were checked against a real PostgreSQL 16: the store keeps stock, deliveries and rounds across a restart, writes in order, and keeps retrying while the database refuses writes (`TEST_DATABASE_URL=… npm test` runs those three tests). A full match stored its delivery and its round. A restart of the game server in the middle of a challenge left stock unchanged, released the round's reserved unit, recorded the round as interrupted, told both phones why in their own languages, and brought the stage back to a new lobby by itself. The Render start command was run in a clean copy: it refuses to start without `DATABASE_URL`, answers `/healthz`, and sends any other visit to www.probamos.fun. Those checks ran in Chromium, not on real phones.
 
 Full matches of the three games were also played in Chromium with one stage, one staff screen and three phones (390, 375 and 320 px wide), including reloads, a phone lost past the grace period, a handover, an abandonment, mouse and touch dragging, tap-to-place, keyboard placement, and reduced motion for the card turn and for bancada. Those scripts are not part of the repository yet.
 
@@ -144,7 +134,7 @@ Production refuses development content unless `ALLOW_DEVELOPMENT_CONTENT=1`. The
 ## limitations
 
 - No iOS Safari or Android Chrome test on real devices yet; only Chromium emulation. Joining by QR on real phones, on mobile data, has to be tried on www.probamos.fun once both parts are deployed.
-- The game server's host is not chosen yet, so www.probamos.fun has no game server to talk to. Vercel builds the production branch, which does not contain the app yet.
+- The Render and Neon services are not created yet (they need the team's accounts), so www.probamos.fun has no game server yet; see the setup in `docs/hosting.md`.
 - Ramiro's lines follow `05 · verbal identity` but are not reviewed by the team yet; the French ones also need a native speaker.
-- Sessions live in memory. A server restart ends the round in progress; stock and deliveries survive, and a pending award can still be resolved from `/ops`.
+- Rounds live in the referee's memory. A restart (a deploy, or Render restarting its free instance) ends the round in progress without a winner; stock, deliveries and the record of rounds survive in Postgres, and a pending award can still be resolved from `/ops`.
 - One prize per person is not enforced: it is not an approved rule, and without accounts it could not be enforced reliably.

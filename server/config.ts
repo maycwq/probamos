@@ -10,6 +10,8 @@ export interface ServerConfig {
   stationKey: string;
   stationKeyGenerated: boolean;
   ledgerFile: string | null;
+  /** Postgres for stock, deliveries and rounds (DATABASE_URL). Takes the place of LEDGER_FILE. */
+  databaseUrl: string | null;
   timings: Timings;
   cardsCount: number;
   /** Language of the shared screen at boot (STAGE_LANG: pt, es, en or fr). */
@@ -48,12 +50,19 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
   } else if (production) {
     throw new Error('PUBLIC_URL is required in production: the public https address of the app, e.g. the domain the fair will use');
   }
+  // Hosts with an ephemeral disk lose a ledger file on every restart, and with it the
+  // record of what was delivered. Render says so about all its services.
+  const databaseUrl = env.DATABASE_URL?.trim() || null;
+  if (production && !databaseUrl && env.RENDER) {
+    throw new Error('DATABASE_URL is required on Render: its disk is erased on every restart, so stock and deliveries must live in Postgres');
+  }
   return {
     port: int(env.PORT, production ? 3000 : 8787),
     production,
     stationKey,
     stationKeyGenerated: !env.STATION_KEY,
     ledgerFile: env.LEDGER_FILE === 'memory' ? null : (env.LEDGER_FILE ?? 'data/ledger.json'),
+    databaseUrl,
     timings,
     cardsCount: int(env.CARDS_COUNT, CARDS_DEFAULT_COUNT),
     publicUrl,

@@ -1,0 +1,40 @@
+# The ¿probamos? game server (the referee) on Render's free plan, at no cost.
+# The pages live on Vercel (www.probamos.fun) and connect here by WebSocket.
+# Stock, deliveries and rounds live in Postgres (Neon free) through DATABASE_URL,
+# because a free Render instance loses its disk on every restart.
+# Never add a payment method to the Render workspace: without one, going over a
+# free allowance suspends the service instead of billing it. See README, "deploy".
+services:
+  - type: web
+    name: probamos-jogo
+    runtime: node
+    plan: free
+    # Closest Render region to Neon's aws-us-east-1 (N. Virginia).
+    region: virginia
+    branch: main
+    # The server runs TypeScript directly (Node type stripping); it needs no client build.
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /healthz
+    # Redeploy only when the server changes. A redeploy restarts the referee and ends
+    # the round in progress, so don't publish server changes during the fair.
+    autoDeployTrigger: commit
+    buildFilter:
+      paths:
+        - server/**
+        - src/shared/**
+        - package.json
+        - package-lock.json
+        - .env.production
+        - render.yaml
+      ignoredPaths:
+        - server/test/**
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Unlocks /stage and /ops: long and random, shared only with the team.
+      - key: STATION_KEY
+        sync: false
+      # Neon connection string (postgresql://…?sslmode=require).
+      - key: DATABASE_URL
+        sync: false

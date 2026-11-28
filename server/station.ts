@@ -20,6 +20,9 @@ import type { GameEngine } from './games/types.ts';
 import type { Ledger } from './ledger.ts';
 import { Session, shortCode } from './session.ts';
 
+/** How long the staff waits for the database before being told to hold the prize. */
+const STORAGE_WAIT_MS = 8_000;
+
 export interface StationOptions {
   timings: Timings;
   cardsCount: number;
@@ -73,6 +76,8 @@ export class Station {
   constructor(options: StationOptions) {
     this.lang = options.lang ?? 'pt';
     this.o = options;
+    // The staff sees when stock and deliveries can't be stored.
+    options.ledger.store.onState = () => this.broadcastOps();
     this.engines = {
       eyes: createEyesEngine(options.catalog.eyes),
       bancada: createBancadaEngine(options.catalog.bancada),
@@ -170,7 +175,11 @@ export class Station {
     connection.joinCode = hello.joinCode?.toUpperCase();
     if (hello.resume) {
       const session = this.sessions.get(hello.resume.sessionId);
-      if (!session || session.isTerminal()) {
+      if (!session) {
+        // A round from before a restart: say so when it was cut short.
+        const interrupted = this.o.ledger.round(hello.resume.sessionId)?.outcome === 'interrupted';
+        connection.send({ t: 'reset', reason: 'session-ended', ...(interrupted ? { ended: 'restart' as const } : {}) });
+      } else if (session.isTerminal()) {
         connection.send({ t: 'reset', reason: 'session-ended' });
       } else if (!session.checkToken(hello.resume.participantId, hello.resume.token)) {
         connection.send({ t: 'reset', reason: session.participant(hello.resume.participantId) ? 'replaced' : 'removed' });
@@ -191,7 +200,7 @@ export class Station {
 
     if (connection.role === 'ops') {
       if (!connection.authorized) return reply({ ok: false, code: 'unauthorized', message: 'Chave da estação inválida.' });
-      return connection.send(this.opsCommand(envelope.eventId, cmd as OpsCommand));
+      return this.replyWhenStored(connection, this.opsCommand(envelope.eventId, cmd as OpsCommand));
     }
 
     if (connection.role === 'stage') {
@@ -206,6 +215,30 @@ export class Station {
     if (!session || !connection.participantId) return reply({ ok: false, code: 'no-session', message: 'Você ainda não entrou numa rodada.' });
     if (envelope.sessionId && envelope.sessionId !== session.sessionId) return reply({ ok: false, code: 'session-ended', message: 'Essa rodada já terminou.' });
     connection.send(session.command({ role: 'play', participantId: connection.participantId }, envelope.eventId, cmd as Command));
+  }
+
+  /**
+   * The staff hands an alfajor over when the screen confirms the delivery, so a
+   * confirmation is only sent once the ledger is durable. If storage doesn't answer
+   * in time, the staff is told to wait; the change keeps being retried, and
+   * confirming again is safe (a delivery is recorded once per result).
+   */
+  private replyWhenStored(connection: Connection, reply: Reply): void {
+    const settled = this.o.ledger.settled();
+    if (!settled || !reply.ok) return connection.send(reply);
+    let answered = false;
+    const timer = this.o.clock.setTimeout(() => {
+      answered = true;
+      connection.send({
+        t: 'reply', eventId: reply.eventId, ok: false, code: 'storage',
+        message: 'O banco de dados ainda não confirmou. Não entregue nada por enquanto; confirme de novo em instantes.',
+      });
+    }, STORAGE_WAIT_MS);
+    void settled.then(() => {
+      if (answered) return;
+      this.o.clock.clearTimeout(timer);
+      connection.send(reply);
+    });
   }
 
   private join(connection: Connection, eventId: string, cmd: { joinCode: string; nickname: string }): void {
@@ -356,6 +389,7 @@ export class Station {
         joinCode: session?.joinCode,
         stageConnected: this.stageConnected(),
         stock: this.o.ledger.stock(),
+        storage: this.o.ledger.store.state,
         awards: this.o.ledger.awardsForOps(),
         handover: handover ? { seat: handover.seat, code: handover.code, expiresAt: handover.expiresAt } : undefined,
         developmentContent: this.o.allowedContent.has('development'),
@@ -370,6 +404,10 @@ export class Station {
 
   broadcast(): void {
     for (const c of this.connections) if (c.role) this.sendView(c);
+  }
+
+  private broadcastOps(): void {
+    for (const c of this.connections) if (c.role === 'ops') this.sendView(c);
   }
 
   /** For tests and diagnostics. */
