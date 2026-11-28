@@ -35,7 +35,7 @@ export function challengeAssets(challenge: ChallengeView, role: 'stage' | 'play'
     return urls;
   }
   if (data.game === 'bancada') return [...new Set(data.pieces.map((p) => sweetUrl(p.sweet)))];
-  return [];
+  return role === 'stage' && data.illustrationPreload ? [data.illustrationPreload] : [];
 }
 
 /**

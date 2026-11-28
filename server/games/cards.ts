@@ -43,9 +43,11 @@ export function createCardsEngine(catalog: CardContent[]): GameEngine {
 
     revealLead: (t) => t.cardsFlip,
 
-    publicData(run, _audience, seatOf): CardsPublic {
+    publicData(run, audience, seatOf): CardsPublic {
       const c = content(run.contentId);
       const data: CardsPublic = { game: 'cards', card: { cardId: c.cardId, lemmaEs: c.lemmaEs } };
+      // The stage decodes the illustration while preparing, so the flip never waits on the network.
+      if (audience === 'stage' && !run.closed && c.illustrationRef) data.illustrationPreload = c.illustrationRef;
       // The back of the card and the answer list exist only after the window closes.
       if (run.closed) {
         const acceptedBySeat: Partial<Record<SeatIndex, boolean>> = {};

@@ -390,6 +390,23 @@ describe('cartas de verbos culinários', () => {
     expect(b.send({ c: 'commit', challengeId, payload: { guess: 'tarde' } }).code).toBe('deadline');
   });
 
+  it('gives the stage, and only the stage, the illustration to preload before the flip', () => {
+    const card = CARDS_CATALOG.find((c) => c.pool === 'regular')!;
+    const original = { ref: card.illustrationRef, status: card.illustrationStatus };
+    for (const c of CARDS_CATALOG) Object.assign(c, { illustrationRef: `/art/cards/${c.cardId}.svg` });
+    try {
+      const env = setup();
+      const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
+      env.startGame([a, b], 'cards');
+      const stageData = env.stage.view().session!.challenge!.data as CardsPublic;
+      expect(stageData.illustrationPreload).toMatch(/^\/art\/cards\//);
+      expect((a.view().session!.challenge!.data as CardsPublic).illustrationPreload).toBeUndefined();
+      expect(JSON.stringify(a.view())).not.toContain('/art/cards/');
+    } finally {
+      for (const c of CARDS_CATALOG) Object.assign(c, { illustrationRef: original.ref });
+    }
+  });
+
   it('limits guesses to one line of 60 characters', () => {
     const env = setup();
     const [a, b] = [env.phone('Ana'), env.phone('Bruno')];

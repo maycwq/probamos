@@ -221,6 +221,8 @@ export interface BancadaPublic {
 export interface CardsPublic {
   game: 'cards';
   card: { cardId: string; lemmaEs: string };
+  /** Stage only, before the flip: the action illustration to preload. Phones never get it early. */
+  illustrationPreload?: string;
   reveal?: {
     canonicalPt: string;
     illustration: { ref: string | null; status: 'approved' | 'pending' };
