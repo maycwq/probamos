@@ -25,7 +25,15 @@ function serveStatic(root: string, req: IncomingMessage, res: ServerResponse): v
     res.writeHead(200, { 'content-type': 'text/plain' }).end('ok');
     return;
   }
-  const safe = normalize(decodeURIComponent(url.pathname)).replace(/^(\.\.[/\\])+/, '');
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(url.pathname);
+  } catch {
+    // A malformed escape from any visitor must never take the referee down mid-match.
+    res.writeHead(400).end();
+    return;
+  }
+  const safe = normalize(decoded).replace(/^(\.\.[/\\])+/, '');
   let file = join(root, safe);
   const isFile = existsSync(file) && statSync(file).isFile();
   // /stage, /play and /ops are client routes of the same page.

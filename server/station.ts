@@ -146,6 +146,7 @@ export class Station {
   }
 
   private hello(connection: Connection, hello: Extract<ClientMessage, { t: 'hello' }>): void {
+    if (hello.role !== 'stage' && hello.role !== 'ops' && hello.role !== 'play') return;
     connection.role = hello.role;
     if (hello.role === 'stage' || hello.role === 'ops') {
       connection.authorized = this.keyMatches(hello.stationKey);

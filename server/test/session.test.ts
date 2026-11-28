@@ -636,3 +636,25 @@ describe('result and prize', () => {
     expect(env.ledger.stock()).toMatchObject({ physical: 1, reserved: 0 });
   });
 });
+
+describe('robustness', () => {
+  it('survives malformed messages from any connection without changing state', () => {
+    const env = setup();
+    const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
+    env.startGame([a, b], 'eyes');
+    const before = JSON.stringify(env.stage.view().session!.seats);
+    const junk: unknown[] = [
+      null, 42, 'hello', [], { t: 'hello', role: 'admin' }, { t: 'cmd' }, { t: 'cmd', eventId: 1, cmd: {} },
+      { t: 'cmd', eventId: 'x', cmd: 'lock' }, { t: 'cmd', eventId: 'y', cmd: { c: 'commit', challengeId: 5, payload: null } },
+      { t: 'cmd', eventId: 'z', cmd: { c: 'vote', gameId: '__proto__' } }, { t: 'cmd', eventId: 'w', cmd: { c: 'join', joinCode: {}, nickname: [] } },
+      { t: 'cmd', eventId: 'v', cmd: { c: 'draft', challengeId: 'nope', placements: { a: 1 } } },
+    ];
+    for (const conn of [a.conn, env.stage.conn, env.ops.conn, env.station.connect(() => {})]) {
+      for (const message of junk) expect(() => env.station.receive(conn, message)).not.toThrow();
+    }
+    expect(() => env.ops.send({ c: 'set-stock', physical: Number.NaN })).not.toThrow();
+    expect(() => env.ops.send({ c: 'remove', seat: 7 as never })).not.toThrow();
+    expect(JSON.stringify(env.stage.view().session!.seats)).toBe(before);
+    expect(env.phase()).toBe('preparing');
+  });
+});
