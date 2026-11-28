@@ -4,8 +4,9 @@
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import type {
   ClientMessage, Command, CommandEnvelope, ContentStatus, OpsCommand, Reply, Reset, Role,
-  ServerMessage, SessionView, StationView,
+  ServerMessage, SessionView, StageLang, StationView,
 } from '../src/shared/protocol.ts';
+import { STAGE_LANGS } from '../src/shared/protocol.ts';
 import type { GameId } from '../src/shared/rules.ts';
 import type { SeatIndex } from '../src/shared/seats.ts';
 import type { Timings } from '../src/shared/timings.ts';
@@ -29,6 +30,8 @@ export interface StationOptions {
   random?: () => number;
   /** How long a device handover code stays valid. */
   handoverTtl?: number;
+  /** Language of the shared screen at boot. */
+  lang?: StageLang;
 }
 
 export interface Connection {
@@ -57,8 +60,10 @@ export class Station {
   private readonly sessions = new Map<string, Session>();
   private current: Session | null = null;
   private handover?: Handover;
+  private lang: StageLang;
 
   constructor(options: StationOptions) {
+    this.lang = options.lang ?? 'pt';
     this.o = options;
     this.engines = {
       eyes: createEyesEngine(options.catalog.eyes),
@@ -244,6 +249,15 @@ export class Station {
         if (session?.phase === 'lobby') session.cancel('operator');
         this.openSession();
         return ok;
+      case 'set-lang':
+        // The shared screen never switches language during a match.
+        if (!STAGE_LANGS.includes(cmd.lang)) return { t: 'reply', eventId, ok: false, code: 'bad-request', message: 'Idioma desconhecido.' };
+        if (session && !session.isTerminal() && session.phase !== 'lobby') {
+          return { t: 'reply', eventId, ok: false, code: 'wrong-phase', message: 'Troque o idioma do palco entre rodadas.' };
+        }
+        this.lang = cmd.lang;
+        this.broadcast();
+        return ok;
       case 'set-stock':
         if (!Number.isFinite(cmd.physical) || cmd.physical < 0) return { t: 'reply', eventId, ok: false, code: 'bad-request', message: 'Quantidade inválida.' };
         this.o.ledger.setPhysical(cmd.physical);
@@ -321,6 +335,7 @@ export class Station {
       session: session ? session.view(role).session : null,
       joinUrlPath: session && session.joinOpen ? `/play?c=${session.joinCode}` : undefined,
       joinCode: session?.joinCode,
+      lang: this.lang,
     };
     if (role === 'ops') {
       const handover = this.handover && this.o.clock.now() <= this.handover.expiresAt ? this.handover : undefined;

@@ -22,6 +22,7 @@ const station = new Station({
   clock: systemClock,
   ledger,
   stationKey: config.stationKey,
+  lang: config.stageLang,
 });
 station.openSession();
 

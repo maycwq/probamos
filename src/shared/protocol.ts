@@ -51,8 +51,13 @@ export type PlayCommand =
 
 export type StageCommand = { c: 'ack'; challengeId: string };
 
+/** Language of the shared screen, set by the team between rounds. Phones choose their own. */
+export type StageLang = 'pt' | 'es' | 'en' | 'fr';
+export const STAGE_LANGS: readonly StageLang[] = ['pt', 'es', 'en', 'fr'];
+
 export type OpsCommand =
   | { c: 'open-session' }
+  | { c: 'set-lang'; lang: StageLang }
   | { c: 'lock' }
   | { c: 'remove'; seat: SeatIndex }
   | { c: 'pause' }
@@ -354,6 +359,8 @@ export interface StationView {
   /** Stage and ops only: where phones should go. */
   joinUrlPath?: string;
   joinCode?: string;
+  /** Stage and ops: the language of the shared screen. */
+  lang?: StageLang;
   you?: YouView;
   ops?: OpsExtras;
 }

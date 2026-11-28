@@ -1,3 +1,4 @@
+import type { StageLang } from '../src/shared/protocol.ts';
 import type { ContentStatus } from '../src/shared/protocol.ts';
 import { CARDS_DEFAULT_COUNT } from '../src/shared/rules.ts';
 import { DEFAULT_TIMINGS, type Timings } from '../src/shared/timings.ts';
@@ -10,6 +11,8 @@ export interface ServerConfig {
   ledgerFile: string | null;
   timings: Timings;
   cardsCount: number;
+  /** Language of the shared screen at boot (STAGE_LANG: pt, es, en or fr). */
+  stageLang: StageLang;
   allowedContent: ReadonlySet<ContentStatus>;
 }
 
@@ -41,6 +44,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
     ledgerFile: env.LEDGER_FILE === 'memory' ? null : (env.LEDGER_FILE ?? 'data/ledger.json'),
     timings,
     cardsCount: int(env.CARDS_COUNT, CARDS_DEFAULT_COUNT),
+    stageLang: (['pt', 'es', 'en', 'fr'].includes(env.STAGE_LANG ?? '') ? env.STAGE_LANG : 'pt') as StageLang,
     allowedContent: new Set<ContentStatus>(allowDevelopment ? ['approved', 'development'] : ['approved']),
   };
 }

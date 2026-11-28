@@ -675,3 +675,28 @@ describe('robustness', () => {
     expect(env.phase()).toBe('preparing');
   });
 });
+
+describe('stage language', () => {
+  it('lets the team change the stage language in the lobby but never during a match', () => {
+    const env = setup();
+    expect(env.stage.view().lang).toBe('pt');
+    expectOk(env.ops.send({ c: 'set-lang', lang: 'fr' }));
+    expect(env.stage.view().lang).toBe('fr');
+    const a = env.phone('Ana');
+    const b = env.phone('Bia');
+    env.startGame([a, b], 'eyes');
+    const refused = env.ops.send({ c: 'set-lang', lang: 'es' });
+    expect(refused.ok).toBe(false);
+    expect(refused.code).toBe('wrong-phase');
+    expect(env.stage.view().lang).toBe('fr');
+    // Phones never receive the stage language: each one keeps its own.
+    expect(a.view().lang).toBeUndefined();
+  });
+
+  it('refuses an unknown language', () => {
+    const env = setup();
+    const reply = env.ops.send({ c: 'set-lang', lang: 'de' as never });
+    expect(reply.ok).toBe(false);
+    expect(reply.code).toBe('bad-request');
+  });
+});
