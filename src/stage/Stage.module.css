@@ -1,0 +1,46 @@
+/* The stage scales as one composition: --u is 1% of the width on 16:9 and
+   shrinks with the height on taller screens, so nothing reflows between
+   1366×768 and 1920×1080. At 1366 px wide the Allo scale matches Figma's styles. */
+.stage {
+  --vh: 100vh;
+  --u: min(1vw, calc(100vh / 56.25));
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--cream);
+  color: var(--ink);
+  user-select: none;
+  cursor: default;
+}
+
+.opening {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 700 calc(var(--u) * 2) / 1 var(--font);
+  color: var(--plum);
+}
+
+.link {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--u) * 1.2);
+  transform: translateX(-50%);
+  padding: calc(var(--u) * 0.6) calc(var(--u) * 1.4);
+  border-radius: var(--radius-full);
+  background: var(--ink);
+  color: var(--cream);
+  font: 700 calc(var(--u) * 1.2) / 1.2 var(--font);
+  z-index: 10;
+}
+
+.devNote {
+  position: absolute;
+  right: calc(var(--u) * 1.2);
+  bottom: calc(var(--u) * 0.8);
+  font: 400 calc(var(--u) * 0.9) / 1 var(--font);
+  color: var(--ink);
+  opacity: 0.55;
+  z-index: 10;
+}

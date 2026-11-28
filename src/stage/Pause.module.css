@@ -1,0 +1,43 @@
+.pause {
+  position: absolute;
+  inset: 0;
+  background: var(--cream);
+  overflow: hidden;
+}
+
+.ramiro {
+  position: absolute;
+  right: calc(var(--u) * 6);
+  bottom: calc(var(--u) * -3);
+  height: calc(var(--vh) * 0.86);
+  width: auto;
+}
+
+.copy {
+  position: absolute;
+  left: calc(var(--u) * 6);
+  top: 50%;
+  transform: translateY(-50%);
+  width: calc(var(--u) * 52);
+}
+
+.title {
+  font: 900 calc(var(--u) * 5.2) / 1 var(--font);
+}
+
+.reason {
+  margin-top: calc(var(--u) * 2);
+  font: 900 calc(var(--u) * 2.6) / 1.2 var(--font);
+}
+
+.text {
+  margin-top: calc(var(--u) * 1.2);
+  font: 400 calc(var(--u) * 1.9) / 1.4 var(--font);
+}
+
+.next {
+  margin-top: calc(var(--u) * 2);
+  padding-top: calc(var(--u) * 1.4);
+  border-top: 3px solid var(--ink);
+  font: 700 calc(var(--u) * 2) / 1.35 var(--font);
+}

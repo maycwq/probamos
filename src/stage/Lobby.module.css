@@ -1,0 +1,187 @@
+.lobby {
+  position: absolute;
+  inset: 0;
+  background: var(--guava);
+  overflow: hidden;
+}
+
+.mark {
+  position: absolute;
+  left: calc(var(--u) * 4);
+  top: calc(var(--u) * 3.6);
+  width: calc(var(--u) * 30);
+}
+
+/* Ramiro steps in from the bottom edge, arms open toward the table and the code. */
+.ramiro {
+  position: absolute;
+  left: calc(var(--u) * 0.5);
+  bottom: calc(var(--u) * -6);
+  height: calc(var(--vh) * 0.78);
+  width: auto;
+  animation: enter 700ms var(--ease-out) both;
+}
+
+@keyframes enter {
+  from {
+    transform: translateY(18%);
+  }
+}
+
+/* Invitation, seats and prize read as one column, top to bottom. */
+.column {
+  position: absolute;
+  left: calc(var(--u) * 36);
+  top: calc(var(--vh) * 0.17);
+  bottom: calc(var(--vh) * 0.08);
+  width: calc(var(--u) * 27);
+  display: flex;
+  flex-direction: column;
+}
+
+.title {
+  font: 900 calc(var(--u) * 5.6) / 1 var(--font);
+}
+
+.lead {
+  margin-top: calc(var(--u) * 1.4);
+  font: 400 calc(var(--u) * 1.75) / 1.4 var(--font);
+}
+
+.seats {
+  margin: calc(var(--u) * 3) 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: calc(var(--u) * 1.2);
+}
+
+.seat {
+  display: grid;
+  grid-template-columns: calc(var(--u) * 4.4) 1fr;
+  grid-template-rows: auto auto;
+  column-gap: calc(var(--u) * 1.4);
+  align-items: center;
+}
+
+.seat > svg {
+  grid-row: span 2;
+  width: calc(var(--u) * 4.4);
+  height: calc(var(--u) * 4.4);
+}
+
+.seat[data-filled] > svg {
+  animation: pop 320ms var(--ease-out) both;
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+
+.seatName {
+  grid-row: span 2;
+  font: 900 calc(var(--u) * 2.9) / 1.05 var(--font);
+  overflow-wrap: anywhere;
+}
+
+.seat:not([data-filled]) .seatName {
+  font-weight: 400;
+  font-size: calc(var(--u) * 2);
+  color: var(--plum);
+}
+
+.seat[data-offline] .seatName {
+  grid-row: auto;
+  opacity: 0.6;
+}
+
+.seatNote {
+  font: 700 calc(var(--u) * 1.2) / 1.2 var(--font);
+  color: var(--plum);
+}
+
+.prize {
+  margin-top: auto;
+  font: 700 calc(var(--u) * 1.75) / 1.3 var(--font);
+}
+
+.plate {
+  position: absolute;
+  right: calc(var(--u) * 4);
+  top: calc(var(--vh) * 0.08);
+  bottom: calc(var(--vh) * 0.16);
+  width: calc(var(--u) * 28);
+  padding: calc(var(--u) * 2.6);
+  border-radius: calc(var(--u) * 2);
+  background: var(--cream);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.plate[data-full] {
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%);
+}
+
+.qr {
+  width: min(100%, calc(var(--vh) * 0.42));
+  aspect-ratio: 1;
+}
+
+.qr :global(svg) {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.scan {
+  margin-top: calc(var(--u) * 2);
+  font: 900 calc(var(--u) * 2.1) / 1.15 var(--font);
+}
+
+.manual {
+  margin-top: calc(var(--u) * 0.8);
+  font: 400 calc(var(--u) * 1.25) / 1.4 var(--font);
+  color: var(--plum);
+}
+
+.manual strong {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.code {
+  margin-top: calc(var(--u) * 0.3);
+  font: 900 calc(var(--u) * 3.6) / 1 var(--font);
+  letter-spacing: 0.12em;
+  padding-left: 0.12em;
+}
+
+.full {
+  display: grid;
+  gap: calc(var(--u) * 1);
+}
+
+.fullTitle {
+  font: 900 calc(var(--u) * 3.6) / 1 var(--font);
+}
+
+.fullText {
+  font: 400 calc(var(--u) * 1.6) / 1.4 var(--font);
+}
+
+.status {
+  position: absolute;
+  right: calc(var(--u) * 4);
+  bottom: calc(var(--vh) * 0.07);
+  width: calc(var(--u) * 28);
+  text-align: center;
+  font: 700 calc(var(--u) * 1.2) / 1.3 var(--font);
+}

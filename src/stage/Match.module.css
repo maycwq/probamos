@@ -1,0 +1,114 @@
+.match {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.match[data-surface='lilac'] {
+  background: var(--lilac);
+}
+
+.match[data-surface='moss'] {
+  background: var(--moss);
+}
+
+.match[data-surface='butter'] {
+  background: var(--butter);
+}
+
+.bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: calc(var(--u) * 7.5);
+  padding: 0 calc(var(--u) * 4);
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: calc(var(--u) * 3);
+}
+
+.where {
+  display: grid;
+  gap: calc(var(--u) * 0.3);
+}
+
+.game {
+  font: 900 calc(var(--u) * 1.9) / 1.05 var(--font);
+  white-space: nowrap;
+}
+
+.round {
+  font: 700 calc(var(--u) * 1.3) / 1.2 var(--font);
+}
+
+.phase {
+  font: 900 calc(var(--u) * 2.4) / 1.1 var(--font);
+  text-align: center;
+}
+
+.time {
+  justify-self: end;
+  width: calc(var(--u) * 20);
+  font-size: calc(var(--u) * 2.2);
+}
+
+.body {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--u) * 7.5);
+  bottom: calc(var(--u) * 9.5);
+}
+
+.waiting {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: calc(var(--u) * 3);
+}
+
+.waitRamiro {
+  height: 92%;
+  width: auto;
+}
+
+.waitText {
+  align-self: center;
+  max-width: calc(var(--u) * 30);
+  font: 700 calc(var(--u) * 2.4) / 1.25 var(--font);
+}
+
+/* Coordinated start: the count follows startAt on the shared clock. */
+.leadIn {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.leadNumber {
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * 18);
+  height: calc(var(--u) * 18);
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--cream);
+  font: 900 calc(var(--u) * 11) / 1 var(--font);
+  animation: tick 1000ms var(--ease-out) both;
+}
+
+@keyframes tick {
+  from {
+    transform: scale(0.7);
+  }
+  25% {
+    transform: scale(1);
+  }
+}

@@ -1,0 +1,47 @@
+.gate {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: var(--space-16);
+}
+
+.form {
+  display: grid;
+  gap: var(--space-12);
+  width: min(100%, 380px);
+}
+
+.title {
+  font: var(--type-section);
+  margin-bottom: var(--space-12);
+}
+
+.label {
+  font: var(--type-small);
+  font-weight: 700;
+}
+
+.input {
+  min-height: var(--touch-primary);
+  padding: 0 var(--space-16);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-16);
+  background: var(--cream);
+  font: var(--type-lead);
+}
+
+.error {
+  font: var(--type-small);
+  color: var(--rose);
+  font-weight: 700;
+}
+
+.button {
+  min-height: var(--touch-primary);
+  border: none;
+  border-radius: var(--radius-16);
+  background: var(--ink);
+  color: var(--cream);
+  font: var(--type-card);
+  font-size: 20px;
+}

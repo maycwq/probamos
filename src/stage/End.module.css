@@ -1,0 +1,59 @@
+.end {
+  position: absolute;
+  inset: 0;
+  background: var(--guava);
+  overflow: hidden;
+}
+
+.end[data-tone='calm'] {
+  background: var(--cream);
+}
+
+.mark {
+  position: absolute;
+  left: calc(var(--u) * 6);
+  top: calc(var(--u) * 5);
+  width: calc(var(--u) * 26);
+}
+
+.copy {
+  position: absolute;
+  left: calc(var(--u) * 6);
+  top: 50%;
+  transform: translateY(-40%);
+  width: calc(var(--u) * 52);
+}
+
+.title {
+  font: 900 calc(var(--u) * 6.4) / 1 var(--font);
+}
+
+.line {
+  margin-top: calc(var(--u) * 2);
+  font: 700 calc(var(--u) * 2.4) / 1.3 var(--font);
+}
+
+.text {
+  margin-top: calc(var(--u) * 2);
+  font: 700 calc(var(--u) * 2.2) / 1.35 var(--font);
+}
+
+.next {
+  margin-top: calc(var(--u) * 2.4);
+  font: 400 calc(var(--u) * 1.8) / 1.4 var(--font);
+}
+
+.ramiro {
+  position: absolute;
+  right: calc(var(--u) * 7);
+  bottom: calc(var(--u) * -3);
+  height: calc(var(--vh) * 0.9);
+  width: auto;
+  animation: rise 600ms var(--ease-out) both;
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(14%);
+  }
+}

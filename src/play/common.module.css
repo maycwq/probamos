@@ -1,0 +1,27 @@
+.waiting {
+  display: grid;
+  gap: var(--space-16);
+  margin-top: var(--space-24);
+  font-size: 22px;
+}
+
+.reveal {
+  display: grid;
+  gap: var(--space-8);
+  padding: var(--space-24) var(--space-16);
+  border: 3px solid var(--ink);
+  border-radius: var(--radius-16);
+  background: var(--cream);
+}
+
+.reveal[data-right] {
+  background: var(--moss);
+}
+
+.revealTitle {
+  font: 900 30px/1.05 var(--font);
+}
+
+.points {
+  font: 900 22px/1.1 var(--font);
+}

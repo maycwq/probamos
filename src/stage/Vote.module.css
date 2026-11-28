@@ -1,0 +1,167 @@
+.vote {
+  position: absolute;
+  inset: 0;
+  background: var(--cream);
+}
+
+.header {
+  position: absolute;
+  left: calc(var(--u) * 4);
+  right: calc(var(--u) * 4);
+  top: 0;
+  height: calc(var(--u) * 9);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--u) * 4);
+}
+
+.title {
+  font: 900 calc(var(--u) * 3.2) / 1.05 var(--font);
+}
+
+.time {
+  width: calc(var(--u) * 22);
+  font-size: calc(var(--u) * 2.2);
+}
+
+.bands {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--u) * 9);
+  bottom: calc(var(--u) * 9.5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-top: 3px solid var(--ink);
+}
+
+.band {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: calc(var(--u) * 2.4) calc(var(--u) * 3);
+}
+
+.band + .band {
+  border-left: 3px solid var(--ink);
+}
+
+.band[data-surface='lilac'] {
+  background: var(--lilac);
+}
+
+.band[data-surface='moss'] {
+  background: var(--moss);
+}
+
+.band[data-surface='butter'] {
+  background: var(--butter);
+}
+
+.band[data-off] .emblem,
+.band[data-off] .bandText {
+  opacity: 0.4;
+}
+
+.bandText {
+  position: relative;
+  z-index: 1;
+}
+
+.verb {
+  display: block;
+  font: 700 calc(var(--u) * 1.6) / 1 var(--font);
+  margin-bottom: calc(var(--u) * 0.6);
+}
+
+.name {
+  font: 900 calc(var(--u) * 3.8) / 0.98 var(--font);
+  text-wrap: balance;
+}
+
+.off {
+  display: inline-block;
+  margin-top: calc(var(--u) * 0.8);
+  font: 700 calc(var(--u) * 1.3) / 1 var(--font);
+}
+
+/* Emblems sit in the upper part of each band and are allowed to bleed past it. */
+.emblem {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--u) * 2);
+  height: 52%;
+}
+
+.eyes {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 0.6);
+  padding: 0 calc(var(--u) * 1.4);
+}
+
+.eyes img {
+  width: 31%;
+}
+
+.eyes img:nth-child(2) {
+  width: 36%;
+}
+
+.bancada img {
+  position: absolute;
+}
+
+.bancada img:nth-child(1) {
+  width: 52%;
+  left: 24%;
+  top: 4%;
+}
+
+.bancada img:nth-child(2) {
+  width: 40%;
+  left: 2%;
+  top: 44%;
+}
+
+.bancada img:nth-child(3) {
+  width: 40%;
+  right: 2%;
+  top: 38%;
+}
+
+.cards {
+  display: grid;
+  place-items: center;
+}
+
+.card,
+.cardBack {
+  grid-area: 1 / 1;
+  height: 86%;
+  aspect-ratio: 5 / 7;
+  border: 3px solid var(--ink);
+  border-radius: calc(var(--u) * 1.6);
+}
+
+.cardBack {
+  background: var(--guava);
+  transform: rotate(-9deg) translate(-10%, 2%);
+}
+
+.card {
+  display: grid;
+  place-items: center;
+  background: var(--cream);
+  transform: rotate(4deg);
+  font: 900 calc(var(--u) * 2.2) / 1 var(--font);
+  text-transform: uppercase;
+}

@@ -1,0 +1,135 @@
+.table {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.card {
+  --w: min(calc(var(--u) * 30), calc((var(--vh) - var(--u) * 19) * 0.92 * 5 / 7));
+  position: relative;
+  width: var(--w);
+  aspect-ratio: 5 / 7;
+  transform-style: preserve-3d;
+  transition: transform var(--flip) var(--ease-in-out);
+}
+
+.card[data-flipped] {
+  transform: perspective(160vh) rotateY(180deg);
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: calc(var(--w) * 0.08);
+  border: 4px solid var(--ink);
+  border-radius: calc(var(--w) * 0.07);
+  background: var(--cream);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  text-align: center;
+}
+
+.back {
+  transform: rotateY(180deg);
+  justify-content: flex-start;
+}
+
+.question {
+  position: absolute;
+  top: calc(var(--w) * 0.08);
+  font: 700 calc(var(--w) * 0.055) / 1 var(--font);
+}
+
+.verb {
+  font: 900 calc(var(--w) * 0.17) / 1 var(--font);
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.hint {
+  position: absolute;
+  bottom: calc(var(--w) * 0.08);
+  font: 400 calc(var(--w) * 0.045) / 1.3 var(--font);
+  color: var(--plum);
+}
+
+.illustration {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+
+.pending {
+  width: 100%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  padding: 12%;
+  border: 3px dashed color-mix(in srgb, var(--ink) 40%, transparent);
+  border-radius: calc(var(--w) * 0.05);
+  font: 700 calc(var(--w) * 0.05) / 1.3 var(--font);
+  color: var(--plum);
+}
+
+.lemma {
+  margin-top: calc(var(--w) * 0.06);
+  font: 700 calc(var(--w) * 0.055) / 1 var(--font);
+  text-transform: uppercase;
+}
+
+.meaning {
+  margin-top: calc(var(--w) * 0.03);
+  font: 900 calc(var(--w) * 0.105) / 1.05 var(--font);
+  text-wrap: balance;
+}
+
+.ramiro {
+  position: absolute;
+  left: calc(var(--u) * 6);
+  bottom: 0;
+  height: 96%;
+  width: auto;
+  animation: rise 400ms var(--ease-out) both;
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(10%);
+    opacity: 0;
+  }
+}
+
+.who {
+  position: absolute;
+  right: calc(var(--u) * 5);
+  top: 50%;
+  transform: translateY(-50%);
+  width: calc(var(--u) * 22);
+  display: grid;
+  gap: calc(var(--u) * 1);
+}
+
+.whoLabel {
+  font: 900 calc(var(--u) * 2.2) / 1.15 var(--font);
+}
+
+.markers {
+  display: flex;
+  gap: calc(var(--u) * 1);
+}
+
+.markers svg {
+  width: calc(var(--u) * 5);
+  height: calc(var(--u) * 5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
+  }
+}

@@ -1,0 +1,41 @@
+.form {
+  display: grid;
+  gap: var(--space-16);
+  font-size: 18px;
+}
+
+/* Same object as on the stage, smaller: the word first, the discovery after. */
+.card {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-8);
+  padding: var(--space-24) var(--space-16);
+  border: 3px solid var(--ink);
+  border-radius: var(--radius-16);
+  background: var(--butter);
+}
+
+.question {
+  font: 700 14px/1 var(--font);
+}
+
+.verb {
+  font: 900 clamp(34px, 12vw, 48px) / 1 var(--font);
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.verbSmall {
+  font: 900 22px/1 var(--font);
+  text-transform: uppercase;
+}
+
+.meaning {
+  font: 900 30px/1.1 var(--font);
+}
+
+.yourGuess {
+  font: 700 18px/1.35 var(--font);
+  overflow-wrap: anywhere;
+}

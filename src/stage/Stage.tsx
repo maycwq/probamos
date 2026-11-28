@@ -1,0 +1,89 @@
+import { useEffect } from 'react';
+import { preloadImages, useAssetAck } from '../net/preload.ts';
+import { useServerClock, useStation } from '../net/useStation.ts';
+import { ramiroUrl, RAMIRO, type RamiroAct } from '../art/Ramiro.tsx';
+import { KeyGate } from '../ui/KeyGate.tsx';
+import { useStationKey } from '../ui/useStationKey.ts';
+import { End } from './End.tsx';
+import { Lobby } from './Lobby.tsx';
+import { Match } from './Match.tsx';
+import { Pause } from './Pause.tsx';
+import { Ready } from './Ready.tsx';
+import { Result } from './Result.tsx';
+import styles from './Stage.module.css';
+import { Vote } from './Vote.tsx';
+
+export function Stage() {
+  const [key, setKey] = useStationKey();
+  const station = useStation('stage', () => ({ stationKey: key }));
+  const view = station.view;
+  const session = view?.session ?? null;
+  const now = useServerClock(station.serverNow, 100);
+
+  useAssetAck(session, 'stage', !!session?.stageLoading, station.send);
+
+  // Ramiro's performances are decoded up front so he never pops in half-drawn.
+  useEffect(() => {
+    preloadImages((Object.keys(RAMIRO) as RamiroAct[]).map(ramiroUrl)).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    document.title = '¿probamos? · palco';
+  }, []);
+
+  if (!key || view?.denied) {
+    return (
+      <KeyGate
+        surface="palco"
+        denied={!!view?.denied && !!key}
+        onKey={(k) => {
+          setKey(k);
+          window.setTimeout(station.rehello, 0);
+        }}
+      />
+    );
+  }
+
+  let scene = <div className={styles.opening}>abrindo a barraca…</div>;
+  if (session && view) {
+    switch (session.phase) {
+      case 'lobby':
+        scene = <Lobby session={session} joinUrlPath={view.joinUrlPath} joinCode={view.joinCode} />;
+        break;
+      case 'voting':
+        scene = <Vote session={session} now={now} />;
+        break;
+      case 'ready':
+        scene = <Ready session={session} now={now} />;
+        break;
+      case 'preparing':
+      case 'active':
+      case 'reveal':
+        scene = <Match session={session} now={now} />;
+        break;
+      case 'paused':
+        scene = <Pause session={session} now={now} />;
+        break;
+      case 'result':
+      case 'award':
+        scene = <Result session={session} />;
+        break;
+      case 'closed':
+      case 'cancelled':
+        scene = <End session={session} />;
+        break;
+    }
+  }
+
+  return (
+    <div className={styles.stage}>
+      {scene}
+      {station.status !== 'open' && (
+        <p className={styles.link} role="status">
+          palco sem conexão com o servidor · tentando de novo
+        </p>
+      )}
+      {session?.contentStatus === 'development' && <p className={styles.devNote}>conteúdo de desenvolvimento · não homologado</p>}
+    </div>
+  );
+}

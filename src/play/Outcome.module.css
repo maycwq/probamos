@@ -1,0 +1,71 @@
+.pause {
+  display: grid;
+  gap: var(--space-12);
+}
+
+.claim {
+  display: grid;
+  gap: var(--space-12);
+  padding: var(--space-24) var(--space-16);
+  border: 3px solid var(--ink);
+  border-radius: var(--radius-28);
+  background: var(--butter);
+}
+
+.claimTitle {
+  font: 900 20px/1.2 var(--font);
+}
+
+.claimId {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+.claimName {
+  font: 900 26px/1.1 var(--font);
+  overflow-wrap: anywhere;
+}
+
+.claimLabel {
+  font: 700 14px/1 var(--font);
+}
+
+.code {
+  font: 900 64px/1 var(--font);
+  letter-spacing: 0.14em;
+}
+
+.scores {
+  margin: 0;
+  padding: var(--space-16) 0 0;
+  list-style: none;
+  display: grid;
+  gap: var(--space-8);
+  border-top: 2px solid var(--ink);
+}
+
+.scores li {
+  display: grid;
+  grid-template-columns: 32px 1fr auto;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+.scoreName {
+  font: 700 18px/1.2 var(--font);
+}
+
+.scorePoints {
+  font: 900 24px/1 var(--font);
+}
+
+.brand {
+  padding: calc(var(--space-16) + env(safe-area-inset-top)) var(--space-16) var(--space-16);
+  background: var(--guava);
+  border-bottom: 3px solid var(--ink);
+}
+
+.mark {
+  width: min(78%, 300px);
+}

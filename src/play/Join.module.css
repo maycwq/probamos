@@ -1,0 +1,23 @@
+.brand {
+  padding: calc(var(--space-16) + env(safe-area-inset-top)) var(--space-16) var(--space-16);
+  background: var(--guava);
+  border-bottom: 3px solid var(--ink);
+}
+
+.mark {
+  width: min(78%, 300px);
+}
+
+.code {
+  font-weight: 900;
+  font-size: 30px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.prize {
+  padding: var(--space-12) var(--space-16);
+  border-radius: var(--radius-16);
+  background: var(--butter);
+  font: 700 16px/1.35 var(--font);
+}

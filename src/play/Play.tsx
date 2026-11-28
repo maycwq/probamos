@@ -1,0 +1,164 @@
+import { useEffect, useRef, useState } from 'react';
+import { Marker } from '../art/Marker.tsx';
+import { useAssetAck } from '../net/preload.ts';
+import { phoneStorage } from '../net/storage.ts';
+import { useServerClock, useStation } from '../net/useStation.ts';
+import type { Reset, SessionView, StationView } from '../shared/protocol.ts';
+import { MARKERS } from '../shared/seats.ts';
+import { BancadaControl } from './BancadaControl.tsx';
+import { CardsControl } from './CardsControl.tsx';
+import { EyesControl } from './EyesControl.tsx';
+import { Join } from './Join.tsx';
+import { Ended, Paused, Result, Spectating } from './Outcome.tsx';
+import { Lobby, ReadyCheck, Voting } from './Pregame.tsx';
+import styles from './phone.module.css';
+import { LeaveSheet } from './LeaveSheet.tsx';
+
+interface Ending {
+  reason: Reset['reason'];
+  ended?: Reset['ended'];
+  last?: SessionView;
+}
+
+export function Play() {
+  const params = new URLSearchParams(location.search);
+  const [joinCode, setJoinCode] = useState(() => params.get('c')?.toUpperCase() ?? '');
+  const handoverCode = params.get('h');
+  const [ending, setEnding] = useState<Ending | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const lastSession = useRef<SessionView | null>(null);
+
+  const station = useStation(
+    'play',
+    () => ({ resume: phoneStorage.resume(), joinCode: joinCode || undefined }),
+    {
+      onCredentials: (resume) => {
+        phoneStorage.setResume(resume);
+        setEnding(null);
+      },
+      // The seat is over (or moved to another phone): forget everything this phone kept.
+      onReset: (reason, ended) => {
+        phoneStorage.wipe();
+        setEnding({ reason, ended, last: lastSession.current ?? undefined });
+      },
+    },
+  );
+  const view: StationView | null = station.view;
+  const session = view?.you ? view.session : null;
+  if (session) lastSession.current = session;
+  const now = useServerClock(station.serverNow, 200);
+
+  const me = session?.seats.find((s) => s.participantId === view?.you?.participantId);
+  useAssetAck(session, 'play', !!me?.loading, station.send);
+
+  // Handover links (?h=CODE) claim a seat on this phone once the socket is up.
+  const claimed = useRef(false);
+  useEffect(() => {
+    if (!handoverCode || claimed.current || station.status !== 'open' || view?.you) return;
+    claimed.current = true;
+    station.send({ c: 'claim-handover', code: handoverCode });
+  }, [handoverCode, station, view?.you]);
+
+  useEffect(() => {
+    document.title = '¿probamos?';
+  }, []);
+
+  if (ending && !view?.you) {
+    return (
+      <Ended
+        ending={ending}
+        onAgain={() => {
+          setEnding(null);
+          setJoinCode('');
+          history.replaceState(null, '', '/play');
+          station.rehello();
+        }}
+      />
+    );
+  }
+
+  if (!view?.you || !session) {
+    return (
+      <Join
+        view={view}
+        status={station.status}
+        joinCode={joinCode}
+        onCode={(code) => {
+          setJoinCode(code);
+          history.replaceState(null, '', `/play?c=${code}`);
+          window.setTimeout(station.rehello, 0);
+        }}
+        send={station.send}
+      />
+    );
+  }
+
+  const you = view.you;
+  const marker = MARKERS[you.seat];
+  let screen;
+  switch (session.phase) {
+    case 'lobby':
+      screen = <Lobby session={session} you={you} send={station.send} />;
+      break;
+    case 'voting':
+      screen = <Voting session={session} you={you} now={now} send={station.send} />;
+      break;
+    case 'ready':
+      screen = <ReadyCheck session={session} you={you} now={now} send={station.send} />;
+      break;
+    case 'preparing':
+    case 'active':
+    case 'reveal': {
+      const game = session.challenge?.data.game;
+      if (me && !me.inPlay) screen = <Spectating session={session} />;
+      else if (game === 'eyes') screen = <EyesControl session={session} you={you} now={now} send={station.send} />;
+      else if (game === 'bancada') screen = <BancadaControl session={session} you={you} now={now} send={station.send} />;
+      else if (game === 'cards') screen = <CardsControl session={session} you={you} now={now} send={station.send} />;
+      break;
+    }
+    case 'paused':
+      screen = <Paused session={session} now={now} />;
+      break;
+    case 'result':
+    case 'award':
+      screen = <Result session={session} you={you} />;
+      break;
+    default:
+      screen = null;
+  }
+
+  return (
+    <div className={styles.phone}>
+      <header className={styles.identity} data-color={marker.color}>
+        <Marker seat={you.seat} size={40} />
+        <div className={styles.who}>
+          <span className={styles.whoName}>{you.nickname}</span>
+          <span className={styles.whoMeta}>
+            você é {marker.letter} · {marker.shape === 'circle' ? 'círculo' : marker.shape === 'square' ? 'quadrado' : 'triângulo'}
+          </span>
+        </div>
+        {session.phase !== 'result' && session.phase !== 'award' && (
+          <button type="button" className={styles.headerAction} onClick={() => setLeaving(true)}>
+            sair
+          </button>
+        )}
+      </header>
+      {station.status !== 'open' && (
+        <p className={styles.offline} role="status">
+          Sem conexão. Tentando de novo; o que você já confirmou continua guardado.
+        </p>
+      )}
+      {screen}
+      {leaving && (
+        <LeaveSheet
+          session={session}
+          onCancel={() => setLeaving(false)}
+          onLeave={async () => {
+            setLeaving(false);
+            await station.send({ c: 'leave' });
+          }}
+        />
+      )}
+    </div>
+  );
+}

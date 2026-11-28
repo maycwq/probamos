@@ -1,0 +1,78 @@
+/* Figma variables (¿probamos? / Color primitives, Color semantic, Dimensions)
+   and text styles (Allo/*). No color here exists outside the official palette. */
+
+@font-face {
+  font-family: 'Allo';
+  src: url('/fonts/allo/Allo-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Allo';
+  src: url('/fonts/allo/Allo-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Allo';
+  src: url('/fonts/allo/Allo-Black.woff2') format('woff2');
+  font-weight: 900;
+  font-display: swap;
+}
+
+:root {
+  /* primitives */
+  --ink: #351e30;
+  --cream: #fff5e7;
+  --guava: #f59eb1;
+  --tomato: #f05a41;
+  --butter: #f8d88f;
+  --moss: #d9e7b9;
+  --lilac: #dec2f6;
+  --rose: #b33258;
+  --biscuit: #d59a72;
+  --plum: #662e51;
+
+  /* semantic */
+  --surface-canvas: var(--cream);
+  --surface-alternate: var(--moss);
+  --surface-hero: var(--guava);
+  --surface-highlight: var(--butter);
+  --text-default: var(--ink);
+  --text-on-dark: var(--cream);
+  --text-quiet: var(--plum);
+  --brand-ink: var(--ink);
+  --brand-accent: var(--tomato);
+  --border-default: var(--ink);
+
+  /* dimensions */
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-48: 48px;
+  --space-64: 64px;
+  --radius-8: 8px;
+  --radius-16: 16px;
+  --radius-28: 28px;
+  --radius-full: 999px;
+
+  /* Allo text styles */
+  --font: 'Allo', system-ui, sans-serif;
+  --type-hero: 900 112px/112px var(--font);
+  --type-title: 900 72px/80px var(--font);
+  --type-section: 700 44px/50px var(--font);
+  --type-card: 700 28px/34px var(--font);
+  --type-lead: 400 24px/34px var(--font);
+  --type-body: 400 18px/27px var(--font);
+  --type-small: 400 14px/21px var(--font);
+
+  /* Touch target goal for phones (44 CSS px minimum, primary actions larger). */
+  --touch: 44px;
+  --touch-primary: 56px;
+
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.6, 0, 0.3, 1);
+}

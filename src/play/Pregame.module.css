@@ -1,0 +1,125 @@
+.notice {
+  padding: var(--space-12) var(--space-16);
+  border-radius: var(--radius-16);
+  background: var(--butter);
+  font: 700 15px/1.4 var(--font);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+.table {
+  display: grid;
+  gap: var(--space-8);
+  padding-top: var(--space-16);
+  border-top: 2px solid var(--ink);
+}
+
+.people {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--space-8);
+}
+
+.people li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  font: 900 20px/1.2 var(--font);
+}
+
+.headline {
+  display: grid;
+  gap: var(--space-12);
+  font-size: 18px;
+}
+
+.options {
+  display: grid;
+  gap: var(--space-12);
+}
+
+.option {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: var(--space-4) var(--space-12);
+  min-height: 92px;
+  padding: var(--space-16);
+  border: 3px solid var(--ink);
+  border-radius: var(--radius-16);
+  text-align: left;
+}
+
+.option[data-surface='lilac'] {
+  background: var(--lilac);
+}
+
+.option[data-surface='moss'] {
+  background: var(--moss);
+}
+
+.option[data-surface='butter'] {
+  background: var(--butter);
+}
+
+.option[aria-checked='true'] {
+  box-shadow: inset 0 0 0 4px var(--ink);
+}
+
+.option:disabled {
+  opacity: 0.45;
+}
+
+.optionVerb {
+  grid-column: 1;
+  font: 700 14px/1 var(--font);
+}
+
+.optionName {
+  grid-column: 1;
+  font: 900 24px/1.05 var(--font);
+}
+
+.optionState {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  font: 900 15px/1.1 var(--font);
+}
+
+.option[aria-checked='true'] .optionState::before {
+  content: '';
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  margin-right: 0.4em;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.done {
+  padding: var(--space-16);
+  border-radius: var(--radius-16);
+  background: var(--moss);
+  font: 900 20px/1.25 var(--font);
+  text-align: center;
+}
+
+.seat {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  gap: var(--space-16);
+  align-items: center;
+}
+
+.start {
+  align-self: flex-start;
+  padding-left: 0;
+}

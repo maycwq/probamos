@@ -1,0 +1,37 @@
+.positions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-8);
+}
+
+.position {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-8);
+  min-height: 132px;
+  padding: var(--space-12) var(--space-4);
+  border: 3px solid var(--ink);
+  border-radius: var(--radius-16);
+  background: var(--lilac);
+  transition: background 120ms linear;
+}
+
+.position[aria-checked='true'] {
+  background: var(--ink);
+  color: var(--cream);
+}
+
+.position:disabled {
+  opacity: 0.5;
+}
+
+.number {
+  font: 900 52px/0.9 var(--font);
+}
+
+.name {
+  font: 700 14px/1.2 var(--font);
+  text-align: center;
+  overflow-wrap: anywhere;
+}

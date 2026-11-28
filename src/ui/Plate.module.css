@@ -1,0 +1,32 @@
+.plate {
+  position: relative;
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  border-radius: 6% / 9%;
+}
+
+.slot {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border: 2px dashed color-mix(in srgb, var(--ink) 30%, transparent);
+  border-radius: 14%;
+}
+
+.piece {
+  width: 92%;
+  height: 92%;
+  object-fit: contain;
+}
+
+.slot[data-state='right'] {
+  border: 3px solid var(--ink);
+}
+
+.slot[data-state='wrong'] {
+  border: 3px dashed var(--rose);
+}
+
+.slot[data-state='wrong'] .piece {
+  opacity: 0.35;
+}
