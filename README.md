@@ -1,2 +1,114 @@
-# probamos
-experiência web interativa de ¿probamos? para a feira de idiomas. três jogos, competições multiplayer e alfajores como prêmio.
+# ¿probamos?
+
+The digital side of the **¿probamos?** stand at a language fair: two or three visitors compete in a short game for a physical alfajor de maicena, using their own (or a borrowed) phone as a controller while a notebook on the stand works as the shared stage.
+
+There are three games, all part of the MVP: **ojos de confitero** (spot which of three sweets changed), **la bancada** (rebuild a composition of sweets) and **cartas de verbos culinários** (guess what a Spanish cooking verb means). Spanish shows up in the content and in Ramiro Migas, the host; this is not an educational platform.
+
+> **status:** the whole round works end to end over real WebSockets: QR entry, lobby, vote, readiness, the three games with tiebreaks, result, prize check and delivery, pause, replacement, device handover and cleanup of borrowed phones. The challenges are **development content**: no derived variant for ojos, no bancada composition and no culinary card has been approved yet, and the card illustrations don't exist. See [content](#content).
+
+## how it works
+
+The notebook is the stage, the phones are the controls, the server is the referee.
+
+- **`/stage`** runs on the notebook: QR and lobby, vote, the shared challenge, who has answered (never what), reveals, scores, the winner and the prize check.
+- **`/play`** is the phone: nickname, vote, readiness, the action of each game, a receipt for every confirmed answer and personal feedback after each reveal.
+- **`/ops`** is for the staff: close the group, remove someone before the start, pause, resume, cancel, move a seat to another phone, set the real stock, enable or suspend prizes, check and confirm a delivery, open the next round.
+- **the server** owns sessions, credentials, phases, deadlines, challenges, answer keys, scores, results, stock and deliveries. No phone can advance a phase, score itself or declare a winner.
+
+A round follows the state machine of the spec: `lobby → voting → ready → preparing → active → reveal → … → result → award → closed`, plus `paused` and `cancelled`. No clock starts until every phone in play and the stage have loaded the challenge. Each challenge has one shared start and one deadline set by the server; animations only follow those timestamps. The first valid confirmation counts, retransmissions get the same receipt, late or out-of-phase answers are refused, and nothing scores by speed.
+
+Every server message is a complete snapshot filtered for its reader, so a phone that missed something just takes the next one. Commands carry an idempotency key and are resent with the same key after a reconnect.
+
+## design source
+
+The Figma file is the source for identity, assets and behavior:
+
+- [functional spec · 07 · game experience](https://www.figma.com/design/tl4WTXeOWDWKUZEbFZyDiG/Untitled?node-id=638-897): rules, state machine, sync and failures, prize, contracts, acceptance scenarios
+- [12 colored sweets](https://www.figma.com/design/tl4WTXeOWDWKUZEbFZyDiG/Untitled?node-id=548-1435), [24 monochrome versions](https://www.figma.com/design/tl4WTXeOWDWKUZEbFZyDiG/Untitled?node-id=570-4013), [21 performances of Ramiro Migas](https://www.figma.com/design/tl4WTXeOWDWKUZEbFZyDiG/Untitled?node-id=415-2425)
+- `01 · identity` to `06 · guidelines` for the brand, palette, type and voice
+
+The rules are not repeated here. Decisions taken where the spec is silent, and the places where the implementation differs from it, are in [docs/product-decisions.md](docs/product-decisions.md). The few principles taken from outside references are in [docs/art-direction.md](docs/art-direction.md).
+
+## visual system
+
+- **Color:** the ten primitives and the semantic aliases from the Figma variables, as CSS custom properties in `src/styles/tokens.css`. No other color is used.
+- **Type:** [Allo](https://allo.joshpuckett.me) by Josh Puckett (SIL OFL 1.1), the Regular, Bold and Black static fonts the Figma styles use, served from `public/fonts/allo` with the license. The stage scales one composition unit with the viewport so that at 1366 px wide it matches the Figma text styles.
+- **Artwork:** sweets, signatures and Ramiro are the official components exported as SVG with their paths untouched (`public/art`). The lettering is always the vector asset, never set as text.
+- **Surfaces:** each game has its own plane (ojos lilac, bancada moss, cartas butter); the lobby is guava like the poster; the result is the one ink screen.
+
+## development
+
+Vite + React + TypeScript on the client, a Node server with `ws`, plain CSS with custom properties and CSS Modules, Vitest. The server runs TypeScript directly through Node's type stripping, so there is no server build step. Requires Node 22.18 or newer.
+
+```sh
+npm install
+npm run dev        # server on :8787 and Vite on :5173
+npm test           # referee and text rule tests
+npm run typecheck
+npm run build      # typecheck + client build into dist/
+npm start          # production: serves dist/ and the WebSocket on one port
+```
+
+In development the station key is `dev`. Open `/stage?key=dev` on the notebook and `/ops?key=dev` on a staff phone; the key is kept on the device after the first visit. For phones on the same network, open the stage with its network address (Vite listens on all interfaces), or pass `?origin=http://<address>:5173` so the QR points somewhere phones can reach.
+
+`npm install` uses `legacy-peer-deps` (see `.npmrc`): npm 10.9 crashes while resolving vitest's optional peers.
+
+### configuration
+
+| variable | default | |
+| --- | --- | --- |
+| `STATION_KEY` | `dev` outside production | required in production; unlocks `/stage` and `/ops` |
+| `PORT` | 8787, 3000 in production | |
+| `LEDGER_FILE` | `data/ledger.json` | stock, reservations and deliveries; `memory` keeps nothing |
+| `ALLOW_DEVELOPMENT_CONTENT` | on outside production | `1` lets unapproved challenges run in production |
+| `CARDS_COUNT` | 5 | regular cards per match |
+| `TIMINGS` | see `src/shared/timings.ts` | JSON with any of `voteWindow`, `readyTimeout`, `preloadTimeout`, `leadIn`, `eyesObserve`, `eyesChange`, `eyesAnswer`, `bancadaAssemble`, `cardsGuess`, `cardsFlip`, `revealHold`, `resultHold`, `disconnectGrace`, `resumeDelay`, in milliseconds |
+
+None of the default durations comes from a test with visitors.
+
+### structure
+
+```
+server/
+  main.ts, http.ts, config.ts   process, static files, WebSocket and heartbeat
+  station.ts                    connections, roles, routing, handover codes
+  session.ts                    the referee: one round, every rule and transition
+  ledger.ts                     stock, reservations and deliveries, persisted
+  games/                        eyes, bancada and cards engines (timeline, validation, scoring, public view)
+  content/                      challenge catalogs with answer keys (server only)
+  test/                         referee tests driven through the station
+src/
+  shared/                       protocol, rules, timings, seats, nickname and guess normalization
+  net/                          WebSocket client, clock sync, asset preload and ACK, phone storage
+  stage/  play/  ops/           the three surfaces
+  art/                          markers, Ramiro, sweets, wordmark
+  ui/                           time left, bancada plate, station key gate
+public/
+  art/                          official SVGs exported from Figma
+  fonts/allo/                   Allo webfonts and OFL.txt
+```
+
+## testing
+
+`npm test` runs the referee through the same routing the WebSocket uses, with a manual clock. It covers the acceptance scenarios that don't need a device: two and three players, ties and technical draw in the three games, late and duplicate answers, synonym and accent normalization, short and long disconnections, replacement and the third-failure cancel, device handover, abandonment, ineligible winner, repeated delivery, no stock, commands after the end, borrowed phone reuse, and malformed messages.
+
+Full matches of the three games were also played in Chromium with one stage, one staff screen and three phones (390, 375 and 320 px wide), including reloads, a phone lost past the grace period, a handover, an abandonment, mouse and touch dragging, tap-to-place, keyboard placement and reduced motion. Those scripts are not part of the repository yet.
+
+## content
+
+| game | what the spec requires | what exists |
+| --- | --- | --- |
+| ojos | approved derived variant per challenge, 6 + extras + reserves | 11 development challenges using a mirrored master as a stand-in |
+| bancada | prepared pieces, slots and two validated compositions + extras | whole masters as pieces, 7 development compositions |
+| cartas | approved verbs, Portuguese synonyms and an action illustration per card | 10 development cards from the recipe; meanings under review, no illustrations |
+
+Production refuses development content unless `ALLOW_DEVELOPMENT_CONTENT=1`. The stage and the staff screen say when it is running.
+
+## limitations
+
+- No iOS Safari or Android Chrome test on real devices yet; only Chromium emulation.
+- The fair network, HTTPS hosting and the local-network fallback are untested. There is no deploy configuration.
+- The interface is in Brazilian Portuguese only. Language selection is still a product hypothesis in the verbal identity.
+- Ramiro's lines are drafts in his voice, not reviewed against `05 · verbal identity`.
+- Sessions live in memory. A server restart ends the round in progress; stock and deliveries survive, and a pending award can still be resolved from `/ops`.
+- One prize per person is not enforced: it is not an approved rule, and without accounts it could not be enforced reliably.

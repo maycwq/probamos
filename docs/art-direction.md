@@ -1,0 +1,16 @@
+# art direction notes
+
+The identity comes from the Figma file. These are the few principles taken from outside references, what was actually checked, and where each one landed. They widen the repertoire; they don't replace the brandbook.
+
+| reference | what was checked | principle | where it lands | what we don't take |
+| --- | --- | --- | --- | --- |
+| Aurélia Durand site by Granyon | the live case page (hero and first sections) and its written case | characters and color fields are the structure of the page, not pictures placed on it | Ramiro enters from the edge and crosses color planes in the lobby, readiness and result; sweets bleed out of the vote bands | page-wide wavy transitions and cursor play: a stand screen is watched, not browsed |
+| Agency Eats by Isadora | the live page at desktop width | food at large scale against heavy type, one dominant object per section | each game screen has one dominant object: three sweets, one plate, one card | the dark background and dense patterns; our palette and contrast rules come first |
+| Jackbox "how to play" | the page text only; the video sits behind a cookie wall and was not watched | a shared screen plus phones as controllers works when joining is one code and the host screen explains the room | QR plus a typed code fallback, seats filling on the stage, a phone that always says what to look at | their scoring mechanics, speed and audience play |
+| Paper Planes, Active Theory / Google | the experiment page description only; the WebGL experience was not run | a private gesture becomes a shared event on the big screen | answers stay private on phones and become a collective reveal on the stage | 3D, physics, anything that needs a GPU on a borrowed phone |
+| Puzzle Party, Google Arts & Culture | the page description only; the game itself didn't load in this environment | pieces read better when the background can change for contrast, and the full picture is revealed at the end | the bancada plate uses moss with cream slots so pieces stand out; the reveal shows the full composition next to each attempt | free-form piece rotation and grouping: bancada uses discrete slots |
+| Typographic Superpower Game, OddBird for Adobe | the case study page | type is the interactive object, not a label on it | Allo Black carries the verb on the card and the winner's name on the result | the personality-quiz framing and badges |
+| The Journey of the Spanish Words | the experiment page description | vocabulary feels like discovery when meaning arrives after curiosity | the card shows the verb first and the meaning only after the flip | its AI-driven word links: our validation is deterministic and approved in advance |
+| Planetoño by tubik | the case page and its written case | a narrative sequence where each step has its own intensity | lobby prepares, the vote compares, the lead-in builds expectation, the challenge focuses, the reveal satisfies, the result is the one ink screen | three.js scenes, Rive and scroll-driven 3D |
+
+Awards were not taken as evidence of usability. Each principle had to fit the rules of the games, the phones people bring to a fair, the contrast rules of the palette and the cost of building and testing it.

@@ -1,0 +1,79 @@
+# product decisions
+
+Decisions taken during implementation that complement the Figma file. The functional spec (`07 · game experience`) and the identity pages stay the main source; this file covers what they leave open, and says plainly where the implementation differs from them.
+
+When an open point is decided, move it to the decided list. When a decision changes, edit it here instead of keeping the old version.
+
+## differs from the spec
+
+- **The prize unit is reserved when the group closes, not when the first challenge starts.** The spec says the server reserves "ao iniciar a disputa" and also that a no-prize round must be announced before the vote. Reserving at the lock is the only moment that guarantees what the group was told before voting still holds at the start. If the group goes back to the lobby, is cancelled, ends in a technical draw or the prize is declined or not collected, the unit is released.
+- **A visitor who confirms "desistir" on the phone cancels the match at once.** The spec has the operator cancel when someone abandons. The phone asks for confirmation and states the consequence (no winner, no prize for anyone), so an explicit declaration ends the match the same way the operator would. Someone who just walks away is still a disconnection, handled by pause and the operator.
+- **A preparation that times out pauses without using a replacement.** No clock had started, so nothing was unfair yet; resuming retries the same challenge. Only invalidated challenges count toward the two replacements.
+
+## decided
+
+### session and fairness
+
+- **"Lost the effective window" means offline longer than `disconnectGrace`** while a challenge is open and the person still had something to do. A reload or a screen lock shorter than that changes nothing. Someone who had already confirmed can drop without invalidating the challenge.
+- **The stage counts as a participant for fairness.** If it drops during an open challenge for longer than the grace period, everyone pauses and the challenge is replaced: in ojos and bancada the stage is what people look at.
+- **Pauses caused by connections resume by themselves** once everyone in play and the stage are back, after `resumeDelay`. A pause started by the staff waits for the staff.
+- **After a pause during the vote or the readiness check, the window starts over** with its full duration. Votes and confirmations already given are kept.
+- **Readiness timing out returns to the lobby with everyone still seated.** Votes and confirmations are cleared, as the spec asks; removing someone stays a staff decision.
+- **Games without enough approved content are shown as "em preparação" and cannot be voted.** In production that is all three until content is approved, unless `ALLOW_DEVELOPMENT_CONTENT=1`.
+- **The `rev` a command carries is informational.** Validity is decided by session, seat, challenge id, phase and deadline; another player's answer bumping the revision must not reject yours.
+- **Command ids are random per command and reused on resend.** A phone that reloads gets new ids; the server caches replies per participant, so a resend after a reconnect returns the first reply.
+
+### entry and identity
+
+- **Markers:** A is a guava circle, B a butter square, C a lilac triangle, each with an ink outline, the letter, and a cream rim outside it. The spec asks for letter + shape + color and never color alone but doesn't draw them. The rim keeps a marker visibly filled on a surface of its own color (A on the guava lobby, B on the butter cards table).
+- **Each phone's identity bar takes its marker color.** The same letter, shape, color and nickname appear on the stage and on the phone.
+- **Nickname filter:** a short list of obvious offensive words in Portuguese, Spanish and English, compared without accents or spacing. It catches the obvious; the staff still watches the stage.
+- **The station key protects `/stage` and `/ops`.** Without it a visitor's phone could pose as the stage or the staff. In development the key is `dev`.
+- **Device handover** uses a single-use code shown on `/ops` as a QR, valid for two minutes, and only while the match is paused. The old phone is told its seat moved and keeps nothing.
+- **What a phone keeps:** the credential in local storage, unconfirmed text and arrangements in session storage, all under one prefix that is wiped when the seat ends.
+
+### ojos de confitero
+
+- **Phones never show the sweets.** With a picture of the original in hand, observing the stage would become a comparison. The phone offers positions 1, 2 and 3 in the stage's order, with each sweet's name.
+- **Identical lids cover the three sweets before the start and during the change.** The change happens out of sight, halfway through the change phase, and every lid moves at the same moment, so the motion never points at the target. With reduced motion the lids appear and disappear without movement, on the same schedule.
+- **Ramiro stays off the stage during the challenge.** Any figure close to one of the three positions could read as a hint. He appears in the readiness screen and in the result.
+- **The reveal shows the "antes" next to the changed sweet** and, under each position, the markers of who chose it.
+- **Development variants mirror the master.** Hiding a named layer was tried first: the paint passes have no fill underneath, so removing one leaves transparent holes in the illustration. Approved variants have to be produced as separate derived SVGs (`{ kind: 'asset', ref }` in the catalog); the mirror is never approved content.
+
+### la bancada
+
+- **Pieces are whole official sweets, five per assembly for four slots.** One piece belongs nowhere, and look-alike pairs (chocolate and clásico negro, santafesino and príncipe) carry the difficulty. This is development content until compositions are validated on phones.
+- **The stage shows the target composition during assembly;** the phone shows the same proportional plate with empty slots and the tray in canonical order. A placed piece leaves a marked gap in the tray, so nothing shifts while correcting.
+- **Every change is sent as a draft.** If time runs out, the last arrangement the server received counts, even incomplete, as the spec says. Confirming with empty slots asks once; a complete arrangement confirms directly.
+- **The snap is a short settle with no bounce.** The piece ends exactly in the slot; nothing is validated while dragging.
+
+### cartas de verbos culinários
+
+- **The stage never shows what anyone typed,** not even after the flip. It shows who discovered the meaning; each phone shows its own guess. A wrong guess stays private.
+- **The back of the card only exists after the window closes,** so the flip cannot show it early. The illustration area says "em produção" until a real illustration exists. When illustrations are approved, the stage will need the reference during preparation to preload it; that is not built yet because there is nothing to preload.
+- **The guess field and the confirm button sit in the upper half of the phone** so the virtual keyboard never covers them. Autocorrect and spell check are off: they would change Portuguese words on their own.
+
+### result and prize
+
+- **The winner's phone shows a four-character check code** that also appears on `/ops`. The staff checks it on the device, not on a screenshot.
+- **A result without a prize closes itself after `resultHold`** so borrowed phones are freed; the staff can open the next round sooner. An award waits for the staff with no automatic expiry, as the spec asks.
+- **Declining a prize asks for a short reason** from a fixed list (already received one today, event policy, other). The result stays, the unit goes back, nobody else gets it.
+- **Pending awards survive a server restart.** Their reservation is kept and `/ops` lists them so the staff can deliver or close them by hand.
+
+### visual system
+
+- **Allo static fonts at their default optical size,** the same files the Figma text styles use. The variable font would change spacing at display sizes.
+- **The stage is one scaled composition.** A unit tied to the viewport (`--u`) sizes everything, so the layout holds from 1366×768 to larger screens and the Figma type scale is exact at 1366 px.
+- **Ramiro is decorative for assistive technology.** No instruction depends on him, as the spec requires.
+- **The QR can be pointed at another origin** with `?origin=` on the stage, for setups where the notebook opens the app through `localhost`.
+
+## open
+
+- Approved derived variants for ojos: at least six regular challenges, extras and reserves, with legibility tested at the stand's real distance.
+- Two validated bancada compositions plus extras, tested on 320 to 390 px phones.
+- Verb selection, Portuguese meanings and synonyms, and action illustrations for every card; at least five regular cards, three extras and reserves.
+- Real durations for every parameter in `TIMINGS`, measured with visitors.
+- Initial stock, who confirms deliveries, and whether there is a one-prize-per-person policy.
+- The fair network: Wi-Fi or hotspot, HTTPS, WebSockets, and whether a local server is viable.
+- iOS Safari and Android Chrome on real devices.
+- Interface language choice (pt-BR, es, en) and a review of Ramiro's lines against `05 · verbal identity`.
