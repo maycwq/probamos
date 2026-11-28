@@ -21,7 +21,12 @@ export function CardsBoard({ session, now }: { session: SessionView; now: number
     <div className={styles.table} data-settled={settled ? '' : undefined}>
       {settled && <Ramiro act={anyRight ? 'surprise' : 'encourage'} className={styles.ramiro} />}
 
-      <div className={styles.card} style={{ '--flip': `${session.timings.cardsFlip}ms` } as CSSProperties} data-flipped={flipped ? '' : undefined}>
+      <div
+        className={styles.card}
+        style={{ '--flip': `${session.timings.cardsFlip}ms` } as CSSProperties}
+        data-flipped={flipped ? '' : undefined}
+        data-settled={settled ? '' : undefined}
+      >
         <div className={`${styles.face} ${styles.front}`} aria-hidden={flipped}>
           <span className={styles.question}>¿qué significa?</span>
           <span className={styles.verb} lang="es">{data.card.lemmaEs}</span>

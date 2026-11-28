@@ -11,11 +11,28 @@
   width: var(--w);
   aspect-ratio: 5 / 7;
   transform-style: preserve-3d;
-  transition: transform var(--flip) var(--ease-in-out);
 }
 
+/* The turn of a real card: it lifts off the table, turns, and settles back down. */
 .card[data-flipped] {
+  animation: flip var(--flip) var(--ease-in-out) both;
+}
+
+.card[data-settled] {
+  animation: none;
   transform: perspective(160vh) rotateY(180deg);
+}
+
+@keyframes flip {
+  0% {
+    transform: perspective(160vh) rotateY(0deg) translateY(0) scale(1);
+  }
+  30% {
+    transform: perspective(160vh) rotateY(35deg) translateY(-5%) scale(1.07);
+  }
+  100% {
+    transform: perspective(160vh) rotateY(180deg) translateY(0) scale(1);
+  }
 }
 
 .face {
@@ -26,9 +43,10 @@
   align-items: center;
   justify-content: center;
   padding: calc(var(--w) * 0.08);
-  border: 4px solid var(--ink);
   border-radius: calc(var(--w) * 0.07);
   background: var(--cream);
+  /* Card thickness as a flat edge in a darker tone of the face, the way the masters draw their rims. */
+  box-shadow: 0 calc(var(--w) * 0.025) 0 var(--biscuit);
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   text-align: center;
@@ -37,6 +55,8 @@
 .back {
   transform: rotateY(180deg);
   justify-content: flex-start;
+  background: var(--guava);
+  box-shadow: 0 calc(var(--w) * 0.025) 0 var(--rose);
 }
 
 .question {
@@ -70,7 +90,7 @@
   display: grid;
   place-items: center;
   padding: 12%;
-  border: 3px dashed color-mix(in srgb, var(--ink) 40%, transparent);
+  border: 3px dashed var(--plum);
   border-radius: calc(var(--w) * 0.05);
   font: 700 calc(var(--w) * 0.05) / 1.3 var(--font);
   color: var(--plum);
@@ -129,7 +149,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .card {
-    transition: none;
+  .card[data-flipped] {
+    animation: none;
+    transform: perspective(160vh) rotateY(180deg);
   }
 }

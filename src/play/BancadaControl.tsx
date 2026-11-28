@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { Dish } from '../art/Dish.tsx';
 import { Sweet } from '../art/Sweet.tsx';
 import { slotLabel } from '../copy.ts';
 import { phoneStorage } from '../net/storage.ts';
@@ -189,6 +190,7 @@ export function BancadaControl({ session, you, now, send }: { session: SessionVi
         </div>
       )}
 
+      <div className={bancada.bench} data-locked={!editable ? '' : undefined}>
       <div ref={boardRef} className={bancada.board} style={{ aspectRatio: String(data.board.aspect) }} data-dragging={drag?.moving ? '' : undefined}>
         {data.board.slots.map((slot) => {
           const pieceId = shown[slot.slotId];
@@ -211,6 +213,7 @@ export function BancadaControl({ session, you, now, send }: { session: SessionVi
               onClick={click(() => tapSlot(slot.slotId))}
               onPointerDown={pieceId && editable ? onPointerDown(pieceId) : undefined}
             >
+              <Dish className={bancada.dish} />
               {pieceId && (
                 <Sweet
                   id={pieceById.get(pieceId)!.sweet}
@@ -225,39 +228,42 @@ export function BancadaControl({ session, you, now, send }: { session: SessionVi
           );
         })}
       </div>
+      {!reveal && !committed && (
+        <div className={bancada.tray} aria-label="bandeja de peças">
+          {data.pieces.map((piece) => {
+            const onBoard = slotOf.has(piece.pieceId);
+            if (onBoard) return <span key={piece.pieceId} className={bancada.trayGap} aria-hidden="true" />;
+            return (
+              <button
+                key={piece.pieceId}
+                type="button"
+                className={bancada.trayPiece}
+                aria-pressed={selected === piece.pieceId}
+                aria-label={`${SWEETS[piece.sweet].name}, na bandeja`}
+                disabled={!editable}
+                onClick={click(() => tapPiece(piece.pieceId))}
+                onPointerDown={onPointerDown(piece.pieceId)}
+                style={{ opacity: drag?.moving && drag.pieceId === piece.pieceId ? 0.3 : undefined }}
+              >
+                <Sweet id={piece.sweet} decorative className={bancada.trayImg} />
+              </button>
+            );
+          })}
+        </div>
+      )}
+      </div>
 
       {reveal ? (
         <RevealLine
           right={right.size === data.board.slots.length}
           title={`${right.size} de ${data.board.slots.length} no lugar certo.`}
-          detail={right.size === data.board.slots.length ? 'Bandeja impecável.' : 'Os lugares tracejados estavam com o doce errado.'}
+          detail={right.size === data.board.slots.length ? 'Composição impecável.' : 'Os lugares tracejados estavam com o doce errado.'}
           points={you.lastPoints}
         />
       ) : committed ? (
         <Committed title="Montagem confirmada." receipt={you.receipt} detail="Ela não muda mais. O palco mostra o resultado quando todos confirmarem ou o tempo acabar." />
       ) : (
         <>
-          <div className={bancada.tray} aria-label="bandeja">
-            {data.pieces.map((piece) => {
-              const onBoard = slotOf.has(piece.pieceId);
-              if (onBoard) return <span key={piece.pieceId} className={bancada.trayGap} aria-hidden="true" />;
-              return (
-                <button
-                  key={piece.pieceId}
-                  type="button"
-                  className={bancada.trayPiece}
-                  aria-pressed={selected === piece.pieceId}
-                  aria-label={`${SWEETS[piece.sweet].name}, na bandeja`}
-                  disabled={!editable}
-                  onClick={click(() => tapPiece(piece.pieceId))}
-                  onPointerDown={onPointerDown(piece.pieceId)}
-                  style={{ opacity: drag?.moving && drag.pieceId === piece.pieceId ? 0.3 : undefined }}
-                >
-                  <Sweet id={piece.sweet} decorative className={bancada.trayImg} />
-                </button>
-              );
-            })}
-          </div>
           <div className={bancada.tools}>
             <button type="button" className={styles.secondary} disabled={!history.length || !editable} onClick={() => {
               setPlacements(history.at(-1)!);

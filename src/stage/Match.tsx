@@ -39,7 +39,7 @@ function phaseLine(session: SessionView, now: number): { label: string; endsAt?:
     return { label: 'qual doce mudou? respondam no celular', endsAt: challenge.deadlineAt, total: t.eyesAnswer };
   }
   if (data.game === 'bancada') return { label: 'montem igual no celular', endsAt: challenge.deadlineAt, total: t.bancadaAssemble };
-  return { label: 'o que significa? respondam no celular', endsAt: challenge.deadlineAt, total: t.cardsGuess };
+  return { label: 'o que significa?', endsAt: challenge.deadlineAt, total: t.cardsGuess };
 }
 
 export function Match({ session, now }: { session: SessionView; now: number }) {

@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
+import { Dish } from '../art/Dish.tsx';
 import { Sweet } from '../art/Sweet.tsx';
 import type { BancadaPiece, BancadaSlot } from '../shared/protocol.ts';
 import styles from './Plate.module.css';
@@ -14,8 +15,9 @@ export function slotStyle(slot: BancadaSlot): CSSProperties {
 }
 
 /**
- * The bancada composition as drawn on the stage: the same proportional plate the
- * phones show, so scale never changes what is right.
+ * The bancada composition as drawn on the stage: a tray with one dish per slot,
+ * in the same normalized geometry the phones use, so scale never changes what is right.
+ * Tray and dishes are flat palette shapes; outlines only ever mean feedback.
  */
 export function Plate({
   aspect, slots, pieces, placements, slotState, className, children,
@@ -36,6 +38,7 @@ export function Plate({
         const piece = pieces.find((p) => p.pieceId === pieceId);
         return (
           <div key={slot.slotId} className={styles.slot} style={slotStyle(slot)} data-state={slotState?.(slot.slotId)}>
+            <Dish className={styles.dish} />
             {piece && <Sweet id={piece.sweet} className={styles.piece} />}
           </div>
         );

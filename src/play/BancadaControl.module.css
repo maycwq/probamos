@@ -4,24 +4,34 @@
   font-size: 18px;
 }
 
-/* Same normalized geometry as the stage plate: the answer never depends on screen size. */
+/* The bench: one moss surface holding the composition area and the pieces waiting
+   in front of it, so where pieces start and where they go read as one scene. */
+.bench {
+  display: grid;
+  gap: var(--space-16);
+  padding: var(--space-12) var(--space-12) var(--space-16);
+  border-radius: var(--radius-28);
+  background: var(--moss);
+}
+
+/* Same normalized geometry as the stage: the answer never depends on screen size. */
 .board {
   position: relative;
   width: 100%;
-  background: var(--moss);
-  border: 3px solid var(--ink);
-  border-radius: 6% / 9%;
+  margin-bottom: 6px;
+  background: var(--cream);
+  border-radius: 7% / 10.5%;
+  box-shadow: 0 6px 0 var(--biscuit);
   touch-action: none;
 }
 
+/* The button is the whole slot (the hitbox); the dish inside only shows where a sweet rests. */
 .slot {
   position: absolute;
-  display: grid;
-  place-items: center;
   padding: 0;
-  border: 2px dashed color-mix(in srgb, var(--ink) 55%, transparent);
+  border: none;
   border-radius: 14%;
-  background: color-mix(in srgb, var(--cream) 55%, transparent);
+  background: transparent;
   touch-action: none;
 }
 
@@ -29,23 +39,34 @@
   cursor: default;
 }
 
+.dish {
+  position: absolute;
+  left: 6%;
+  bottom: 4%;
+  width: 88%;
+  height: 26%;
+  pointer-events: none;
+}
+
+/* Outlines are feedback only: targets while a piece is held, the slot under the finger, right and wrong. */
 .slot[data-target] {
-  border-style: solid;
-  border-color: var(--ink);
+  outline: 2px dashed var(--ink);
+  outline-offset: -2px;
 }
 
 .slot[data-over] {
-  background: var(--butter);
-  border: 3px solid var(--ink);
+  outline: 3px solid var(--ink);
+  outline-offset: -2px;
 }
 
 .slot[data-state='right'] {
-  border: 3px solid var(--ink);
-  background: var(--cream);
+  outline: 3px solid var(--ink);
+  outline-offset: -2px;
 }
 
 .slot[data-state='wrong'] {
-  border: 3px dashed var(--rose);
+  outline: 3px dashed var(--rose);
+  outline-offset: -2px;
 }
 
 .slot[data-state='wrong'] .piece {
@@ -53,9 +74,13 @@
 }
 
 .piece {
-  width: 90%;
-  height: 90%;
+  position: absolute;
+  left: 8%;
+  bottom: 9%;
+  width: 84%;
+  height: 80%;
   object-fit: contain;
+  object-position: bottom;
   pointer-events: none;
 }
 
@@ -92,16 +117,13 @@
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: var(--space-8);
-  padding: var(--space-8);
-  border: 2px solid var(--ink);
-  border-radius: var(--radius-16);
 }
 
 .trayPiece,
 .trayGap {
   aspect-ratio: 1;
   min-height: var(--touch);
-  border-radius: var(--radius-8);
+  border-radius: var(--radius-16);
 }
 
 .trayPiece {
@@ -109,7 +131,7 @@
   place-items: center;
   padding: 4px;
   border: 2px solid transparent;
-  background: var(--cream);
+  background: transparent;
   touch-action: none;
 }
 
@@ -119,7 +141,7 @@
 }
 
 .trayGap {
-  border: 2px dashed color-mix(in srgb, var(--ink) 25%, transparent);
+  border: 2px dashed color-mix(in srgb, var(--ink) 30%, transparent);
 }
 
 .trayImg {

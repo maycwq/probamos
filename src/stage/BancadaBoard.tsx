@@ -1,4 +1,5 @@
 import { Marker } from '../art/Marker.tsx';
+import { Ramiro } from '../art/Ramiro.tsx';
 import type { BancadaPublic, SessionView } from '../shared/protocol.ts';
 import type { SeatIndex } from '../shared/seats.ts';
 import { Plate } from '../ui/Plate.tsx';
@@ -59,6 +60,8 @@ export function BancadaBoard({ session }: { session: SessionView }) {
           {spare === 1 ? 'Um doce sobra.' : spare > 1 ? `${spare} doces sobram.` : ''} Cada doce no lugar certo vale um ponto.
         </p>
       </div>
+      {/* Ramiro presents the composition from beside it; he never stands over a slot. */}
+      <Ramiro act="explain" className={styles.host} />
     </div>
   );
 }
