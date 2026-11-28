@@ -1,17 +1,22 @@
+import { SpeechText } from '../ui/Speech.tsx';
 import { Ramiro } from '../art/Ramiro.tsx';
 import { Wordmark } from '../art/Wordmark.tsx';
-import { ENDED_REASON } from '../copy.ts';
+import { useLang, useT } from '../i18n/lang.tsx';
+import { ramiroLine } from '../i18n/ramiro.ts';
 import type { SessionView } from '../shared/protocol.ts';
 import styles from './End.module.css';
 
 export function End({ session }: { session: SessionView }) {
+  const t = useT();
+  const lang = useLang();
+  const e = t.stage.end;
   if (session.phase === 'cancelled') {
     return (
-      <section className={styles.end} data-tone="calm" aria-label="rodada cancelada">
+      <section className={styles.end} data-tone="calm" aria-label={e.cancelledAria}>
         <div className={styles.copy} role="status">
-          <h1 className={styles.title}>Rodada cancelada.</h1>
-          <p className={styles.text}>{ENDED_REASON[session.endedReason ?? 'operator']}</p>
-          <p className={styles.next}>A equipe abre a próxima rodada em instantes.</p>
+          <h1 className={styles.title}>{e.cancelled}</h1>
+          <p className={styles.text}>{t.ended[session.endedReason ?? 'operator']}</p>
+          <p className={styles.next}>{e.nextSoon}</p>
         </div>
         <Ramiro act="wait" className={styles.ramiro} />
       </section>
@@ -19,12 +24,12 @@ export function End({ session }: { session: SessionView }) {
   }
   const delivered = session.award?.status === 'delivered';
   return (
-    <section className={styles.end} aria-label="rodada encerrada">
+    <section className={styles.end} aria-label={e.endedAria}>
       <Wordmark className={styles.mark} />
       <div className={styles.copy} role="status">
-        <h1 className={styles.title}>{delivered ? 'Alfajor entregue.' : 'Obrigado por jogar.'}</h1>
-        <p className={styles.line}>Se uma palavra nova ficou com vocês, eu já tô satisfeito.</p>
-        <p className={styles.next}>A próxima rodada abre em instantes. Os celulares já estão livres.</p>
+        <h1 className={styles.title}>{delivered ? e.delivered : e.thanks}</h1>
+        <p className={styles.line} aria-hidden="true"><SpeechText line={ramiroLine(lang, 'closing-group')} /></p>
+        <p className={styles.next}>{e.next}</p>
       </div>
       <Ramiro act="approve" className={styles.ramiro} />
     </section>

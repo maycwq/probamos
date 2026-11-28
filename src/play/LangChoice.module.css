@@ -1,0 +1,63 @@
+.choice {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: 0 calc(var(--space-8) * -1);
+}
+
+.option {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-height: var(--touch-primary);
+  padding: var(--space-8) 2px;
+  border: none;
+  border-radius: var(--radius-16);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.option:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Weight is the emphasis: the chosen greeting swells from Light to Black and softens a little. */
+.hello {
+  font: 300 22px/1.1 var(--font);
+  font-variation-settings: 'ROND' 50;
+  transition:
+    font-weight 320ms var(--ease-out),
+    font-variation-settings 320ms var(--ease-out);
+}
+
+.option[aria-checked='true'] .hello {
+  font-weight: 900;
+  font-variation-settings: 'ROND' 80;
+}
+
+.name {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font: 400 12px/1.2 var(--font);
+  color: var(--plum);
+}
+
+.option[aria-checked='true'] .name {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.check {
+  display: inline-block;
+  width: 0.9em;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hello {
+    transition: none;
+  }
+}

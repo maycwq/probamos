@@ -64,12 +64,32 @@
 
 .name {
   margin-top: calc(var(--u) * 1);
-  font: 900 calc(var(--u) * 8) / 0.95 var(--font);
+  font: 900 calc(var(--u) * 7) / 0.95 var(--font);
   text-wrap: balance;
+  animation: swell 900ms var(--ease-out) 150ms both;
+}
+
+/* The chosen game's name: weight arrives, the emphasis landing on it. */
+/* Long names (the cards game in every language) take one size down to keep the confirmation in view. */
+.name[data-long] {
+  font-size: calc(var(--u) * 5.4);
+}
+
+@keyframes swell {
+  from {
+    font-weight: 200;
+    letter-spacing: 0.04em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .name {
+    animation: none;
+  }
 }
 
 .rule {
-  margin-top: calc(var(--u) * 2.4);
+  margin-top: calc(var(--u) * 1.6);
   font: 700 calc(var(--u) * 2.4) / 1.25 var(--font);
   max-width: 26em;
 }
@@ -80,7 +100,7 @@
 }
 
 .confirm {
-  margin-top: calc(var(--u) * 3);
+  margin-top: calc(var(--u) * 2);
   padding-top: calc(var(--u) * 1.6);
   border-top: 3px solid var(--ink);
   font-size: calc(var(--u) * 1.8);
@@ -90,4 +110,16 @@
 .confirmText {
   font: 900 calc(var(--u) * 2) / 1.2 var(--font);
   margin-bottom: calc(var(--u) * 0.8);
+}
+
+/* Ramiro's line about the chosen game, in the column right beside his face. */
+.bubble {
+  align-self: flex-start;
+  margin-top: calc(var(--u) * 1.1);
+  max-width: calc(var(--u) * 34);
+  font-size: calc(var(--u) * 1.4);
+}
+
+.ready[data-side='right'] .bubble {
+  align-self: flex-end;
 }

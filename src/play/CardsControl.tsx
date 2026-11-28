@@ -1,3 +1,4 @@
+import { useT } from '../i18n/lang.tsx';
 import { useEffect, useState } from 'react';
 import { phoneStorage } from '../net/storage.ts';
 import { sanitizeGuessInput } from '../shared/guess.ts';
@@ -15,6 +16,7 @@ export function CardsControl({ session, you, now, send }: { session: SessionView
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const committed = you.committed as CardsAnswer | undefined;
+  const t = useT();
 
   // A reload keeps what was being typed; it never sends it.
   useEffect(() => {
@@ -23,39 +25,41 @@ export function CardsControl({ session, you, now, send }: { session: SessionView
 
   const header = (
     <p className={styles.kicker}>
-      cartas de verbos culinários · {challenge.tiebreak ? `desempate ${challenge.number}` : `carta ${challenge.number} de ${challenge.of}`}
+      {t.games.cards.name} · {challenge.tiebreak ? t.round.tiebreak(challenge.number) : t.round.of(t.games.cards.unit, challenge.number, challenge.of)}
     </p>
   );
 
-  if (session.phase === 'preparing') return <Waiting header={header} title="Embaralhando a próxima carta…" />;
+  if (session.phase === 'preparing') return <Waiting header={header} title={t.cards.shuffling} />;
 
   if (session.phase === 'reveal' && data.reveal) {
-    if (now < data.reveal.flipEndsAt) return <Waiting header={header} title="Virando a carta no palco…" />;
+    if (now < data.reveal.flipEndsAt) return <Waiting header={header} title={t.cards.flipping} />;
     const right = !!data.reveal.accepted[you.seat];
     return (
       <main className={styles.screen}>
         {header}
         <div className={cards.verbSmall} lang="es">{data.card.lemmaEs}</div>
-        <p className={cards.meaning}>{data.reveal.canonicalPt}</p>
+        <p className={cards.meaning} lang="pt-BR">{data.reveal.canonicalPt}</p>
+        {t.meaningInPt && <p className={styles.quiet}>{t.meaningInPt}</p>}
         <RevealLine
           right={right}
-          title={!committed ? 'Sem palpite desta vez.' : right ? 'Você descobriu.' : 'Não foi dessa vez.'}
-          detail={committed ? `Seu palpite: “${committed.guess}”.` : 'O tempo acabou antes da confirmação.'}
+          title={!committed ? t.cards.noGuess : right ? t.cards.right : t.cards.wrong}
+          detail={committed ? t.cards.yourGuess(committed.guess) : t.cards.timeUp}
           points={you.lastPoints}
+          seed={challenge.number}
         />
       </main>
     );
   }
 
   const started = !!challenge.startAt && now >= challenge.startAt;
-  if (!started) return <Waiting header={header} title="Olhe para o palco." detail="A carta aparece quando a contagem acabar." />;
+  if (!started) return <Waiting header={header} title={t.cards.lookStage} detail={t.cards.appears} />;
 
   if (committed) {
     return (
       <main className={styles.screen}>
         {header}
         <div className={cards.verbSmall} lang="es">{data.card.lemmaEs}</div>
-        <Committed title="Palpite registrado." receipt={you.receipt} detail="Ele fica secreto até a carta virar no palco.">
+        <Committed title={t.cards.committed} receipt={you.receipt} detail={t.cards.secret}>
           <p className={cards.yourGuess}>“{committed.guess}”</p>
         </Committed>
       </main>
@@ -76,18 +80,19 @@ export function CardsControl({ session, you, now, send }: { session: SessionView
           setBusy(true);
           const reply = await send({ c: 'commit', challengeId: challenge.challengeId, payload: { guess: clean } });
           setBusy(false);
-          if (!reply.ok) setError(reply.message ?? 'O palpite não foi aceito.');
+          if (!reply.ok) setError((reply.code && t.reject[reply.code]) || t.cards.notAccepted);
         }}
       >
         <div className={cards.card}>
           <span className={cards.question}>¿qué significa?</span>
           <span className={cards.verb} lang="es">{data.card.lemmaEs}</span>
         </div>
-        <TimeLeft now={now} endsAt={challenge.deadlineAt!} total={session.timings.cardsGuess} label="palpite" />
+        <TimeLeft now={now} endsAt={challenge.deadlineAt!} total={session.timings.cardsGuess} label={t.cards.time} />
         <div className={styles.field}>
-          <label className={styles.label} htmlFor="guess">seu palpite, em português</label>
+          <label className={styles.label} htmlFor="guess">{t.cards.label}</label>
           <input
             id="guess"
+            lang="pt-BR"
             className={styles.input}
             value={guess}
             onChange={(e) => setGuess(sanitizeGuessInput(e.target.value))}
@@ -101,12 +106,12 @@ export function CardsControl({ session, you, now, send }: { session: SessionView
             aria-describedby="guess-help"
           />
           <p id="guess-help" className={styles.quiet}>
-            Uma palavra ou expressão curta. Dá para editar até confirmar.
+            {t.cards.help}{t.answersInPt ? ` ${t.answersInPt}` : ''}
           </p>
         </div>
         {error && <p className={styles.error} role="alert">{error}</p>}
         <button type="submit" className={styles.primary} disabled={!clean || busy || closed}>
-          {busy ? 'enviando…' : 'confirmar palpite'}
+          {busy ? t.common.sending : t.cards.confirm}
         </button>
       </form>
     </main>

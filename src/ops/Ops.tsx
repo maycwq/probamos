@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { Marker } from '../art/Marker.tsx';
-import { GAMES } from '../copy.ts';
+import { UI } from '../i18n/ui.ts';
+import { LANG_NAME, LANGS } from '../i18n/lang.tsx';
 import { useServerClock, useStation } from '../net/useStation.ts';
 import type { Command, OpsExtras, PendingAwardView, Reply, SessionPhase, SessionView } from '../shared/protocol.ts';
 import { MIN_PLAYERS } from '../shared/rules.ts';
@@ -79,6 +80,7 @@ export function Ops() {
 
       {session ? <Round session={session} ops={ops} now={now} action={action} /> : <p>Nenhuma rodada aberta.</p>}
 
+      <StageLanguage lang={view.lang ?? 'pt'} locked={!!session && !['lobby', 'closed', 'cancelled'].includes(session.phase)} action={action} />
       <Stock ops={ops} action={action} />
       <EarlierAwards awards={ops.awards} currentResultId={session?.award?.resultId} action={action} />
 
@@ -111,7 +113,7 @@ function Round({ session, ops, now, action }: { session: SessionView; ops: OpsEx
       <dl className={styles.facts}>
         <div><dt>código</dt><dd className={styles.code}>{ops.joinCode}</dd></div>
         <div><dt>prêmio</dt><dd>{session.prize.mode === 'prized' ? 'vale alfajor' : session.prize.reason === 'no-stock' ? 'sem estoque' : 'sem prêmio'}</dd></div>
-        {session.game && <div><dt>jogo</dt><dd>{GAMES[session.game].name}</dd></div>}
+        {session.game && <div><dt>jogo</dt><dd>{UI.pt.games[session.game].name}</dd></div>}
         {session.challenge && <div><dt>andamento</dt><dd>{session.challenge.tiebreak ? `desempate ${session.challenge.number}` : `${session.challenge.number} de ${session.challenge.of}`}</dd></div>}
       </dl>
 
@@ -139,7 +141,7 @@ function Round({ session, ops, now, action }: { session: SessionView; ops: OpsEx
         </ul>
       )}
 
-      {phase === 'paused' && session.pause && <p className={styles.note}>{pauseCopy(session, now).reason} {pauseCopy(session, now).next}</p>}
+      {phase === 'paused' && session.pause && <p className={styles.note}>{pauseCopy(session, now, UI.pt).reason} {pauseCopy(session, now, UI.pt).next}</p>}
 
       {ops.handover && phase === 'paused' && (
         <div className={styles.handover}>
@@ -225,6 +227,25 @@ function AwardCheck({ session, action }: { session: SessionView; action: ReturnT
         </div>
       )}
     </div>
+  );
+}
+
+/** The shared screen speaks one language per round; phones each choose their own. */
+function StageLanguage({ lang, locked, action }: { lang: string; locked: boolean; action: ReturnType<typeof useAction> }) {
+  return (
+    <section className={styles.block} aria-labelledby="lang-title">
+      <div className={styles.blockHead}>
+        <h2 id="lang-title" className={styles.blockTitle}>idioma do palco</h2>
+      </div>
+      <div className={styles.actions} role="radiogroup" aria-label="idioma do palco">
+        {LANGS.map((l) => (
+          <button key={l} type="button" role="radio" aria-checked={l === lang} className={l === lang ? styles.primary : styles.secondary} disabled={locked} onClick={() => action.run({ c: 'set-lang', lang: l }, `Palco em ${LANG_NAME[l]}.`)}>
+            {LANG_NAME[l]}
+          </button>
+        ))}
+      </div>
+      <p className={styles.note}>{locked ? 'Durante a partida o palco não troca de idioma. Mude entre rodadas.' : 'Cada celular escolhe o próprio idioma na entrada; isto muda só o notebook.'}</p>
+    </section>
   );
 }
 

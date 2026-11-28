@@ -55,6 +55,33 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* A new score is an event, but a small one: it bumps and softens for a beat. */
+.bump {
+  display: inline-block;
+  animation: bump 520ms var(--ease-out) both;
+}
+
+@keyframes bump {
+  0% {
+    transform: scale(0.88);
+    font-variation-settings: 'ROND' 100;
+  }
+  45% {
+    transform: scale(1.12);
+    font-variation-settings: 'ROND' 100;
+  }
+  100% {
+    transform: scale(1);
+    font-variation-settings: 'ROND' 50;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bump {
+    animation: none;
+  }
+}
+
 .score small {
   font-size: 0.4em;
   font-weight: 700;

@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+import { useT } from '../i18n/lang.tsx';
 import { Marker } from '../art/Marker.tsx';
 import { ClocheArt } from '../art/scene/Cloche.tsx';
 import { Awning, Jar, Plant } from '../art/scene/parts.tsx';
@@ -153,6 +155,8 @@ function SideFurniture() {
 export function EyesBoard({ session, now }: { session: SessionView; now: number }) {
   const challenge = session.challenge!;
   const data = challenge.data as EyesPublic;
+  const t = useT();
+  const e = t.stage.eyes;
   const started = !!challenge.startAt && now >= challenge.startAt;
   const changing = now >= data.observeEndsAt && now < data.changeEndsAt;
   const covered = session.phase === 'active' && (!started || changing);
@@ -164,7 +168,7 @@ export function EyesBoard({ session, now }: { session: SessionView; now: number 
 
   return (
     <div className={styles.scene}>
-      <svg className={styles.svg} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMax meet" role="img" aria-label="vitrine com três doces">
+      <svg className={styles.svg} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMax meet" role="img" aria-label={e.aria}>
         <Room />
 
         <g data-layer="vitrine / shadow on wall and floor">
@@ -228,9 +232,9 @@ export function EyesBoard({ session, now }: { session: SessionView; now: number 
                 {correct ? (
                   <g data-layer="tag / before" className={styles.before}>
                     <image href={sweetUrl(sweet)} x={cx - 106} y={CABINET_TOP + 22} width={74} height={40} preserveAspectRatio="xMidYMax meet" />
-                    <text x={cx - 69} y={CABINET_TOP + 76} textAnchor="middle" className={styles.beforeText}>antes</text>
+                    <text x={cx - 69} y={CABINET_TOP + 76} textAnchor="middle" className={styles.beforeText}>{e.before}</text>
                     <text x={cx + 26} y={CABINET_TOP + 54} textAnchor="middle" className={styles.tagNumber}>{position + 1}</text>
-                    <text x={cx + 26} y={CABINET_TOP + 76} textAnchor="middle" className={styles.tagName}>mudou</text>
+                    <text x={cx + 26} y={CABINET_TOP + 76} textAnchor="middle" className={styles.tagName}>{e.changed}</text>
                   </g>
                 ) : (
                   <>
@@ -239,7 +243,9 @@ export function EyesBoard({ session, now }: { session: SessionView; now: number 
                   </>
                 )}
                 {pickers.map((seat, k) => (
-                  <Marker key={seat} seat={seat} size={32} x={cx + 116 + (k > 1 ? 40 : 0)} y={CABINET_TOP + 18 + (k % 2) * 38} title={`escolheu ${position + 1}`} />
+                  <g key={seat} className={styles.picker} style={{ '--k': k } as CSSProperties}>
+                    <Marker seat={seat} size={32} x={cx + 116 + (k > 1 ? 40 : 0)} y={CABINET_TOP + 18 + (k % 2) * 38} title={e.chose(position + 1)} />
+                  </g>
                 ))}
               </g>
             </g>
@@ -250,10 +256,10 @@ export function EyesBoard({ session, now }: { session: SessionView; now: number 
       </svg>
       <ul className="visually-hidden">
         {data.sweets.map((sweet, i) => (
-          <li key={i}>posição {i + 1}: {SWEETS[sweet].name}</li>
+          <li key={i}>{e.position(i + 1, SWEETS[sweet].name)}</li>
         ))}
       </ul>
-      {covered && <p className="visually-hidden" role="status">os doces estão cobertos</p>}
+      {covered && <p className="visually-hidden" role="status">{e.covered}</p>}
     </div>
   );
 }

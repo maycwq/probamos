@@ -25,6 +25,9 @@ function write(store: Storage, key: string, value: unknown): void {
 
 export const phoneStorage = {
   resume: () => read<Resume>(localStorage, 'resume'),
+  /** The language this person chose; wiped with everything else when the seat ends. */
+  lang: () => read<string>(localStorage, 'lang'),
+  setLang: (lang: string | undefined) => write(localStorage, 'lang', lang),
   setResume: (resume: Resume | undefined) => write(localStorage, 'resume', resume),
   /** Unconfirmed text or arrangement for one challenge, so a reload doesn't lose it. */
   draft: <T>(challengeId: string) => read<T>(sessionStorage, `draft.${challengeId}`),

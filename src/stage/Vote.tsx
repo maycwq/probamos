@@ -1,5 +1,6 @@
+import { useT } from '../i18n/lang.tsx';
 import { Sweet } from '../art/Sweet.tsx';
-import { GAMES } from '../copy.ts';
+import { GAME_SURFACE } from '../copy.ts';
 import type { SessionView } from '../shared/protocol.ts';
 import { GAME_IDS, type GameId } from '../shared/rules.ts';
 import { TimeLeft } from '../ui/TimeLeft.tsx';
@@ -36,25 +37,26 @@ export function GameEmblem({ game, className }: { game: GameId; className?: stri
 
 export function Vote({ session, now }: { session: SessionView; now: number }) {
   const vote = session.vote!;
+  const t = useT();
   return (
-    <section className={styles.vote} aria-label="votação">
+    <section className={styles.vote} aria-label={t.stage.vote.aria}>
       <header className={styles.header}>
-        <h1 className={styles.title}>Escolham o jogo no celular.</h1>
+        <h1 className={styles.title}>{t.stage.vote.title}</h1>
         <div className={styles.time}>
-          <TimeLeft now={now} endsAt={vote.deadlineAt} total={session.timings.voteWindow} label="votação" />
+          <TimeLeft now={now} endsAt={vote.deadlineAt} total={session.timings.voteWindow} label={t.stage.vote.time} />
         </div>
       </header>
       <ul className={styles.bands}>
         {GAME_IDS.map((game) => {
-          const copy = GAMES[game];
+          const copy = t.games[game];
           const eligible = vote.eligible.includes(game);
           return (
-            <li key={game} className={styles.band} data-surface={copy.surface} data-off={eligible ? undefined : ''}>
+            <li key={game} className={styles.band} data-surface={GAME_SURFACE[game]} data-off={eligible ? undefined : ''}>
               <GameEmblem game={game} />
               <div className={styles.bandText}>
                 <span className={styles.verb}>{copy.verb}</span>
                 <h2 className={styles.name}>{copy.name}</h2>
-                {!eligible && <span className={styles.off}>em preparação</span>}
+                {!eligible && <span className={styles.off}>{t.stage.vote.off}</span>}
               </div>
             </li>
           );

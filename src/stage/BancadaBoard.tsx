@@ -1,6 +1,9 @@
+import { useLang, useT } from '../i18n/lang.tsx';
+import { ramiroLine } from '../i18n/ramiro.ts';
+import { Bubble } from '../ui/Speech.tsx';
 import type { CSSProperties, ReactNode } from 'react';
 import { Marker } from '../art/Marker.tsx';
-import { RAMIRO, ramiroUrl, type RamiroAct } from '../art/Ramiro.tsx';
+import { RAMIRO, RamiroImage, type RamiroAct } from '../art/Ramiro.tsx';
 import { DisplayStand } from '../art/scene/DisplayStand.tsx';
 import { CabinetFront, Jar, Plant, RollingPin, Towel, WallShelf } from '../art/scene/parts.tsx';
 import { ArchedWindow, Bowl, Contact, PlateStack, TrailingPlant, UtensilPot } from '../art/scene/room.tsx';
@@ -142,11 +145,35 @@ function Island() {
   );
 }
 
-function Station({ children, host, copy, rail }: { children: ReactNode; host: RamiroAct; copy?: string[]; rail: number }) {
-  const r = RAMIRO[host];
-  const rW = (r.w / r.h) * RAMIRO_AT.h;
+/** The order for this assembly, clipped to a rail on the wall. It swings in when a new order arrives. */
+function OrderTicket({ title, lines, rule }: { title: string; lines: string[]; rule: string }) {
+  const x = 1150;
+  const y = 12;
+  const w = 340;
+  const h = 76 + lines.length * 30;
   return (
-    <svg className={styles.svg} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMax meet" role="img" aria-label="cozinha de confeitaria com a bancada">
+    <g data-layer="order ticket" className={styles.ticketSwing} style={{ transformOrigin: `${x + w / 2}px ${y}px` }}>
+      <rect data-layer="order ticket / shadow" x={x + 12} y={y + 10} width={w} height={h} rx={8} fill="var(--scene-moss-shade)" />
+      <rect data-layer="order ticket / paper" x={x} y={y} width={w} height={h} rx={8} fill="var(--cream)" />
+      <rect x={x} y={y + h - 7} width={w} height={7} rx={3.5} fill="var(--scene-cream-3)" />
+      {Array.from({ length: 13 }, (_, i) => (
+        <circle key={i} cx={x + 14 + i * 22.6} cy={y + 32} r={2.6} fill="var(--scene-cream-3)" />
+      ))}
+      <rect data-layer="order ticket / clip" x={x + w / 2 - 22} y={y - 10} width={44} height={22} rx={6} fill="var(--scene-gold-1)" />
+      <rect x={x + w / 2 - 22} y={y + 6} width={44} height={6} rx={3} fill="var(--scene-gold-2)" />
+      <text x={x + 18} y={y + 24} className={styles.ticketTitle}>{title}</text>
+      {lines.map((line, i) => (
+        <text key={i} x={x + 18} y={y + 66 + i * 30} className={i === 0 ? styles.ticketMain : styles.ticketLine}>{line}</text>
+      ))}
+      <text x={x + 18} y={y + h - 18} className={styles.ticketRule}>{rule}</text>
+    </g>
+  );
+}
+
+function Station({ children, host, ticket, rail, round }: { children: ReactNode; host: RamiroAct; ticket?: { title: string; lines: string[]; rule: string }; rail: number; round: number }) {
+  const t = useT();
+  return (
+    <svg className={styles.svg} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMax meet" role="img" aria-label={t.stage.bancada.aria}>
       <Wall />
       <BackCounter />
       <Floor />
@@ -177,19 +204,12 @@ function Station({ children, host, copy, rail }: { children: ReactNode; host: Ra
         <Towel x={ISLAND.left + 26} y={ISLAND.front + 6} width={80} drop={104} />
       </g>
 
-      {copy && (
-        <g data-layer="copy">
-          <text x={1176} y={40} className={styles.copyTitle}>{copy[0]}</text>
-          {copy.slice(1).map((line, i) => (
-            <text key={i} x={1176} y={68 + i * 24} className={styles.copyText}>{line}</text>
-          ))}
-        </g>
-      )}
+      {ticket && <OrderTicket key={round} {...ticket} />}
 
-      <g data-layer="ramiro" key={host} className={styles.host}>
+      <g data-layer="ramiro">
         <ellipse cx={RAMIRO_AT.x + 84} cy={RAMIRO_AT.floor - 8} rx={170} ry={18} fill="var(--scene-guava-shade)" />
         <ellipse cx={RAMIRO_AT.x + 8} cy={RAMIRO_AT.floor} rx={124} ry={15} fill="var(--scene-floor-shadow)" />
-        <image href={ramiroUrl(host)} x={RAMIRO_AT.x - rW / 2} y={RAMIRO_AT.floor + 8 - RAMIRO_AT.h} width={rW} height={RAMIRO_AT.h} />
+        <RamiroImage act={host} place={(a) => { const w = (RAMIRO[a].w / RAMIRO[a].h) * RAMIRO_AT.h; return { x: RAMIRO_AT.x - w / 2, y: RAMIRO_AT.floor + 8 - RAMIRO_AT.h, width: w, height: RAMIRO_AT.h }; }} />
       </g>
     </svg>
   );
@@ -199,7 +219,7 @@ function Station({ children, host, copy, rail }: { children: ReactNode; host: Ra
 const TICKET = { y: ISLAND.front + 40, w: 214, h: 166, gap: 26 };
 const ticketX = (n: number, i: number) => (ISLAND.left + ISLAND.right) / 2 - (n * TICKET.w + (n - 1) * TICKET.gap) / 2 + i * (TICKET.w + TICKET.gap);
 
-export function BancadaBoard({ session }: { session: SessionView }) {
+export function BancadaBoard({ session, now }: { session: SessionView; now: number }) {
   const data = session.challenge!.data as BancadaPublic;
   const reference = data.reveal?.answerMap ?? data.reference ?? {};
   const slots = data.board.slots.length;
@@ -207,25 +227,36 @@ export function BancadaBoard({ session }: { session: SessionView }) {
   const reveal = session.phase === 'reveal' ? data.reveal : undefined;
   const players = session.seats.filter((s) => s.inPlay);
   const perfect = !!reveal && players.some((s) => (reveal.correctSlots[s.seat as SeatIndex] ?? []).length === slots);
+  const t = useT();
+  const lang = useLang();
+  const b = t.stage.bancada;
+  const challenge = session.challenge!;
+  const started = !!challenge.startAt && now >= challenge.startAt;
+  // Ramiro speaks when the assembly starts, then stays quiet; he speaks again at the reveal.
+  const line = reveal
+    ? ramiroLine(lang, perfect || players.some((s) => (reveal.correctSlots[s.seat as SeatIndex] ?? []).length > 0) ? 'reveal-someone' : 'reveal-nobody', challenge.number)
+    : started && now - challenge.startAt! < 6000 ? ramiroLine(lang, 'start-bancada', challenge.number) : '';
 
   return (
     <div className={styles.scene}>
       <Station
         host={reveal ? (perfect ? 'approve' : 'encourage') : 'explain'}
         rail={reveal ? players.length : 0}
-        copy={reveal ? undefined : [`${slots} lugares, ${data.pieces.length} doces.`, ...(spare === 1 ? ['Um doce sobra.'] : spare > 1 ? [`${spare} doces sobram.`] : []), 'Cada acerto vale um ponto.']}
+        round={challenge.number}
+        ticket={reveal ? undefined : { title: b.ticketTitle, lines: [`${b.places(slots)} · ${b.sweets(data.pieces.length)}`, ...(spare > 0 ? [b.spare(spare)] : [])], rule: b.point }}
       >
         <WorktopComposition aspect={data.board.aspect} slots={data.board.slots} pieces={data.pieces} placements={reference} />
       </Station>
-      <ol className="visually-hidden" aria-label="montagem de referência">
+      {line && <Bubble line={line} tail="right" className={styles.bubble} delay={reveal ? 900 : 400} />}
+      <ol className="visually-hidden" aria-label={b.reference}>
         {data.board.slots.map((slot, i) => {
           const piece = data.pieces.find((p) => p.pieceId === reference[slot.slotId]);
-          return <li key={slot.slotId} data-ref-slot={slot.slotId}>{piece ? SWEETS[piece.sweet].name : `lugar ${i + 1} vazio`}</li>;
+          return <li key={slot.slotId} data-ref-slot={slot.slotId}>{piece ? SWEETS[piece.sweet].name : b.emptySlot(i + 1)}</li>;
         })}
       </ol>
 
       {reveal && (
-        <ol className={styles.tickets} aria-label="resultado da montagem">
+        <ol className={styles.tickets} aria-label={b.results}>
           {players.map((seat, i) => {
             const placed = reveal.placements[seat.seat as SeatIndex] ?? {};
             const right = new Set(reveal.correctSlots[seat.seat as SeatIndex] ?? []);
@@ -250,7 +281,7 @@ export function BancadaBoard({ session }: { session: SessionView }) {
                   <Marker seat={seat.seat} size="100%" />
                   <span className={styles.name}>{seat.nickname}</span>
                   <span className={styles.count}>
-                    {right.size} de {slots}
+                    {b.count(right.size, slots)}
                   </span>
                 </div>
               </li>

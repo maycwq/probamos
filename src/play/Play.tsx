@@ -5,6 +5,8 @@ import { phoneStorage } from '../net/storage.ts';
 import { useServerClock, useStation } from '../net/useStation.ts';
 import type { Reset, SessionView, StationView } from '../shared/protocol.ts';
 import { MARKERS } from '../shared/seats.ts';
+import { browserLang, isLang, LangProvider, type Lang } from '../i18n/lang.tsx';
+import { UI } from '../i18n/ui.ts';
 import { BancadaControl } from './BancadaControl.tsx';
 import { CardsControl } from './CardsControl.tsx';
 import { EyesControl } from './EyesControl.tsx';
@@ -26,6 +28,10 @@ export function Play() {
   const handoverCode = params.get('h');
   const [ending, setEnding] = useState<Ending | null>(null);
   const [leaving, setLeaving] = useState(false);
+  // Each phone speaks its own language; nobody else's screen changes with it.
+  const [lang, setLangState] = useState<Lang>(() => { const saved = phoneStorage.lang(); return isLang(saved) ? saved : browserLang(); });
+  const setLang = (next: Lang) => { setLangState(next); phoneStorage.setLang(next); };
+  const t = UI[lang];
   const lastSession = useRef<SessionView | null>(null);
 
   const station = useStation(
@@ -61,11 +67,14 @@ export function Play() {
 
   useEffect(() => {
     document.title = '¿probamos?';
-  }, []);
+    document.documentElement.lang = { pt: 'pt-BR', es: 'es-ES', en: 'en', fr: 'fr' }[lang];
+  }, [lang]);
 
   if (ending && !view?.you) {
     return (
-      <Ended
+      <LangProvider lang={lang}><Ended
+        lang={lang}
+        onLang={setLang}
         ending={ending}
         onAgain={() => {
           setEnding(null);
@@ -73,13 +82,15 @@ export function Play() {
           history.replaceState(null, '', '/play');
           station.rehello();
         }}
-      />
+      /></LangProvider>
     );
   }
 
   if (!view?.you || !session) {
     return (
-      <Join
+      <LangProvider lang={lang}><Join
+        lang={lang}
+        onLang={setLang}
         view={view}
         status={station.status}
         joinCode={joinCode}
@@ -89,7 +100,7 @@ export function Play() {
           window.setTimeout(station.rehello, 0);
         }}
         send={station.send}
-      />
+      /></LangProvider>
     );
   }
 
@@ -128,24 +139,24 @@ export function Play() {
   }
 
   return (
-    <div className={styles.phone}>
+    <LangProvider lang={lang}><div className={styles.phone}>
       <header className={styles.identity} data-color={marker.color}>
         <Marker seat={you.seat} size={40} />
         <div className={styles.who}>
           <span className={styles.whoName}>{you.nickname}</span>
           <span className={styles.whoMeta}>
-            você é {marker.letter} · {marker.shape === 'circle' ? 'círculo' : marker.shape === 'square' ? 'quadrado' : 'triângulo'}
+            {t.shell.youAre(marker.letter, marker.shape)}
           </span>
         </div>
         {session.phase !== 'result' && session.phase !== 'award' && (
           <button type="button" className={styles.headerAction} onClick={() => setLeaving(true)}>
-            sair
+            {t.shell.leave}
           </button>
         )}
       </header>
       {station.status !== 'open' && (
         <p className={styles.offline} role="status">
-          Sem conexão. Tentando de novo; o que você já confirmou continua guardado.
+          {t.shell.offline}
         </p>
       )}
       {screen}
@@ -159,6 +170,6 @@ export function Play() {
           }}
         />
       )}
-    </div>
+    </div></LangProvider>
   );
 }

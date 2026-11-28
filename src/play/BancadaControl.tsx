@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointer
 import { Dish } from '../art/Dish.tsx';
 import { StationFront, StationWall } from '../art/scene/StationStrips.tsx';
 import { Sweet } from '../art/Sweet.tsx';
-import { slotLabel } from '../copy.ts';
+import { slotLabel, useT } from '../i18n/lang.tsx';
 import { phoneStorage } from '../net/storage.ts';
 import type { BancadaAnswer, BancadaPublic, Command, Reply, SessionView, YouView } from '../shared/protocol.ts';
 import { SWEETS } from '../shared/sweets.ts';
@@ -47,6 +47,7 @@ export function BancadaControl({ session, you, now, send }: { session: SessionVi
   const [selected, setSelected] = useState<string | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [announcement, setAnnouncement] = useState('');
+  const t = useT();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -97,19 +98,19 @@ export function BancadaControl({ session, you, now, send }: { session: SessionVi
 
   const putInSlot = (pieceId: string, slotId: string) => {
     const displaced = placements[slotId];
-    const msg = `${nameOf(pieceId)} ${slotLabel(slotId)}.${displaced && displaced !== pieceId ? ` ${nameOf(displaced)} voltou para a bandeja.` : ''}`;
+    const msg = `${t.bancada.placed(nameOf(pieceId), slotLabel(slotId, t))}${displaced && displaced !== pieceId ? ` ${t.bancada.returned(nameOf(displaced))}` : ''}`;
     commitChange(place(placements, pieceId, slotId), msg, slotId);
   };
 
   const backToTray = (pieceId: string) => {
     if (!slotOf.has(pieceId)) return;
-    commitChange(toTray(placements, pieceId), `${nameOf(pieceId)} voltou para a bandeja.`);
+    commitChange(toTray(placements, pieceId), t.bancada.returned(nameOf(pieceId)));
   };
 
   const tapPiece = (pieceId: string) => {
     if (!editable) return;
     setSelected((s) => (s === pieceId ? null : pieceId));
-    setAnnouncement(`${nameOf(pieceId)} selecionado. Toque em um lugar.`);
+    setAnnouncement(t.bancada.selected(nameOf(pieceId)));
   };
 
   const tapSlot = (slotId: string) => {
@@ -170,12 +171,12 @@ export function BancadaControl({ session, you, now, send }: { session: SessionVi
 
   const header = (
     <p className={styles.kicker}>
-      la bancada · {challenge.tiebreak ? `desempate ${challenge.number}` : `montagem ${challenge.number} de ${challenge.of}`}
+      {t.games.bancada.name} · {challenge.tiebreak ? t.round.tiebreak(challenge.number) : t.round.of(t.games.bancada.unit, challenge.number, challenge.of)}
     </p>
   );
 
-  if (session.phase === 'preparing') return <Waiting header={header} title="Arrumando a próxima bandeja…" />;
-  if (!started && session.phase === 'active') return <Waiting header={header} title="Olhe para o palco." detail="A bandeja aparece lá quando a contagem acabar." />;
+  if (session.phase === 'preparing') return <Waiting header={header} title={t.bancada.preparing} />;
+  if (!started && session.phase === 'active') return <Waiting header={header} title={t.bancada.lookStage} detail={t.bancada.appears} />;
 
   const reveal = session.phase === 'reveal' ? data.reveal : undefined;
   const shown: Placements = reveal ? (reveal.placements[you.seat] ?? {}) : (committed?.placements ?? placements);
@@ -186,8 +187,8 @@ export function BancadaControl({ session, you, now, send }: { session: SessionVi
       {header}
       {!reveal && !committed && (
         <div className={bancada.top}>
-          <h1 className={styles.titleSmall}>Monte igual ao palco.</h1>
-          <TimeLeft now={now} endsAt={challenge.deadlineAt!} total={session.timings.bancadaAssemble} label="montagem" />
+          <h1 className={styles.titleSmall}>{t.bancada.title}</h1>
+          <TimeLeft now={now} endsAt={challenge.deadlineAt!} total={session.timings.bancadaAssemble} label={t.bancada.time} />
         </div>
       )}
 
@@ -212,7 +213,7 @@ export function BancadaControl({ session, you, now, send }: { session: SessionVi
               data-target={selected && editable ? '' : undefined}
               data-state={state}
               disabled={!editable && !reveal}
-              aria-label={`lugar ${slotLabel(slot.slotId)}: ${pieceId ? nameOf(pieceId) : 'vazio'}${state === 'right' ? ', certo' : state === 'wrong' ? ', errado' : ''}`}
+              aria-label={t.bancada.slot(slotLabel(slot.slotId, t), pieceId ? nameOf(pieceId) : t.bancada.empty1, state === 'right' || state === 'wrong' ? state : undefined)}
               onClick={click(() => tapSlot(slot.slotId))}
               onPointerDown={pieceId && editable ? onPointerDown(pieceId) : undefined}
             >
@@ -232,7 +233,7 @@ export function BancadaControl({ session, you, now, send }: { session: SessionVi
         })}
       </div>
       {!reveal && !committed && (
-        <div className={bancada.tray} aria-label="bandeja de peças">
+        <div className={bancada.tray} aria-label={t.bancada.tray}>
           {data.pieces.map((piece) => {
             const onBoard = slotOf.has(piece.pieceId);
             if (onBoard) return <span key={piece.pieceId} className={bancada.trayGap} aria-hidden="true" />;
@@ -242,7 +243,7 @@ export function BancadaControl({ session, you, now, send }: { session: SessionVi
                 type="button"
                 className={bancada.trayPiece}
                 aria-pressed={selected === piece.pieceId}
-                aria-label={`${SWEETS[piece.sweet].name}, na bandeja`}
+                aria-label={t.bancada.inTray(SWEETS[piece.sweet].name)}
                 disabled={!editable}
                 onClick={click(() => tapPiece(piece.pieceId))}
                 onPointerDown={onPointerDown(piece.pieceId)}
@@ -261,12 +262,13 @@ export function BancadaControl({ session, you, now, send }: { session: SessionVi
       {reveal ? (
         <RevealLine
           right={right.size === data.board.slots.length}
-          title={`${right.size} de ${data.board.slots.length} no lugar certo.`}
-          detail={right.size === data.board.slots.length ? 'Composição impecável.' : 'Os lugares tracejados estavam com o doce errado.'}
+          title={t.bancada.result(right.size, data.board.slots.length)}
+          detail={right.size === data.board.slots.length ? t.bancada.perfect : t.bancada.wrongSlots}
           points={you.lastPoints}
+          seed={challenge.number}
         />
       ) : committed ? (
-        <Committed title="Montagem confirmada." receipt={you.receipt} detail="Ela não muda mais. O palco mostra o resultado quando todos confirmarem ou o tempo acabar." />
+        <Committed title={t.bancada.committed} receipt={you.receipt} detail={t.bancada.committedText} />
       ) : (
         <>
           <div className={bancada.tools}>
@@ -274,24 +276,24 @@ export function BancadaControl({ session, you, now, send }: { session: SessionVi
               setPlacements(history.at(-1)!);
               setHistory((h) => h.slice(0, -1));
               setSelected(null);
-              setAnnouncement('Última ação desfeita.');
+              setAnnouncement(t.bancada.undone);
             }}>
-              desfazer
+              {t.bancada.undo}
             </button>
             {selected && slotOf.has(selected) && (
               <button type="button" className={styles.secondary} onClick={() => {
                 backToTray(selected);
                 setSelected(null);
               }}>
-                devolver à bandeja
+                {t.bancada.backToTray}
               </button>
             )}
           </div>
-          <p className={styles.quiet}>Arraste cada doce até o lugar dele, ou toque no doce e depois no lugar. Dá para corrigir até confirmar.</p>
+          <p className={styles.quiet}>{t.bancada.instructions}</p>
           <div className={styles.actions}>
             {error && <p className={styles.error} role="alert">{error}</p>}
             <button type="button" className={styles.primary} disabled={!editable} onClick={() => (emptySlots ? setConfirming(true) : confirm())}>
-              {busy ? 'enviando…' : 'confirmar montagem'}
+              {busy ? t.common.sending : t.bancada.confirm}
             </button>
           </div>
         </>
@@ -309,17 +311,17 @@ export function BancadaControl({ session, you, now, send }: { session: SessionVi
         <div className={styles.sheet} role="dialog" aria-modal="true" aria-labelledby="confirm-title">
           <div className={styles.sheetBody}>
             <h2 id="confirm-title" className={styles.titleSmall}>
-              {emptySlots === 1 ? 'Ainda tem 1 lugar vazio.' : `Ainda tem ${emptySlots} lugares vazios.`}
+              {t.bancada.empty(emptySlots)}
             </h2>
-            <p className={styles.text}>Lugar vazio não pontua. Depois de confirmar, a montagem não muda mais.</p>
+            <p className={styles.text}>{t.bancada.emptyText}</p>
             <button type="button" className={styles.primary} autoFocus onClick={() => setConfirming(false)}>
-              continuar montando
+              {t.bancada.keepGoing}
             </button>
             <button type="button" className={styles.secondary} onClick={() => {
               setConfirming(false);
               confirm();
             }}>
-              confirmar assim mesmo
+              {t.bancada.confirmAnyway}
             </button>
           </div>
         </div>
@@ -332,6 +334,6 @@ export function BancadaControl({ session, you, now, send }: { session: SessionVi
     setError('');
     const reply = await send({ c: 'commit', challengeId, payload: { placements } });
     setBusy(false);
-    if (!reply.ok) setError(reply.message ?? 'A montagem não foi aceita.');
+    if (!reply.ok) setError((reply.code && t.reject[reply.code]) || t.bancada.notAccepted);
   }
 }

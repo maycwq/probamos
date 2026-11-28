@@ -11,22 +11,60 @@
   overflow: hidden;
 }
 
-/* Covers lift and drop together; with reduced motion they appear and disappear on the same schedule. */
+/* Covers lift and drop together, all three on the same frames, so the motion
+   never points at a position. Dropping: a small lift first (anticipation), the
+   fall, a short settle on the stand. Lifting: a small press down, then up and away.
+   With reduced motion they appear and disappear on the same schedule. */
 .cover {
   transform-box: fill-box;
   transform: translateY(-70%);
   opacity: 0;
-  transition:
-    transform 260ms var(--ease-in-out),
-    opacity 120ms linear 140ms;
+  animation: cover-lift 340ms var(--ease-in-out) both;
 }
 
 .cover[data-down] {
-  transform: translateY(0);
+  transform: none;
   opacity: 1;
-  transition:
-    transform 260ms var(--ease-in-out),
-    opacity 80ms linear;
+  animation: cover-drop 420ms var(--ease-out) both;
+}
+
+@keyframes cover-drop {
+  0% {
+    transform: translateY(-70%);
+    opacity: 0;
+  }
+  18% {
+    transform: translateY(-74%);
+    opacity: 1;
+  }
+  62% {
+    transform: translateY(1.5%);
+  }
+  80% {
+    transform: translateY(-0.8%);
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes cover-lift {
+  0% {
+    transform: none;
+    opacity: 1;
+  }
+  20% {
+    transform: translateY(1.2%);
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-70%);
+    opacity: 0;
+  }
 }
 
 .sweetImage {
@@ -53,8 +91,27 @@
   fill: var(--ink);
 }
 
+/* The reveal, in order: the niche lights up, then its tag turns to "changed"
+   with the sweet from before, then the players' markers arrive one by one. */
 .before {
-  animation: appear 300ms var(--ease-out) both;
+  animation: appear 360ms var(--ease-out) 380ms both;
+}
+
+.picker {
+  animation: marker-in 380ms var(--ease-out) calc(820ms + var(--k) * 140ms) both;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+@keyframes marker-in {
+  0% {
+    transform: translateY(30%) scale(0.6);
+    opacity: 0;
+  }
+  60% {
+    transform: translateY(-6%) scale(1.08);
+    opacity: 1;
+  }
 }
 
 @keyframes appear {
@@ -65,7 +122,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .cover,
-  .cover[data-down] {
-    transition: none;
+  .cover[data-down],
+  .before,
+  .picker {
+    animation: none;
   }
 }

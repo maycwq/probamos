@@ -1,3 +1,6 @@
+import { ramiroLine } from '../i18n/ramiro.ts';
+import { Bubble } from '../ui/Speech.tsx';
+import { useLang, useT } from '../i18n/lang.tsx';
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { EmptySeat, Marker } from '../art/Marker.tsx';
@@ -27,26 +30,30 @@ export function Lobby({ session, joinUrlPath, joinCode }: { session: SessionView
   const taken = session.seats.length;
   const full = taken >= MAX_PLAYERS;
   const host = publicOrigin().replace(/^https?:\/\//, '');
+  const t = useT();
+  const lang = useLang();
+  const l = t.stage.lobby;
 
   return (
-    <section className={styles.lobby} aria-label="entrada">
+    <section className={styles.lobby} aria-label={l.aria}>
       <Wordmark className={styles.mark} />
       <Ramiro act="welcome" className={styles.ramiro} />
+      <Bubble line={ramiroLine(lang, 'reception')} tail="down-left" className={styles.bubble} delay={900} />
 
       <div className={styles.column}>
       <div className={styles.copy}>
-        <h1 className={styles.title}>Chega mais.</h1>
-        <p className={styles.lead}>Duas ou três pessoas, um celular cada, três jogos para escolher.</p>
+        <h1 className={styles.title}>{l.title}</h1>
+        <p className={styles.lead}>{l.lead}</p>
       </div>
 
-      <ol className={styles.seats} aria-label="lugares">
+      <ol className={styles.seats} aria-label={l.seats}>
         {SEATS.map((seat) => {
           const s = session.seats.find((x) => x.seat === seat);
           return (
             <li key={seat} className={styles.seat} data-filled={s ? '' : undefined} data-offline={s && !s.connected ? '' : undefined}>
               {s ? <Marker seat={seat} size="100%" /> : <EmptySeat seat={seat} size="100%" />}
-              <span className={styles.seatName}>{s ? s.nickname : 'lugar livre'}</span>
-              {s && !s.connected && <span className={styles.seatNote}>reconectando…</span>}
+              <span className={styles.seatName}>{s ? s.nickname : l.free}</span>
+              {s && !s.connected && <span className={styles.seatNote}>{l.reconnecting}</span>}
             </li>
           );
         })}
@@ -54,35 +61,35 @@ export function Lobby({ session, joinUrlPath, joinCode }: { session: SessionView
 
       <p className={styles.prize}>
         {session.prize.mode === 'prized'
-          ? 'Esta rodada vale um alfajor de maicena.'
+          ? l.prized
           : session.prize.reason === 'no-stock'
-            ? 'Rodada sem prêmio: os alfajores acabaram por enquanto.'
-            : 'Rodada sem prêmio, só pela brincadeira.'}
+            ? l.noStock
+            : l.unprized}
       </p>
       </div>
 
       <div className={styles.plate} data-full={full ? '' : undefined}>
         {full ? (
           <div className={styles.full}>
-            <p className={styles.fullTitle}>Mesa completa.</p>
-            <p className={styles.fullText}>A próxima rodada abre logo depois desta.</p>
+            <p className={styles.fullTitle}>{l.full}</p>
+            <p className={styles.fullText}>{l.fullText}</p>
           </div>
         ) : (
           <>
-            <div className={styles.qr} role="img" aria-label={`QR code para entrar: ${url}`} dangerouslySetInnerHTML={{ __html: qr }} />
-            <p className={styles.scan}>Aponte a câmera do celular</p>
+            <div className={styles.qr} role="img" aria-label={l.qr(url)} dangerouslySetInnerHTML={{ __html: qr }} />
+            <p className={styles.scan}>{l.scan}</p>
             <p className={styles.manual}>
-              ou abra <strong>{host}/play</strong> e digite
+              {l.orOpen} <strong>{host}/play</strong> {l.andType}
             </p>
-            <p className={styles.code} aria-label={`código ${joinCode?.split('').join(' ')}`}>{joinCode}</p>
+            <p className={styles.code} aria-label={l.code(joinCode?.split('').join(' ') ?? '')}>{joinCode}</p>
           </>
         )}
       </div>
 
       <p className={styles.status} role="status">
         {taken < 2
-          ? `${taken} de ${MAX_PLAYERS} lugares · são precisas pelo menos duas pessoas`
-          : `${taken} de ${MAX_PLAYERS} lugares · a equipe fecha o grupo quando vocês quiserem começar`}
+          ? l.needTwo(taken, MAX_PLAYERS)
+          : l.canStart(taken, MAX_PLAYERS)}
       </p>
     </section>
   );

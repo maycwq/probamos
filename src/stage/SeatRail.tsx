@@ -1,43 +1,47 @@
+import { useT } from '../i18n/lang.tsx';
+import type { Dict } from '../i18n/ui.ts';
 import { Marker } from '../art/Marker.tsx';
 import type { SeatView, SessionView } from '../shared/protocol.ts';
 import styles from './SeatRail.module.css';
 
 type RailMode = 'vote' | 'ready' | 'match';
 
-function status(seat: SeatView, session: SessionView, mode: RailMode): { text: string; done: boolean } {
-  if (!seat.connected) return { text: 'sem conexão', done: false };
-  if (mode === 'vote') return seat.voted ? { text: 'votou', done: true } : { text: 'escolhendo…', done: false };
-  if (mode === 'ready') return seat.ready ? { text: 'pronto', done: true } : { text: 'confirmando…', done: false };
-  if (!seat.inPlay) return { text: 'fora do desempate', done: false };
-  if (session.phase === 'preparing') return seat.loading ? { text: 'carregando…', done: false } : { text: 'pronto', done: true };
+function status(seat: SeatView, session: SessionView, mode: RailMode, t: Dict): { text: string; done: boolean } {
+  const r = t.stage.rail;
+  if (!seat.connected) return { text: r.offline, done: false };
+  if (mode === 'vote') return seat.voted ? { text: r.voted, done: true } : { text: r.choosing, done: false };
+  if (mode === 'ready') return seat.ready ? { text: r.ready, done: true } : { text: r.confirming, done: false };
+  if (!seat.inPlay) return { text: r.out, done: false };
+  if (session.phase === 'preparing') return seat.loading ? { text: r.loading, done: false } : { text: r.ready, done: true };
   const challenge = session.challenge;
   if (session.phase === 'reveal' && challenge?.closed) return { text: '', done: true };
-  return seat.committed ? { text: challenge?.data.game === 'bancada' ? 'confirmou' : 'respondeu', done: true } : { text: 'pensando…', done: false };
+  return seat.committed ? { text: challenge?.data.game === 'bancada' ? r.assembled : r.answered, done: true } : { text: r.thinking, done: false };
 }
 
 export function SeatRail({ session, mode, points }: { session: SessionView; mode: RailMode; points?: Partial<Record<number, number>> }) {
   const tiebreak = !!session.challenge?.tiebreak;
+  const t = useT();
   return (
-    <ol className={styles.rail} aria-label="participantes">
+    <ol className={styles.rail} aria-label={t.stage.rail.aria}>
       {session.seats.map((seat) => {
-        const s = status(seat, session, mode);
+        const s = status(seat, session, mode, t);
         const gained = points?.[seat.seat];
         return (
           <li key={seat.seat} className={styles.seat} data-out={mode === 'match' && !seat.inPlay ? '' : undefined} data-offline={!seat.connected ? '' : undefined}>
             <Marker seat={seat.seat} size="100%" />
             <span className={styles.name}>{seat.nickname}</span>
             <span className={styles.status} data-done={s.done ? '' : undefined}>
-              {gained !== undefined ? (gained > 0 ? `+${gained}` : 'sem ponto') : s.text}
+              {gained !== undefined ? (gained > 0 ? `+${gained}` : t.common.noPoint) : s.text}
             </span>
             {mode === 'match' && (
-              <span className={styles.score} aria-label={`${seat.score} pontos`}>
+              <span className={styles.score} aria-label={t.stage.rail.score(seat.score)}>
                 {tiebreak && seat.inPlay ? (
                   <>
                     {seat.score}
                     <small> · extra {seat.tiebreakScore}</small>
                   </>
                 ) : (
-                  seat.score
+                  <span key={seat.score} className={seat.score > 0 ? styles.bump : undefined}>{seat.score}</span>
                 )}
               </span>
             )}

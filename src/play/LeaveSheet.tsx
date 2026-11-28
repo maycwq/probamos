@@ -1,3 +1,4 @@
+import { useT } from '../i18n/lang.tsx';
 import { useEffect, useRef } from 'react';
 import type { SessionView } from '../shared/protocol.ts';
 import styles from './phone.module.css';
@@ -6,23 +7,24 @@ import styles from './phone.module.css';
 export function LeaveSheet({ session, onCancel, onLeave }: { session: SessionView; onCancel: () => void; onLeave: () => void }) {
   const stay = useRef<HTMLButtonElement>(null);
   useEffect(() => stay.current?.focus(), []);
+  const t = useT();
   const inMatch = !['lobby', 'voting', 'ready'].includes(session.phase);
   return (
     <div className={styles.sheet} role="dialog" aria-modal="true" aria-labelledby="leave-title" onKeyDown={(e) => e.key === 'Escape' && onCancel()}>
       <div className={styles.sheetBody}>
-        <h2 id="leave-title" className={styles.titleSmall}>{inMatch ? 'Desistir da disputa?' : 'Sair da rodada?'}</h2>
+        <h2 id="leave-title" className={styles.titleSmall}>{inMatch ? t.leave.titleMatch : t.leave.title}</h2>
         <p className={styles.text}>
           {inMatch
-            ? 'A disputa termina para todo mundo, sem vencedor e sem prêmio.'
+            ? t.leave.textMatch
             : session.phase === 'lobby'
-              ? 'Seu lugar fica livre para outra pessoa.'
-              : 'O grupo volta para a entrada e a votação recomeça.'}
+              ? t.leave.textLobby
+              : t.leave.textOther}
         </p>
         <button ref={stay} type="button" className={styles.primary} onClick={onCancel}>
-          continuar jogando
+          {t.leave.stay}
         </button>
         <button type="button" className={styles.secondary} onClick={onLeave}>
-          {inMatch ? 'desistir' : 'sair'}
+          {inMatch ? t.leave.quit : t.leave.leave}
         </button>
       </div>
     </div>

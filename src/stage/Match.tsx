@@ -1,5 +1,9 @@
+import { ramiroLine } from '../i18n/ramiro.ts';
+import { Bubble } from '../ui/Speech.tsx';
+import { useLang, useT } from '../i18n/lang.tsx';
+import type { Dict } from '../i18n/ui.ts';
 import { Ramiro } from '../art/Ramiro.tsx';
-import { GAMES } from '../copy.ts';
+import { GAME_SURFACE } from '../copy.ts';
 import type { SessionView } from '../shared/protocol.ts';
 import type { SeatIndex } from '../shared/seats.ts';
 import { TimeLeft } from '../ui/TimeLeft.tsx';
@@ -26,39 +30,42 @@ export function revealedPoints(session: SessionView, now: number): Partial<Recor
   return undefined;
 }
 
-function phaseLine(session: SessionView, now: number): { label: string; endsAt?: number; total?: number } {
+function phaseLine(session: SessionView, now: number, d: Dict): { label: string; endsAt?: number; total?: number } {
+  const m = d.stage.match;
   const challenge = session.challenge!;
   const data = challenge.data;
   const t = session.timings;
-  if (session.phase === 'preparing') return { label: 'preparando o desafio' };
-  if (session.phase === 'reveal') return { label: 'revelação' };
-  if (!challenge.startAt || now < challenge.startAt) return { label: 'vai começar' };
+  if (session.phase === 'preparing') return { label: m.preparing };
+  if (session.phase === 'reveal') return { label: m.reveal };
+  if (!challenge.startAt || now < challenge.startAt) return { label: m.soon };
   if (data.game === 'eyes') {
-    if (now < data.observeEndsAt) return { label: 'observem os três doces', endsAt: data.observeEndsAt, total: t.eyesObserve };
-    if (now < data.changeEndsAt) return { label: 'algo está mudando…' };
-    return { label: 'qual doce mudou? respondam no celular', endsAt: challenge.deadlineAt, total: t.eyesAnswer };
+    if (now < data.observeEndsAt) return { label: m.observe, endsAt: data.observeEndsAt, total: t.eyesObserve };
+    if (now < data.changeEndsAt) return { label: m.changing };
+    return { label: m.answer, endsAt: challenge.deadlineAt, total: t.eyesAnswer };
   }
-  if (data.game === 'bancada') return { label: 'montem igual no celular', endsAt: challenge.deadlineAt, total: t.bancadaAssemble };
-  return { label: 'o que significa?', endsAt: challenge.deadlineAt, total: t.cardsGuess };
+  if (data.game === 'bancada') return { label: m.assemble, endsAt: challenge.deadlineAt, total: t.bancadaAssemble };
+  return { label: m.guess, endsAt: challenge.deadlineAt, total: t.cardsGuess };
 }
 
 export function Match({ session, now }: { session: SessionView; now: number }) {
   const challenge = session.challenge;
   const game = session.game!;
-  const copy = GAMES[game];
+  const t = useT();
+  const lang = useLang();
+  const copy = t.games[game];
   if (!challenge) return null;
-  const line = phaseLine(session, now);
+  const line = phaseLine(session, now, t);
   const leadIn = session.phase === 'active' && challenge.startAt && now < challenge.startAt ? Math.ceil((challenge.startAt - now) / 1000) : 0;
   const waiting = session.phase === 'preparing';
 
   return (
-    <section className={styles.match} data-surface={copy.surface} aria-label={copy.name}>
+    <section className={styles.match} data-surface={GAME_SURFACE[game]} aria-label={copy.name}>
       <header className={styles.bar}>
         <div className={styles.where}>
           <span className={styles.game}>{copy.name}</span>
           <span className={styles.round}>
-            {challenge.tiebreak ? `desempate ${challenge.number} de até ${challenge.of}` : `${game === 'bancada' ? 'montagem' : game === 'cards' ? 'carta' : 'desafio'} ${challenge.number} de ${challenge.of}`}
-            {challenge.mode === 'replacement' && ' · substituto'}
+            {challenge.tiebreak ? t.round.tiebreakOf(challenge.number, challenge.of) : t.round.of(copy.unit, challenge.number, challenge.of)}
+            {challenge.mode === 'replacement' && t.round.replacement}
           </span>
         </div>
         <p className={styles.phase} aria-live="polite">{line.label}</p>
@@ -69,13 +76,14 @@ export function Match({ session, now }: { session: SessionView; now: number }) {
 
       <div className={styles.body}>
         {!waiting && challenge.data.game === 'eyes' && <EyesBoard session={session} now={now} />}
-        {!waiting && challenge.data.game === 'bancada' && <BancadaBoard session={session} />}
+        {!waiting && challenge.data.game === 'bancada' && <BancadaBoard session={session} now={now} />}
         {!waiting && challenge.data.game === 'cards' && <CardsBoard session={session} now={now} />}
         {waiting && (
           <div className={styles.waiting}>
             <Ramiro act="wait" className={styles.waitRamiro} />
+              <Bubble line={ramiroLine(lang, 'preparing')} tail="left" className={styles.waitBubble} delay={600} />
             <p className={styles.waitText}>
-              {session.stageLoading ? 'Preparando o palco…' : 'Esperando todos os celulares carregarem o desafio.'}
+              {session.stageLoading ? t.stage.match.stageLoading : t.stage.match.phonesLoading}
             </p>
           </div>
         )}

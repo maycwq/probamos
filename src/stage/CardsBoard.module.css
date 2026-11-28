@@ -188,3 +188,13 @@
     transform: perspective(160vh) rotateY(180deg);
   }
 }
+
+/* Ramiro's bubble, above his head, left of the card (scene units, 1 unit = u / 16). */
+.bubble {
+  position: absolute;
+  left: calc(50% + var(--u) * (300 - 800) / 16);
+  bottom: calc(var(--u) * (630 - 150) / 16);
+  max-width: calc(var(--u) * 300 / 16);
+  font-size: calc(var(--u) * 1.45);
+  z-index: 5;
+}

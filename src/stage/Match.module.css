@@ -101,14 +101,44 @@
   background: var(--ink);
   color: var(--cream);
   font: 900 calc(var(--u) * 11) / 1 var(--font);
-  animation: tick 1000ms var(--ease-out) both;
+  font-variant-numeric: tabular-nums;
+  animation:
+    tick 1000ms var(--ease-out) both,
+    soften 1000ms linear both;
 }
 
+/* Each second arrives with a small anticipation and a landing. */
 @keyframes tick {
-  from {
-    transform: scale(0.7);
+  0% {
+    transform: scale(0.82) translateY(6%);
   }
-  25% {
+  18% {
+    transform: scale(1.06) translateY(-2%);
+  }
+  34% {
     transform: scale(1);
   }
+}
+
+/* Then the digit softens, crisp to round, as the second runs out. */
+@keyframes soften {
+  0%,
+  20% {
+    font-variation-settings: 'ROND' 0;
+  }
+  100% {
+    font-variation-settings: 'ROND' 100;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .leadNumber {
+    animation: none;
+  }
+}
+
+.waitBubble {
+  max-width: calc(var(--u) * 22);
+  font-size: calc(var(--u) * 1.5);
+  align-self: center;
 }

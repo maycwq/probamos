@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Marker } from '../art/Marker.tsx';
-import { GAMES, listNames } from '../copy.ts';
-import { checkNickname, NICKNAME_MESSAGES } from '../shared/nickname.ts';
+import { GAME_SURFACE } from '../copy.ts';
+import { listNames, useLang, useT } from '../i18n/lang.tsx';
+import { checkNickname } from '../shared/nickname.ts';
 import type { Command, Reply, SessionView, YouView } from '../shared/protocol.ts';
-import { GAME_IDS } from '../shared/rules.ts';
+import { GAME_IDS, NICKNAME_MAX_GRAPHEMES, NICKNAME_MIN_GRAPHEMES } from '../shared/rules.ts';
 import { MARKERS } from '../shared/seats.ts';
 import { TimeLeft } from '../ui/TimeLeft.tsx';
 import styles from './phone.module.css';
@@ -16,19 +17,21 @@ export function Lobby({ session, you, send }: { session: SessionView; you: YouVi
   const [value, setValue] = useState(you.nicknameNotice ? '' : you.nickname);
   const [error, setError] = useState('');
   const others = session.seats.filter((s) => s.participantId !== you.participantId);
+  const t = useT();
+  const nickMessage = (p: NonNullable<ReturnType<typeof checkNickname>['problem']>) => (p === 'too-short' ? t.nickname['too-short'](NICKNAME_MIN_GRAPHEMES) : p === 'too-long' ? t.nickname['too-long'](NICKNAME_MAX_GRAPHEMES) : t.nickname[p]);
 
   return (
     <main className={styles.screen}>
       <div className={pre.seat}>
         <Marker seat={you.seat} size={72} />
         <div>
-          <h1 className={styles.title}>Você está na mesa.</h1>
-          <p className={styles.text}>No palco, você é {MARKERS[you.seat].letter}: {you.nickname}.</p>
+          <h1 className={styles.title}>{t.lobby.title}</h1>
+          <p className={styles.text}>{t.lobby.text(MARKERS[you.seat].letter, you.nickname)}</p>
         </div>
       </div>
       {you.nicknameNotice && (
         <p className={pre.notice} role="status">
-          {you.nicknameNotice === 'duplicate' ? 'Esse apelido já estava na mesa' : 'Esse apelido não pôde ser usado'}, então você entrou como “{you.nickname}”. Dá para trocar antes do grupo fechar.
+          {t.lobby.notice(you.nicknameNotice === 'duplicate', you.nickname)}
         </p>
       )}
       {editing ? (
@@ -37,30 +40,30 @@ export function Lobby({ session, you, send }: { session: SessionView; you: YouVi
           onSubmit={async (e) => {
             e.preventDefault();
             const check = checkNickname(value);
-            if (!check.ok) return setError(NICKNAME_MESSAGES[check.problem!]);
+            if (!check.ok) return setError(nickMessage(check.problem!));
             const reply = await send({ c: 'rename', nickname: check.display });
-            if (!reply.ok) return setError(reply.message ?? 'Não deu para trocar.');
+            if (!reply.ok) return setError((reply.code && t.reject[reply.code]) || t.lobby.renameFailed);
             setError('');
             setEditing(false);
           }}
         >
-          <label className={styles.label} htmlFor="rename">novo apelido</label>
+          <label className={styles.label} htmlFor="rename">{t.lobby.renameLabel}</label>
           <input id="rename" className={styles.input} value={value} onChange={(e) => setValue(e.target.value)} autoFocus aria-invalid={error ? true : undefined} />
           {error && <p className={styles.error} role="alert">{error}</p>}
           <div className={pre.row}>
-            <button type="submit" className={styles.secondary}>salvar</button>
-            <button type="button" className={styles.textButton} onClick={() => setEditing(false)}>cancelar</button>
+            <button type="submit" className={styles.secondary}>{t.lobby.save}</button>
+            <button type="button" className={styles.textButton} onClick={() => setEditing(false)}>{t.lobby.cancel}</button>
           </div>
         </form>
       ) : (
         <button type="button" className={`${styles.textButton} ${pre.start}`} onClick={() => setEditing(true)}>
-          trocar apelido
+          {t.lobby.rename}
         </button>
       )}
-      <section className={pre.table} aria-label="mesa">
-        <p className={styles.label}>na mesa com você</p>
+      <section className={pre.table} aria-label={t.lobby.table}>
+        <p className={styles.label}>{t.lobby.withYou}</p>
         {others.length === 0 ? (
-          <p className={styles.quiet}>Ninguém ainda. São precisas pelo menos duas pessoas.</p>
+          <p className={styles.quiet}>{t.lobby.nobody}</p>
         ) : (
           <ul className={pre.people}>
             {others.map((s) => (
@@ -73,7 +76,7 @@ export function Lobby({ session, you, send }: { session: SessionView; you: YouVi
         )}
       </section>
       <p className={styles.quiet} role="status">
-        Quando todos estiverem aqui, a equipe fecha o grupo e a votação começa.
+        {t.lobby.status}
       </p>
     </main>
   );
@@ -83,15 +86,17 @@ export function Voting({ session, you, now, send }: { session: SessionView; you:
   const vote = session.vote!;
   const [pending, setPending] = useState<string | null>(null);
   const waiting = session.seats.filter((s) => !s.voted).map((s) => s.nickname);
+  const t = useT();
+  const lang = useLang();
   return (
     <main className={styles.screen}>
       <div className={pre.headline}>
-        <h1 className={styles.titleSmall}>Qual jogo vocês querem?</h1>
-        <TimeLeft now={now} endsAt={vote.deadlineAt} total={session.timings.voteWindow} label="votação" />
+        <h1 className={styles.titleSmall}>{t.vote.title}</h1>
+        <TimeLeft now={now} endsAt={vote.deadlineAt} total={session.timings.voteWindow} label={t.vote.time} />
       </div>
-      <div className={pre.options} role="radiogroup" aria-label="jogos">
+      <div className={pre.options} role="radiogroup" aria-label={t.vote.group}>
         {GAME_IDS.map((game) => {
-          const copy = GAMES[game];
+          const copy = t.games[game];
           const eligible = vote.eligible.includes(game);
           const chosen = (pending ?? you.vote) === game;
           return (
@@ -102,7 +107,7 @@ export function Voting({ session, you, now, send }: { session: SessionView; you:
               aria-checked={chosen}
               disabled={!eligible}
               className={pre.option}
-              data-surface={copy.surface}
+              data-surface={GAME_SURFACE[game]}
               onClick={async () => {
                 setPending(game);
                 await send({ c: 'vote', gameId: game });
@@ -111,14 +116,14 @@ export function Voting({ session, you, now, send }: { session: SessionView; you:
             >
               <span className={pre.optionVerb}>{copy.verb}</span>
               <span className={pre.optionName}>{copy.name}</span>
-              <span className={pre.optionState}>{!eligible ? 'em preparação' : chosen ? (pending ? 'registrando…' : 'seu voto') : ''}</span>
+              <span className={pre.optionState}>{!eligible ? t.vote.off : chosen ? (pending ? t.vote.registering : t.vote.yours) : game === 'cards' && lang !== 'pt' ? t.answersInPt : ''}</span>
             </button>
           );
         })}
       </div>
       <p className={styles.quiet} role="status">
-        {you.vote ? 'Pode trocar até a votação fechar.' : 'Seu voto fica secreto até todos votarem.'}
-        {waiting.length > 0 && you.vote ? ` Falta ${listNames(waiting)}.` : ''}
+        {you.vote ? t.vote.canChange : t.vote.secret}
+        {waiting.length > 0 && you.vote ? t.vote.missing(listNames(waiting, t)) : ''}
       </p>
     </main>
   );
@@ -126,23 +131,26 @@ export function Voting({ session, you, now, send }: { session: SessionView; you:
 
 export function ReadyCheck({ session, you, now, send }: { session: SessionView; you: YouView; now: number; send: Send }) {
   const game = session.game!;
-  const copy = GAMES[game];
+  const t = useT();
+  const lang = useLang();
+  const copy = t.games[game];
   const mine = session.seats.find((s) => s.participantId === you.participantId);
   const waiting = session.seats.filter((s) => !s.ready && s.participantId !== you.participantId).map((s) => s.nickname);
   const [busy, setBusy] = useState(false);
   return (
     <main className={styles.screen}>
-      <p className={styles.kicker}>{session.vote?.drawn ? 'escolhido no sorteio entre os empatados' : 'o grupo escolheu'}</p>
+      <p className={styles.kicker}>{session.vote?.drawn ? t.ready.drawn : t.ready.chosen}</p>
       <h1 className={styles.title}>{copy.name}</h1>
       <p className={styles.text}>{copy.howTo}</p>
+      {game === 'cards' && lang !== 'pt' && <p className={styles.quiet}><strong>{t.answersInPt}</strong></p>}
       <p className={styles.quiet}>
         {copy.rounds(session.rounds ?? 0)} · {copy.scoring}
       </p>
-      {session.readyDeadlineAt && <TimeLeft now={now} endsAt={session.readyDeadlineAt} total={session.timings.readyTimeout} label="confirmação" />}
+      {session.readyDeadlineAt && <TimeLeft now={now} endsAt={session.readyDeadlineAt} total={session.timings.readyTimeout} label={t.ready.time} />}
       <div className={styles.actions}>
         {mine?.ready ? (
           <p className={pre.done} role="status">
-            Pronto. {waiting.length ? `Esperando ${listNames(waiting)}.` : 'Começando…'}
+            {waiting.length ? t.ready.waiting(listNames(waiting, t)) : t.ready.starting}
           </p>
         ) : (
           <button
@@ -155,7 +163,7 @@ export function ReadyCheck({ session, you, now, send }: { session: SessionView; 
               setBusy(false);
             }}
           >
-            estou pronto
+            {t.ready.button}
           </button>
         )}
       </div>

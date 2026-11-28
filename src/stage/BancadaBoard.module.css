@@ -10,14 +10,63 @@
   height: 100%;
 }
 
-.copyTitle {
-  font: 900 36px/1 var(--font);
+/* The order ticket: functional text set on a piece of the kitchen. */
+.ticketTitle {
+  font: 700 15px/1 var(--font);
+  letter-spacing: 0.08em;
+  fill: var(--plum);
+}
+
+.ticketMain {
+  font: 900 26px/1 var(--font);
+  font-variant-numeric: tabular-nums;
   fill: var(--ink);
 }
 
-.copyText {
+.ticketLine {
   font: 700 20px/1 var(--font);
   fill: var(--ink);
+}
+
+.ticketRule {
+  font: 700 17px/1 var(--font);
+  fill: var(--plum);
+}
+
+/* A new order arrives: it swings on its clip and settles. */
+.ticketSwing {
+  transform-box: view-box;
+  animation: swing 900ms var(--ease-out) both;
+}
+
+@keyframes swing {
+  0% {
+    transform: rotate(-14deg) translateY(-30px);
+    opacity: 0;
+  }
+  35% {
+    transform: rotate(6deg);
+    opacity: 1;
+  }
+  65% {
+    transform: rotate(-3deg);
+  }
+  85% {
+    transform: rotate(1deg);
+  }
+  100% {
+    transform: rotate(-1.5deg);
+  }
+}
+
+/* Ramiro's bubble, placed left of his face in scene units (1 unit = u / 16). */
+.bubble {
+  position: absolute;
+  right: calc(50% - var(--u) * (1236 - 800) / 16);
+  bottom: calc(var(--u) * (630 - 300) / 16);
+  max-width: calc(var(--u) * 300 / 16);
+  font-size: calc(var(--u) * 1.45);
+  --origin: 100% 100%;
 }
 
 /* Ramiro changes pose between the assembly and the reveal; he settles in place. */
@@ -123,7 +172,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .host,
-  .ticket {
+  .ticket,
+  .ticketSwing {
     animation: none;
   }
 }

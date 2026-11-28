@@ -1,3 +1,6 @@
+import { useLang, useT } from '../i18n/lang.tsx';
+import { ramiroLine } from '../i18n/ramiro.ts';
+import { Bubble } from '../ui/Speech.tsx';
 import type { CSSProperties } from 'react';
 import { Marker } from '../art/Marker.tsx';
 import { RAMIRO, ramiroUrl } from '../art/Ramiro.tsx';
@@ -86,6 +89,8 @@ function EaselLip() {
  */
 export function CardsBoard({ session, now }: { session: SessionView; now: number }) {
   const data = session.challenge!.data as CardsPublic;
+  const t = useT();
+  const lang = useLang();
   const reveal = data.reveal;
   const flipped = !!reveal;
   const settled = !!reveal && now >= reveal.flipEndsAt;
@@ -107,7 +112,7 @@ export function CardsBoard({ session, now }: { session: SessionView; now: number
         <div className={`${styles.face} ${styles.front}`} aria-hidden={flipped}>
           <span className={styles.question}>¿qué significa?</span>
           <span className={styles.verb} lang="es">{data.card.lemmaEs}</span>
-          <span className={styles.hint}>respondam em português no celular</span>
+          <span className={styles.hint}>{t.stage.cards.hint}</span>
         </div>
         <div className={`${styles.face} ${styles.back}`} aria-hidden={!flipped}>
           {reveal && (
@@ -115,7 +120,7 @@ export function CardsBoard({ session, now }: { session: SessionView; now: number
               {reveal.illustration.ref ? (
                 <img className={styles.illustration} src={reveal.illustration.ref} alt="" />
               ) : (
-                <span className={styles.pending}>ilustração da ação em produção</span>
+                <span className={styles.pending}>{t.stage.cards.pending}</span>
               )}
               <span className={styles.lemma} lang="es">{data.card.lemmaEs}</span>
               <span className={styles.meaning}>{reveal.canonicalPt}</span>
@@ -124,12 +129,13 @@ export function CardsBoard({ session, now }: { session: SessionView; now: number
         </div>
       </div>
       <EaselLip />
+      {settled && <Bubble line={ramiroLine(lang, anyRight ? 'reveal-someone' : 'reveal-nobody', session.challenge!.number)} tail="down-left" className={styles.bubble} delay={500} />}
 
       <div className={styles.who} aria-live="polite">
         {settled &&
           (anyRight ? (
             <>
-              <span className={styles.whoLabel}>descobriram</span>
+              <span className={styles.whoLabel}>{t.stage.cards.found}</span>
               <span className={styles.markers}>
                 {right.map((seat) => (
                   <Marker key={seat} seat={seat} size="100%" />
@@ -137,7 +143,7 @@ export function CardsBoard({ session, now }: { session: SessionView; now: number
               </span>
             </>
           ) : (
-            <span className={styles.whoLabel}>Ninguém descobriu esta. Fica a palavra.</span>
+            <span className={styles.whoLabel}>{t.stage.cards.nobody}</span>
           ))}
       </div>
     </div>

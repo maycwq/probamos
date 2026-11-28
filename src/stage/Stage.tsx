@@ -1,3 +1,5 @@
+import { isLang, LANG_TAG, LangProvider, type Lang } from '../i18n/lang.tsx';
+import { UI } from '../i18n/ui.ts';
 import { useEffect } from 'react';
 import { preloadImages, useAssetAck } from '../net/preload.ts';
 import { useServerClock, useStation } from '../net/useStation.ts';
@@ -44,7 +46,9 @@ export function Stage() {
     );
   }
 
-  let scene = <div className={styles.opening}>abrindo a barraca…</div>;
+  const lang: Lang = isLang(view?.lang) ? view!.lang! : 'pt';
+  const t = UI[lang];
+  let scene = <div className={styles.opening}>{t.stage.opening}</div>;
   if (session && view) {
     switch (session.phase) {
       case 'lobby':
@@ -76,14 +80,14 @@ export function Stage() {
   }
 
   return (
-    <div className={styles.stage}>
+    <LangProvider lang={lang}><div className={styles.stage} lang={LANG_TAG[lang]}>
       {scene}
       {station.status !== 'open' && (
         <p className={styles.link} role="status">
-          palco sem conexão com o servidor · tentando de novo
+          {t.stage.offline}
         </p>
       )}
-      {session?.contentStatus === 'development' && <p className={styles.devNote}>conteúdo de desenvolvimento · não homologado</p>}
-    </div>
+      {session?.contentStatus === 'development' && <p className={styles.devNote}>{t.stage.devContent}</p>}
+    </div></LangProvider>
   );
 }

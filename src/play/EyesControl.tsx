@@ -1,3 +1,4 @@
+import { useT } from '../i18n/lang.tsx';
 import { useState } from 'react';
 import type { Command, EyesAnswer, EyesPublic, Reply, SessionView, YouView } from '../shared/protocol.ts';
 import { SWEETS } from '../shared/sweets.ts';
@@ -17,13 +18,14 @@ export function EyesControl({ session, you, now, send }: { session: SessionView;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const committed = you.committed as EyesAnswer | undefined;
+  const t = useT();
   const header = (
     <p className={styles.kicker}>
-      ojos de confitero · {challenge.tiebreak ? `desempate ${challenge.number}` : `desafio ${challenge.number} de ${challenge.of}`}
+      {t.games.eyes.name} · {challenge.tiebreak ? t.round.tiebreak(challenge.number) : t.round.of(t.games.eyes.unit, challenge.number, challenge.of)}
     </p>
   );
 
-  if (session.phase === 'preparing') return <Waiting header={header} title="Preparando o próximo desafio…" />;
+  if (session.phase === 'preparing') return <Waiting header={header} title={t.eyes.preparing} />;
 
   if (session.phase === 'reveal' && data.reveal) {
     const mine = data.reveal.answers[you.seat];
@@ -33,9 +35,10 @@ export function EyesControl({ session, you, now, send }: { session: SessionView;
         {header}
         <RevealLine
           right={right}
-          title={mine === null || mine === undefined ? 'Sem resposta desta vez.' : right ? 'Você acertou.' : 'Não foi dessa vez.'}
-          detail={`Mudou o doce da posição ${data.reveal.correct + 1}: ${SWEETS[data.sweets[data.reveal.correct]].name}.`}
+          title={mine === null || mine === undefined ? t.eyes.noAnswer : right ? t.eyes.right : t.eyes.wrong}
+          detail={t.eyes.changed(data.reveal.correct + 1, SWEETS[data.sweets[data.reveal.correct]].name)}
           points={you.lastPoints}
+          seed={challenge.number}
         />
       </main>
     );
@@ -49,9 +52,9 @@ export function EyesControl({ session, you, now, send }: { session: SessionView;
     return (
       <Waiting
         header={header}
-        title={!started ? 'Olhe para o palco.' : changing ? 'Algo está mudando…' : 'Observe os três doces no palco.'}
-        detail={!started ? 'Os doces aparecem quando a contagem acabar.' : changing ? 'Daqui a pouco você aponta qual mudou.' : 'Guarde bem cada um.'}
-        time={started && !changing ? { now, endsAt: data.observeEndsAt, total: session.timings.eyesObserve, label: 'observação' } : undefined}
+        title={!started ? t.eyes.lookStage : changing ? t.eyes.changing : t.eyes.observe}
+        detail={!started ? t.eyes.appear : changing ? t.eyes.soon : t.eyes.keep}
+        time={started && !changing ? { now, endsAt: data.observeEndsAt, total: session.timings.eyesObserve, label: t.eyes.observeTime } : undefined}
       />
     );
   }
@@ -61,9 +64,9 @@ export function EyesControl({ session, you, now, send }: { session: SessionView;
       <main className={styles.screen}>
         {header}
         <Committed
-          title={`Posição ${committed.position + 1} registrada.`}
+          title={t.eyes.committed(committed.position + 1)}
           receipt={you.receipt}
-          detail="Sua resposta está travada. O palco revela quando todos responderem ou o tempo acabar."
+          detail={t.eyes.locked}
         />
       </main>
     );
@@ -74,9 +77,9 @@ export function EyesControl({ session, you, now, send }: { session: SessionView;
   return (
     <main className={styles.screen}>
       {header}
-      <h1 className={styles.titleSmall}>Qual doce mudou?</h1>
-      <TimeLeft now={now} endsAt={challenge.deadlineAt!} total={session.timings.eyesAnswer} label="resposta" />
-      <div className={controls.positions} role="radiogroup" aria-label="posição do doce que mudou">
+      <h1 className={styles.titleSmall}>{t.eyes.question}</h1>
+      <TimeLeft now={now} endsAt={challenge.deadlineAt!} total={session.timings.eyesAnswer} label={t.eyes.answerTime} />
+      <div className={controls.positions} role="radiogroup" aria-label={t.eyes.group}>
         {data.sweets.map((sweet, i) => {
           const position = i as 0 | 1 | 2;
           return (
@@ -95,7 +98,7 @@ export function EyesControl({ session, you, now, send }: { session: SessionView;
           );
         })}
       </div>
-      <p className={styles.quiet}>{GAMES_HINT}</p>
+      <p className={styles.quiet}>{t.eyes.hint}</p>
       <div className={styles.actions}>
         {error && <p className={styles.error} role="alert">{error}</p>}
         <button
@@ -107,14 +110,13 @@ export function EyesControl({ session, you, now, send }: { session: SessionView;
             setBusy(true);
             const reply = await send({ c: 'commit', challengeId: challenge.challengeId, payload: { position: selected } });
             setBusy(false);
-            if (!reply.ok) setError(reply.message ?? 'A resposta não foi aceita.');
+            if (!reply.ok) setError((reply.code && t.reject[reply.code]) || t.eyes.notAccepted);
           }}
         >
-          {busy ? 'enviando…' : selected === null ? 'escolha uma posição' : `confirmar a posição ${selected + 1}`}
+          {busy ? t.common.sending : selected === null ? t.eyes.choose : t.eyes.confirm(selected + 1)}
         </button>
       </div>
     </main>
   );
 }
 
-const GAMES_HINT = 'Pode trocar de posição antes de confirmar. Depois de confirmar, não muda mais.';

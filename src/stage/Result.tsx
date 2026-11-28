@@ -1,3 +1,6 @@
+import { ramiroLine } from '../i18n/ramiro.ts';
+import { Bubble } from '../ui/Speech.tsx';
+import type { CSSProperties } from 'react';
 import { Marker } from '../art/Marker.tsx';
 import { RAMIRO, ramiroUrl } from '../art/Ramiro.tsx';
 import { Awning } from '../art/scene/parts.tsx';
@@ -6,7 +9,7 @@ import { PedestalArt } from '../art/scene/Pedestal.tsx';
 import { SWEET_SHAPE } from '../art/sweetShape.ts';
 import { Contact } from '../art/scene/room.tsx';
 import { sweetUrl } from '../shared/sweets.ts';
-import { GAMES, listNames } from '../copy.ts';
+import { listNames, useLang, useT } from '../i18n/lang.tsx';
 import type { SessionView } from '../shared/protocol.ts';
 import type { SeatIndex } from '../shared/seats.ts';
 import styles from './Result.module.css';
@@ -118,6 +121,9 @@ function RamiroStage({ host, prize, stand }: { host: 'victory' | 'doubt'; prize:
 
 export function Result({ session }: { session: SessionView }) {
   const result = session.result!;
+  const t = useT();
+  const lang = useLang();
+  const r = t.stage.result;
   const winner = result.winnerSeat !== null ? session.seats.find((s) => s.seat === result.winnerSeat) : undefined;
   const award = session.award;
   const prized = !!winner && (award?.status === 'pending' || award?.status === 'delivered');
@@ -126,28 +132,34 @@ export function Result({ session }: { session: SessionView }) {
     : [];
 
   return (
-    <section className={styles.result} data-draw={result.technicalDraw ? '' : undefined} aria-label="resultado">
+    <section className={styles.result} data-draw={result.technicalDraw ? '' : undefined} aria-label={r.aria}>
       <RamiroStage host={winner ? 'victory' : 'doubt'} prize={prized} stand={prized || result.technicalDraw} />
       <div className={styles.copy}>
-        <p className={styles.kicker}>{GAMES[result.game].name}</p>
+        <p className={styles.kicker}>{t.games[result.game].name}</p>
         {winner ? (
           <>
             <div className={styles.winner}>
               <Marker seat={winner.seat} size="100%" />
-              <h1 className={styles.name}>{winner.nickname}</h1>
+              <h1 className={`${styles.name} ${styles.pop}`} aria-label={winner.nickname}>
+                {[...winner.nickname].map((ch, i) => (
+                  <span key={i} aria-hidden="true" style={{ '--i': i, '--tilt': `${[-2, 1.5, -1, 2, -1.5][i % 5]}deg` } as CSSProperties}>{ch === ' ' ? '\u00a0' : ch}</span>
+                ))}
+              </h1>
             </div>
-            <p className={styles.verdict}>venceu{result.tiebreaksUsed ? ` no ${result.tiebreaksUsed}º desempate` : ''}.</p>
+            <p className={styles.verdict}>{r.won}{result.tiebreaksUsed ? r.inTiebreak(result.tiebreaksUsed) : ''}.</p>
+            <Bubble line={ramiroLine(lang, 'victory', 0, { name: winner.nickname })} tail="left" className={styles.bubble} delay={1300} />
           </>
         ) : (
           <>
-            <h1 className={styles.name}>empate técnico</h1>
+            <h1 className={styles.name}>{r.draw}</h1>
             <p className={styles.verdict}>
-              {listNames(tiedSeats.map((s) => s.nickname))} seguiram empatados depois de três desempates. Sem vencedor nesta rodada.
+              {r.drawText(listNames(tiedSeats.map((s) => s.nickname), t))}
             </p>
+            <Bubble line={ramiroLine(lang, 'draw')} tail="left" className={styles.bubble} delay={1300} />
           </>
         )}
 
-        <ol className={styles.scores} aria-label="placar final">
+        <ol className={styles.scores} aria-label={r.final}>
           {session.seats.map((s) => (
             <li key={s.seat} className={styles.score} data-winner={s.seat === result.winnerSeat ? '' : undefined}>
               <Marker seat={s.seat} size="100%" />
@@ -155,7 +167,7 @@ export function Result({ session }: { session: SessionView }) {
               <span className={styles.points}>
                 {result.scores[s.seat as SeatIndex] ?? 0}
                 {result.tiebreaksUsed > 0 && result.tiebreakScores[s.seat as SeatIndex] !== undefined && (
-                  <small> + {result.tiebreakScores[s.seat as SeatIndex]} extra</small>
+                  <small>{r.extra(result.tiebreakScores[s.seat as SeatIndex] ?? 0)}</small>
                 )}
               </span>
             </li>
@@ -164,13 +176,13 @@ export function Result({ session }: { session: SessionView }) {
 
         {winner && award?.status === 'pending' && (
           <div className={styles.award}>
-            <p className={styles.awardTitle}>Um alfajor de maicena para {winner.nickname}.</p>
+            <p className={styles.awardTitle}>{r.award(winner.nickname)}</p>
             <p className={styles.awardText}>
-              A equipe confere o código <strong>{award.checkCode}</strong> no celular de quem venceu.
+              {r.check(award.checkCode)[0]} <strong>{award.checkCode}</strong> {r.check(award.checkCode)[2]}
             </p>
           </div>
         )}
-        {winner && session.prize.mode === 'unprized' && <p className={styles.note}>Rodada sem prêmio, mas a vitória fica registrada.</p>}
+        {winner && session.prize.mode === 'unprized' && <p className={styles.note}>{r.unprized}</p>}
       </div>
     </section>
   );

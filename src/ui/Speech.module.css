@@ -1,0 +1,135 @@
+/* The bubble is drawn like the scenes: a flat cream shape with a darker edge for
+   its thickness and a tail, no blur and no transparency. */
+.bubble {
+  position: relative;
+  margin: 0;
+  padding: 0.55em 0.8em 0.6em;
+  border-radius: 0.9em;
+  background: var(--cream);
+  color: var(--ink);
+  border-bottom: 0.18em solid var(--scene-cream-3);
+  font: 700 1em/1.25 var(--font);
+  text-wrap: balance;
+  animation: bubble-in 300ms var(--ease-out) var(--d, 0ms) both;
+  transform-origin: var(--origin, 0% 100%);
+}
+
+.bubble::after {
+  content: '';
+  position: absolute;
+  width: 0.9em;
+  height: 0.9em;
+  background: var(--cream);
+  border-bottom: 0.18em solid var(--scene-cream-3);
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+.bubble[data-tail='left']::after {
+  left: -0.55em;
+  bottom: 0.7em;
+  clip-path: polygon(100% 0, 100% 70%, 0 100%);
+}
+
+.bubble[data-tail='right']::after {
+  right: -0.55em;
+  bottom: 0.7em;
+  clip-path: polygon(0 0, 100% 100%, 0 70%);
+}
+
+.bubble[data-tail='down']::after,
+.bubble[data-tail='down-left']::after,
+.bubble[data-tail='down-right']::after {
+  bottom: -0.7em;
+  left: calc(50% - 0.45em);
+  clip-path: polygon(0 0, 100% 0, 30% 100%);
+}
+
+.bubble[data-tail='down-left']::after {
+  left: 1.2em;
+}
+
+.bubble[data-tail='down-right']::after {
+  left: auto;
+  right: 1.2em;
+  clip-path: polygon(0 0, 100% 0, 70% 100%);
+}
+
+@keyframes bubble-in {
+  from {
+    transform: translateY(0.4em) scale(0.92);
+    opacity: 0;
+  }
+}
+
+.text {
+  display: inline;
+}
+
+/* Each word lands: light to the line's weight, a small rise, staggered like speech. */
+.word,
+.es {
+  display: inline-block;
+  animation: word-in 380ms var(--ease-out) calc(var(--d, 0ms) + var(--i, 0) * 45ms) both;
+}
+
+.es {
+  font-weight: 900;
+  font-variation-settings: 'ROND' 100;
+  color: var(--rose);
+  animation-name: es-in;
+}
+
+@keyframes word-in {
+  from {
+    font-weight: 300;
+    transform: translateY(0.18em);
+    opacity: 0;
+  }
+}
+
+@keyframes es-in {
+  0% {
+    font-weight: 300;
+    font-variation-settings: 'ROND' 50;
+    transform: translateY(0.18em);
+    opacity: 0;
+  }
+  60% {
+    font-weight: 900;
+    font-variation-settings: 'ROND' 50;
+    opacity: 1;
+  }
+}
+
+.phone {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  align-items: end;
+  gap: var(--space-12);
+  margin-top: var(--space-8);
+}
+
+.phoneRamiro {
+  width: 56px;
+  height: auto;
+}
+
+.phoneBubble {
+  font-size: 15px;
+  margin-bottom: var(--space-16);
+  background: var(--surface-alternate, var(--moss));
+  border-bottom-color: var(--scene-moss-shade);
+}
+
+.phoneBubble::after {
+  background: var(--moss);
+  border-bottom-color: var(--scene-moss-shade);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bubble,
+  .word,
+  .es {
+    animation: none;
+  }
+}
