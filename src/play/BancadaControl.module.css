@@ -4,24 +4,52 @@
   font-size: 18px;
 }
 
-/* The bench: one moss surface holding the composition area and the pieces waiting
-   in front of it, so where pieces start and where they go read as one scene. */
+/* The bench, as the same pastry station as the stage, edge to edge: a strip of
+   wall with a shelf, the worktop (cream top seen from above, dishes standing on
+   it, the pieces tray in front) and the cabinet front. Only the worktop's
+   content is interactive; wall and front are drawings. */
 .bench {
   display: grid;
-  gap: var(--space-16);
-  padding: var(--space-12) var(--space-12) var(--space-16);
-  border-radius: var(--radius-28);
+  margin: 0 calc(var(--space-16) * -1);
   background: var(--moss);
 }
 
-/* Same normalized geometry as the stage: the answer never depends on screen size. */
+.wall svg,
+.front svg {
+  display: block;
+  width: 100%;
+}
+
+.wall svg {
+  height: auto;
+  aspect-ratio: 390 / 54;
+}
+
+.worktop {
+  display: grid;
+  gap: var(--space-12);
+  padding: var(--space-8) var(--space-16) 14px;
+  background: var(--scene-cream-2);
+}
+
+/* The towel drapes over the slab edge onto the worktop: drawn, never in the way of a tap. */
+.front svg {
+  height: auto;
+  aspect-ratio: 390 / 46;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.front {
+  position: relative;
+  z-index: 1;
+}
+
+/* Same normalized geometry as the stage: the answer never depends on screen size.
+   No tray under the dishes: they stand on the worktop itself. */
 .board {
   position: relative;
   width: 100%;
-  margin-bottom: 6px;
-  background: var(--cream);
-  border-radius: 7% / 10.5%;
-  box-shadow: 0 6px 0 var(--biscuit);
   touch-action: none;
 }
 
@@ -113,10 +141,19 @@
   }
 }
 
+/* The pieces wait on a terracotta tray at the front of the worktop. */
 .tray {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: var(--space-8);
+  gap: var(--space-4);
+  padding: var(--space-8);
+  border-radius: var(--radius-16);
+  background: var(--scene-terracotta-1);
+  box-shadow:
+    inset 0 5px 0 var(--scene-terracotta-2),
+    0 6px 0 var(--scene-terracotta-2),
+    0 11px 0 var(--scene-cream-shadow);
+  margin-bottom: 11px;
 }
 
 .trayPiece,
@@ -141,7 +178,7 @@
 }
 
 .trayGap {
-  border: 2px dashed color-mix(in srgb, var(--ink) 30%, transparent);
+  border: 2px dashed var(--scene-terracotta-2);
 }
 
 .trayImg {

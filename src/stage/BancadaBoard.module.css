@@ -1,108 +1,127 @@
-.assembly {
+.scene {
   position: absolute;
-  inset: calc(var(--u) * 1) calc(var(--u) * 4) calc(var(--u) * 2.4);
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 4);
+  inset: 0;
+  background: var(--moss);
 }
 
-.reference {
-  --rim: calc(var(--u) * 0.8);
-  height: calc(100% - var(--u) * 0.8);
-  max-width: 64%;
-  flex: none;
+.svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
-.side {
-  flex: 1;
-  align-self: flex-start;
-  margin-top: calc(var(--u) * 2);
-  max-width: calc(var(--u) * 24);
-  position: relative;
-  z-index: 1;
+.copyTitle {
+  font: 900 36px/1 var(--font);
+  fill: var(--ink);
 }
 
+.copyText {
+  font: 700 20px/1 var(--font);
+  fill: var(--ink);
+}
+
+/* Ramiro changes pose between the assembly and the reveal; he settles in place. */
 .host {
-  position: absolute;
-  right: calc(var(--u) * -1);
-  bottom: calc(var(--u) * -2.4);
-  height: 74%;
-  width: auto;
+  transform-box: fill-box;
+  animation: settle 360ms var(--ease-out) both;
 }
 
-.sideTitle {
-  font: 900 calc(var(--u) * 3.6) / 1.05 var(--font);
+@keyframes settle {
+  from {
+    transform: translateY(3%);
+  }
 }
 
-.sideText {
-  margin-top: calc(var(--u) * 1.4);
-  font: 700 calc(var(--u) * 1.9) / 1.3 var(--font);
-}
-
-.reveal {
-  position: absolute;
-  inset: calc(var(--u) * 1) calc(var(--u) * 4) calc(var(--u) * 2.4);
-  display: grid;
-  grid-template-columns: 0.9fr 1.6fr;
-  gap: calc(var(--u) * 4);
-  align-items: center;
-}
-
-.referenceSmall {
-  --rim: calc(var(--u) * 0.6);
-  display: grid;
-  gap: calc(var(--u) * 0.8);
-}
-
-.caption {
-  font: 900 calc(var(--u) * 1.8) / 1.1 var(--font);
-}
-
-.results {
+/* Order tickets hanging from the rail on the island front, positioned in scene units. */
+.tickets {
   margin: 0;
   padding: 0;
   list-style: none;
-  display: grid;
-  gap: calc(var(--u) * 1.4);
 }
 
-.result {
+.ticket {
+  position: absolute;
   display: grid;
-  grid-template-columns: calc(var(--u) * 17) 1fr;
-  gap: calc(var(--u) * 2);
+  grid-template-columns: calc(var(--u) * 8.4) 1fr;
+  gap: calc(var(--u) * 0.8);
   align-items: center;
+  padding: calc(var(--u) * 0.6) calc(var(--u) * 0.8);
+  border-radius: calc(var(--u) * 0.6);
+  transform: rotate(var(--tilt));
+  transform-origin: 50% 0;
+  animation: hang 420ms var(--ease-out) both;
+}
+
+/* The ticket's paper (face and thickness) and its flat shadow on the cabinet,
+   drawn as solid shapes behind the content. */
+.ticket::before,
+.ticket::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.ticket::before {
+  background: var(--cream);
+  border-bottom: calc(var(--u) * 0.3) solid var(--scene-cream-3);
+  z-index: -1;
+}
+
+.ticket::after {
+  background: var(--scene-terracotta-2);
+  transform: translate(calc(var(--u) * 0.7), calc(var(--u) * 0.6));
+  z-index: -2;
+}
+
+.ticket:nth-child(2) {
+  animation-delay: 90ms;
+}
+
+.ticket:nth-child(3) {
+  animation-delay: 180ms;
+}
+
+@keyframes hang {
+  from {
+    transform: translateY(-12%) rotate(0deg);
+    opacity: 0;
+  }
+}
+
+.mini {
+  --rim: calc(var(--u) * 0.25);
+  width: 100%;
 }
 
 .who {
   display: grid;
-  grid-template-columns: calc(var(--u) * 4) 1fr;
-  column-gap: calc(var(--u) * 1.2);
+  grid-template-columns: calc(var(--u) * 2.4) 1fr;
+  column-gap: calc(var(--u) * 0.6);
   align-items: center;
+  min-width: 0;
 }
 
 .who > svg {
   grid-row: span 2;
-  width: calc(var(--u) * 4);
-  height: calc(var(--u) * 4);
+  width: calc(var(--u) * 2.4);
+  height: calc(var(--u) * 2.4);
 }
 
 .name {
-  font: 900 calc(var(--u) * 2.2) / 1.05 var(--font);
+  font: 900 calc(var(--u) * 1.4) / 1.05 var(--font);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .count {
-  font: 900 calc(var(--u) * 2.2) / 1.1 var(--font);
+  font: 700 calc(var(--u) * 1.2) / 1.1 var(--font);
 }
 
-.count small {
-  font-size: 0.6em;
-  font-weight: 700;
-}
-
-.mini {
-  --rim: calc(var(--u) * 0.35);
-  width: 100%;
+@media (prefers-reduced-motion: reduce) {
+  .host,
+  .ticket {
+    animation: none;
+  }
 }

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { Dish } from '../art/Dish.tsx';
+import { StationFront, StationWall } from '../art/scene/StationStrips.tsx';
 import { Sweet } from '../art/Sweet.tsx';
 import { slotLabel } from '../copy.ts';
 import { phoneStorage } from '../net/storage.ts';
@@ -191,6 +192,8 @@ export function BancadaControl({ session, you, now, send }: { session: SessionVi
       )}
 
       <div className={bancada.bench} data-locked={!editable ? '' : undefined}>
+      <div className={bancada.wall}><StationWall /></div>
+      <div className={bancada.worktop}>
       <div ref={boardRef} className={bancada.board} style={{ aspectRatio: String(data.board.aspect) }} data-dragging={drag?.moving ? '' : undefined}>
         {data.board.slots.map((slot) => {
           const pieceId = shown[slot.slotId];
@@ -251,6 +254,8 @@ export function BancadaControl({ session, you, now, send }: { session: SessionVi
           })}
         </div>
       )}
+      </div>
+      <div className={bancada.front}><StationFront /></div>
       </div>
 
       {reveal ? (
