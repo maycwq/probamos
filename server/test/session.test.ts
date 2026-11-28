@@ -1,0 +1,638 @@
+import { describe, expect, it } from 'vitest';
+import type { BancadaPublic, CardsPublic, EyesPublic } from '../../src/shared/protocol.ts';
+import { CARDS_CATALOG } from '../content/cards.ts';
+import { expectOk, setup, T, type TestClient } from './harness.ts';
+
+type Env = ReturnType<typeof setup>;
+
+const toAnswerWindow = (env: Env) => env.clock.advance(T.leadIn + T.eyesObserve + T.eyesChange);
+
+function eyesTarget(env: Env): 0 | 1 | 2 {
+  return (env.stage.view().session!.challenge!.data as EyesPublic).change!.position;
+}
+
+/** Plays one eyes challenge: each phone answers correctly or not. */
+function playEyesRound(env: Env, phones: TestClient[], correct: boolean[]) {
+  env.ackAll(phones);
+  toAnswerWindow(env);
+  const target = eyesTarget(env);
+  phones.forEach((p, i) => {
+    const position = (correct[i] ? target : (target + 1) % 3) as 0 | 1 | 2;
+    expectOk(p.send({ c: 'commit', challengeId: p.view().session!.challenge!.challengeId, payload: { position } }));
+  });
+  expect(env.phase()).toBe('reveal');
+  env.clock.advance(T.revealHold);
+}
+
+function scores(env: Env) {
+  return env.stage.view().session!.seats.map((s) => s.score);
+}
+
+describe('entry and lobby', () => {
+  it('gives each phone a seat, marker letter and a private credential', () => {
+    const env = setup();
+    const a = env.phone('Ana');
+    const b = env.phone('Bruno');
+    const seats = env.stage.view().session!.seats;
+    expect(seats.map((s) => [s.seat, s.nickname])).toEqual([[0, 'Ana'], [1, 'Bruno']]);
+    expect(a.resume?.token).toBeTruthy();
+    expect(JSON.stringify(env.stage.view())).not.toContain(a.resume!.token);
+    expect(b.view().you?.seat).toBe(1);
+  });
+
+  it('replaces a duplicate nickname with the seat fallback and lets it be edited in the lobby', () => {
+    const env = setup();
+    env.phone('Ana');
+    const second = env.phone('  ána ');
+    expect(second.view().you).toMatchObject({ nickname: 'jogador 2', nicknameNotice: 'duplicate' });
+    expectOk(second.send({ c: 'rename', nickname: 'Bia' }));
+    expect(second.view().you?.nickname).toBe('Bia');
+  });
+
+  it('recovers the same seat after a reload with a valid credential', () => {
+    const env = setup();
+    const a = env.phone('Ana');
+    const resume = a.resume!;
+    a.disconnect();
+    expect(env.stage.view().session!.seats[0]!.connected).toBe(false);
+    const again = env.station.connect(() => {});
+    env.station.receive(again, { t: 'hello', role: 'play', resume });
+    const view = env.station.viewFor(again);
+    expect(view.you?.seat).toBe(0);
+    expect(env.stage.view().session!.seats).toHaveLength(1);
+    expect(env.stage.view().session!.seats[0]!.connected).toBe(true);
+  });
+
+  it('refuses a fourth phone and any join after the group is locked', () => {
+    const env = setup();
+    env.phone('Ana');
+    env.phone('Bruno');
+    env.phone('Caio');
+    expect(() => env.phone('Duda')).toThrow(/full/);
+    const env2 = setup();
+    env2.phone('Ana');
+    env2.phone('Bruno');
+    expectOk(env2.ops.send({ c: 'lock' }));
+    expect(() => env2.phone('Caio')).toThrow(/join-closed/);
+  });
+
+  it('needs at least two people to lock the group', () => {
+    const env = setup();
+    env.phone('Ana');
+    expect(env.ops.send({ c: 'lock' }).code).toBe('need-players');
+  });
+
+  it('rejects stage and ops connections without the station key', () => {
+    const env = setup();
+    const intruder = env.station.connect(() => {});
+    env.station.receive(intruder, { t: 'hello', role: 'ops', stationKey: 'nope' });
+    expect(env.station.viewFor(intruder).denied).toBe(true);
+    env.station.receive(intruder, { t: 'cmd', eventId: 'x', cmd: { c: 'lock' } });
+    expect(env.phase()).toBe('lobby');
+  });
+});
+
+describe('vote and readiness', () => {
+  it('keeps votes private until the vote closes, then picks the most voted game', () => {
+    const env = setup();
+    const [a, b, c] = [env.phone('Ana'), env.phone('Bruno'), env.phone('Caio')];
+    expectOk(env.ops.send({ c: 'lock' }));
+    expectOk(a.send({ c: 'vote', gameId: 'cards' }));
+    expectOk(a.send({ c: 'vote', gameId: 'bancada' }));
+    expectOk(b.send({ c: 'vote', gameId: 'bancada' }));
+    expect(env.stage.view().session!.vote!.tally).toBeUndefined();
+    expect(env.stage.view().session!.seats.map((s) => s.voted)).toEqual([true, true, false]);
+    expectOk(c.send({ c: 'vote', gameId: 'eyes' }));
+    const vote = env.stage.view().session!.vote!;
+    expect(vote).toMatchObject({ closed: true, selected: 'bancada', drawn: false });
+    expect(env.phase()).toBe('ready');
+  });
+
+  it('draws only among the tied games, and among all three when nobody votes', () => {
+    for (let seed = 1; seed < 30; seed++) {
+      const env = setup({ seed });
+      const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
+      expectOk(env.ops.send({ c: 'lock' }));
+      a.send({ c: 'vote', gameId: 'eyes' });
+      b.send({ c: 'vote', gameId: 'cards' });
+      const vote = env.stage.view().session!.vote!;
+      expect(['eyes', 'cards']).toContain(vote.selected);
+      expect(vote.drawn).toBe(true);
+    }
+    const seen = new Set<string>();
+    for (let seed = 1; seed < 40; seed++) {
+      const env = setup({ seed });
+      env.phone('Ana');
+      env.phone('Bruno');
+      expectOk(env.ops.send({ c: 'lock' }));
+      env.clock.advance(T.voteWindow);
+      seen.add(env.stage.view().session!.vote!.selected!);
+    }
+    expect([...seen].sort()).toEqual(['bancada', 'cards', 'eyes']);
+  });
+
+  it('returns to the lobby, clearing votes and readiness, when someone leaves before the start', () => {
+    const env = setup();
+    const [a, b, c] = [env.phone('Ana'), env.phone('Bruno'), env.phone('Caio')];
+    expectOk(env.ops.send({ c: 'lock' }));
+    for (const p of [a, b, c]) p.send({ c: 'vote', gameId: 'eyes' });
+    a.send({ c: 'ready' });
+    expectOk(c.send({ c: 'leave' }));
+    const view = env.stage.view().session!;
+    expect(view.phase).toBe('lobby');
+    expect(view.seats.map((s) => [s.nickname, s.voted, s.ready])).toEqual([['Ana', false, false], ['Bruno', false, false]]);
+    expect(view.joinOpen).toBe(true);
+    expect(c.resets()).toContain('session-ended');
+  });
+
+  it('goes back to the lobby when readiness times out', () => {
+    const env = setup();
+    const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
+    expectOk(env.ops.send({ c: 'lock' }));
+    a.send({ c: 'vote', gameId: 'eyes' });
+    b.send({ c: 'vote', gameId: 'eyes' });
+    a.send({ c: 'ready' });
+    env.clock.advance(T.readyTimeout);
+    expect(env.phase()).toBe('lobby');
+  });
+});
+
+describe('ojos de confitero', () => {
+  it('plays six challenges with two players and a third seat left empty', () => {
+    const env = setup();
+    const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
+    env.startGame([a, b], 'eyes');
+    expect(env.phase()).toBe('preparing');
+    for (let i = 0; i < 6; i++) playEyesRound(env, [a, b], [true, i < 3]);
+    expect(scores(env)).toEqual([6, 3]);
+    const result = env.stage.view().session!.result!;
+    expect(result).toMatchObject({ winnerSeat: 0, technicalDraw: false, tiebreaksUsed: 0 });
+    expect(env.phase()).toBe('award');
+  });
+
+  it('does not open the clock until every phone and the stage confirm the assets', () => {
+    const env = setup();
+    const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
+    env.startGame([a, b], 'eyes');
+    const challengeId = env.stage.view().session!.challenge!.challengeId;
+    a.send({ c: 'ack', challengeId });
+    b.send({ c: 'ack', challengeId });
+    expect(env.phase()).toBe('preparing');
+    expect(env.stage.view().session!.challenge!.startAt).toBeUndefined();
+    env.stage.send({ c: 'ack', challengeId });
+    expect(env.phase()).toBe('active');
+  });
+
+  it('never shows the change or the answer to phones before the reveal', () => {
+    const env = setup();
+    const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
+    env.startGame([a, b], 'eyes');
+    env.ackAll([a, b]);
+    expect((a.view().session!.challenge!.data as EyesPublic).change).toBeUndefined();
+    toAnswerWindow(env);
+    a.send({ c: 'commit', challengeId: a.view().session!.challenge!.challengeId, payload: { position: 0 } });
+    expect((b.view().session!.challenge!.data as EyesPublic).reveal).toBeUndefined();
+    expect(b.view().you?.committed).toBeUndefined();
+    expect(env.stage.view().session!.seats[0]!.committed).toBe(true);
+    expect(JSON.stringify(env.stage.view())).not.toContain('"position":0}');
+  });
+
+  it('rejects answers before the change ends and after the deadline', () => {
+    const env = setup();
+    const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
+    env.startGame([a, b], 'eyes');
+    const challengeId = env.ackAll([a, b]);
+    env.clock.advance(T.leadIn + T.eyesObserve);
+    expect(a.send({ c: 'commit', challengeId, payload: { position: 1 } }).code).toBe('wrong-phase');
+    env.clock.advance(T.eyesChange);
+    expectOk(a.send({ c: 'commit', challengeId, payload: { position: 1 } }));
+    env.clock.advance(T.eyesAnswer + 1);
+    expect(env.phase()).toBe('reveal');
+    expect(b.send({ c: 'commit', challengeId, payload: { position: 1 } }).code).toBe('deadline');
+    expect(env.stage.view().session!.seats[1]!.score).toBe(0);
+  });
+
+  it('keeps the first confirmation: a retransmission gets the same receipt, a different answer is refused', () => {
+    const env = setup();
+    const [a, b, c] = [env.phone('Ana'), env.phone('Bruno'), env.phone('Caio')];
+    env.startGame([a, b, c], 'eyes');
+    const challengeId = env.ackAll([a, b, c]);
+    toAnswerWindow(env);
+    const first = expectOk(a.send({ c: 'commit', challengeId, payload: { position: 2 } }, 'evt-1'));
+    const sameEvent = a.send({ c: 'commit', challengeId, payload: { position: 2 } }, 'evt-1');
+    const sameAnswer = a.send({ c: 'commit', challengeId, payload: { position: 2 } }, 'evt-2');
+    expect(sameEvent.receipt).toEqual(first.receipt);
+    expect(sameAnswer.receipt).toEqual(first.receipt);
+    expect(a.send({ c: 'commit', challengeId, payload: { position: 0 } }).code).toBe('already-committed');
+  });
+
+  it('plays extras only among tied leaders and declares a technical draw after three', () => {
+    const env = setup();
+    const [a, b, c] = [env.phone('Ana'), env.phone('Bruno'), env.phone('Caio')];
+    env.startGame([a, b, c], 'eyes');
+    for (let i = 0; i < 6; i++) playEyesRound(env, [a, b, c], [true, true, false]);
+    expect(scores(env)).toEqual([6, 6, 0]);
+    for (let extra = 1; extra <= 3; extra++) {
+      expect(env.phase()).toBe('preparing');
+      const challenge = env.stage.view().session!.challenge!;
+      expect(challenge).toMatchObject({ tiebreak: true, number: extra });
+      expect(env.stage.view().session!.seats.map((s) => s.inPlay)).toEqual([true, true, false]);
+      playEyesRound(env, [a, b], [true, true]);
+    }
+    const result = env.stage.view().session!.result!;
+    expect(result).toMatchObject({ winnerSeat: null, technicalDraw: true, tiebreaksUsed: 3 });
+    expect(env.phase()).toBe('result');
+    expect(env.ledger.stock().reserved).toBe(0);
+  });
+
+  it('resolves a tie with the first extra that separates the leaders', () => {
+    const env = setup();
+    const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
+    env.startGame([a, b], 'eyes');
+    for (let i = 0; i < 6; i++) playEyesRound(env, [a, b], [i % 2 === 0, i % 2 === 0]);
+    playEyesRound(env, [a, b], [false, true]);
+    expect(env.stage.view().session!.result).toMatchObject({ winnerSeat: 1, tiebreaksUsed: 1 });
+  });
+
+  it('scores a missing answer as zero', () => {
+    const env = setup();
+    const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
+    env.startGame([a, b], 'eyes');
+    env.ackAll([a, b]);
+    toAnswerWindow(env);
+    a.send({ c: 'commit', challengeId: a.view().session!.challenge!.challengeId, payload: { position: eyesTarget(env) } });
+    env.clock.advance(T.eyesAnswer);
+    expect(env.phase()).toBe('reveal');
+    expect(scores(env)).toEqual([1, 0]);
+    expect(b.view().you?.lastPoints).toBe(0);
+  });
+});
+
+describe('la bancada', () => {
+  function bancada(env: Env) {
+    return env.stage.view().session!.challenge!.data as BancadaPublic;
+  }
+
+  it('scores one point per piece in its exact slot, and finalizes the last draft at the deadline', () => {
+    const env = setup();
+    const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
+    env.startGame([a, b], 'bancada');
+    const challengeId = env.ackAll([a, b]);
+    expect((a.view().session!.challenge!.data as BancadaPublic).reference).toBeUndefined();
+    env.clock.advance(T.leadIn);
+    const answer = bancada(env).reference!;
+    const slots = Object.keys(answer);
+    const halfRight = { [slots[0]!]: answer[slots[0]!]!, [slots[1]!]: answer[slots[1]!]! };
+    expectOk(a.send({ c: 'commit', challengeId, payload: { placements: answer } }));
+    expectOk(b.send({ c: 'draft', challengeId, placements: halfRight }));
+    env.clock.advance(T.bancadaAssemble);
+    expect(env.phase()).toBe('reveal');
+    expect(scores(env)).toEqual([4, 2]);
+    expect(bancada(env).reveal!.correctSlots[1]).toEqual(slots.slice(0, 2));
+  });
+
+  it('refuses a piece in two slots and unknown slots', () => {
+    const env = setup();
+    const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
+    env.startGame([a, b], 'bancada');
+    const challengeId = env.ackAll([a, b]);
+    env.clock.advance(T.leadIn);
+    const piece = bancada(env).pieces[0]!.pieceId;
+    const [s1, s2] = bancada(env).board.slots;
+    expect(a.send({ c: 'commit', challengeId, payload: { placements: { [s1!.slotId]: piece, [s2!.slotId]: piece } } }).code).toBe('invalid-answer');
+    expect(a.send({ c: 'commit', challengeId, payload: { placements: { nowhere: piece } } }).code).toBe('invalid-answer');
+  });
+
+  it('breaks a tie with extra assemblies decided by correct positions, never speed', () => {
+    const env = setup();
+    const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
+    env.startGame([a, b], 'bancada');
+    for (let round = 0; round < 2; round++) {
+      const challengeId = env.ackAll([a, b]);
+      env.clock.advance(T.leadIn);
+      const answer = bancada(env).reference!;
+      // Bruno confirms first; both get everything right.
+      b.send({ c: 'commit', challengeId, payload: { placements: answer } });
+      env.clock.advance(5_000);
+      a.send({ c: 'commit', challengeId, payload: { placements: answer } });
+      env.clock.advance(T.revealHold);
+    }
+    expect(env.stage.view().session!.challenge!.tiebreak).toBe(true);
+    const challengeId = env.ackAll([a, b]);
+    env.clock.advance(T.leadIn);
+    const answer = bancada(env).reference!;
+    const [first, ...rest] = Object.keys(answer);
+    const oneWrong = Object.fromEntries(rest.map((slot) => [slot, answer[slot]!]));
+    b.send({ c: 'commit', challengeId, payload: { placements: oneWrong } });
+    a.send({ c: 'commit', challengeId, payload: { placements: answer } });
+    void first;
+    env.clock.advance(T.revealHold);
+    expect(env.stage.view().session!.result).toMatchObject({ winnerSeat: 0, tiebreaksUsed: 1 });
+  });
+});
+
+describe('cartas de verbos culinários', () => {
+  const card = (env: Env) => (env.stage.view().session!.challenge!.data as CardsPublic).card;
+  const accepted = (cardId: string) => CARDS_CATALOG.find((c) => c.cardId === cardId)!.acceptedPt;
+
+  function playCard(env: Env, phones: TestClient[], guesses: (string | null)[]) {
+    const challengeId = env.ackAll(phones);
+    env.clock.advance(T.leadIn);
+    phones.forEach((p, i) => {
+      const g = guesses[i];
+      if (g !== null && g !== undefined) expectOk(p.send({ c: 'commit', challengeId, payload: { guess: g } }));
+    });
+    if (env.phase() === 'active') env.clock.advance(T.cardsGuess);
+    expect(env.phase()).toBe('reveal');
+    env.clock.advance(T.cardsFlip + T.revealHold);
+  }
+
+  it('gives three phones the same verb, keeps guesses private and reveals only after the window closes', () => {
+    const env = setup();
+    const [a, b, c] = [env.phone('Ana'), env.phone('Bruno'), env.phone('Caio')];
+    env.startGame([a, b, c], 'cards');
+    const challengeId = env.ackAll([a, b, c]);
+    env.clock.advance(T.leadIn);
+    const lemma = card(env).lemmaEs;
+    expect([a, b, c].map((p) => (p.view().session!.challenge!.data as CardsPublic).card.lemmaEs)).toEqual([lemma, lemma, lemma]);
+    expectOk(a.send({ c: 'commit', challengeId, payload: { guess: 'algo secreto' } }));
+    expect(JSON.stringify(env.stage.view())).not.toContain('algo secreto');
+    expect(JSON.stringify(b.view())).not.toContain('algo secreto');
+    expect((env.stage.view().session!.challenge!.data as CardsPublic).reveal).toBeUndefined();
+    env.clock.advance(T.cardsGuess);
+    const reveal = (env.stage.view().session!.challenge!.data as CardsPublic).reveal!;
+    expect(reveal.canonicalPt).toBeTruthy();
+    expect(reveal.flipEndsAt).toBeGreaterThan(env.clock.now() - 1);
+  });
+
+  it('accepts approved synonyms regardless of accents, case and spaces, and nothing else', () => {
+    const env = setup({ cardsCount: 5 });
+    const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
+    env.startGame([a, b], 'cards');
+    for (let i = 0; i < 5; i++) {
+      const variant = accepted(card(env).cardId).at(-1)!;
+      const shouted = `  ${variant.toUpperCase().replace('A', 'Á')}!! `;
+      playCard(env, [a, b], [shouted, 'um palpite errado']);
+    }
+    expect(scores(env)).toEqual([5, 0]);
+  });
+
+  it('fixes the first confirmation, refuses a different second one and late guesses', () => {
+    const env = setup();
+    const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
+    env.startGame([a, b], 'cards');
+    const challengeId = env.ackAll([a, b]);
+    env.clock.advance(T.leadIn);
+    const first = expectOk(a.send({ c: 'commit', challengeId, payload: { guess: 'primeiro' } }));
+    expect(a.send({ c: 'commit', challengeId, payload: { guess: 'primeiro' } }).receipt).toEqual(first.receipt);
+    expect(a.send({ c: 'commit', challengeId, payload: { guess: 'segundo' } }).code).toBe('already-committed');
+    env.clock.advance(T.cardsGuess + 1);
+    expect(b.send({ c: 'commit', challengeId, payload: { guess: 'tarde' } }).code).toBe('deadline');
+  });
+
+  it('limits guesses to one line of 60 characters', () => {
+    const env = setup();
+    const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
+    env.startGame([a, b], 'cards');
+    const challengeId = env.ackAll([a, b]);
+    env.clock.advance(T.leadIn);
+    expectOk(a.send({ c: 'commit', challengeId, payload: { guess: `linha\num${'x'.repeat(80)}` } }));
+    const stored = a.view().you!.committed as { guess: string };
+    expect(stored.guess).not.toContain('\n');
+    expect(stored.guess.length).toBeLessThanOrEqual(60);
+  });
+
+  it('breaks a cards tie with extra cards among the leaders', () => {
+    const env = setup();
+    const [a, b, c] = [env.phone('Ana'), env.phone('Bruno'), env.phone('Caio')];
+    env.startGame([a, b, c], 'cards');
+    for (let i = 0; i < 5; i++) {
+      const right = accepted(card(env).cardId)[0]!;
+      playCard(env, [a, b, c], [right, right, null]);
+    }
+    expect(env.stage.view().session!.challenge!.tiebreak).toBe(true);
+    const right = accepted(card(env).cardId)[0]!;
+    playCard(env, [a, b], ['não sei', right]);
+    expect(env.stage.view().session!.result).toMatchObject({ winnerSeat: 1, tiebreaksUsed: 1 });
+  });
+});
+
+describe('connection failures', () => {
+  it('ignores a blip shorter than the grace period', () => {
+    const env = setup();
+    const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
+    env.startGame([a, b], 'eyes');
+    env.ackAll([a, b]);
+    env.clock.advance(T.leadIn);
+    const resume = a.resume!;
+    a.disconnect();
+    env.clock.advance(T.disconnectGrace - 100);
+    const back = env.station.connect(() => {});
+    env.station.receive(back, { t: 'hello', role: 'play', resume });
+    env.clock.advance(1_000);
+    expect(env.phase()).toBe('active');
+  });
+
+  it('pauses everyone, invalidates the open challenge and replaces it after reconnection, keeping earlier scores', () => {
+    const env = setup();
+    const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
+    env.startGame([a, b], 'eyes');
+    playEyesRound(env, [a, b], [true, false]);
+    const firstId = env.ackAll([a, b]);
+    env.clock.advance(T.leadIn);
+    const resume = b.resume!;
+    b.disconnect();
+    env.clock.advance(T.disconnectGrace);
+    const pause = env.stage.view().session!.pause!;
+    expect(env.phase()).toBe('paused');
+    expect(pause).toMatchObject({ reason: 'connection', seats: [1], invalidated: true, replacementsLeft: 1 });
+    expect(a.send({ c: 'commit', challengeId: firstId, payload: { position: 0 } }).ok).toBe(false);
+    const back = env.station.connect(() => {});
+    env.station.receive(back, { t: 'hello', role: 'play', resume });
+    env.clock.advance(T.resumeDelay);
+    const challenge = env.stage.view().session!.challenge!;
+    expect(env.phase()).toBe('preparing');
+    expect(challenge).toMatchObject({ mode: 'replacement', number: 2 });
+    expect(challenge.challengeId).not.toBe(firstId);
+    expect(scores(env)).toEqual([1, 0]);
+  });
+
+  it('does not invalidate when the person who dropped had already confirmed', () => {
+    const env = setup();
+    const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
+    env.startGame([a, b], 'eyes');
+    const challengeId = env.ackAll([a, b]);
+    toAnswerWindow(env);
+    expectOk(a.send({ c: 'commit', challengeId, payload: { position: eyesTarget(env) } }));
+    a.disconnect();
+    env.clock.advance(T.disconnectGrace + 10);
+    expect(env.phase()).toBe('active');
+    env.clock.advance(T.eyesAnswer - T.disconnectGrace - 10);
+    expect(env.phase()).toBe('reveal');
+    expect(scores(env)).toEqual([1, 0]);
+  });
+
+  it('cancels without a winner on the third relevant failure', () => {
+    const env = setup();
+    const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
+    env.startGame([a, b], 'eyes');
+    let phone = b;
+    for (let failure = 1; failure <= 3; failure++) {
+      env.ackAll([a, phone]);
+      env.clock.advance(T.leadIn);
+      const resume = phone.resume!;
+      phone.disconnect();
+      env.clock.advance(T.disconnectGrace);
+      if (failure === 3) break;
+      expect(env.phase()).toBe('paused');
+      const back = new (phone.constructor as typeof TestClient)(env.station, 'play');
+      back.resume = resume;
+      env.station.receive(back.conn, { t: 'hello', role: 'play', resume });
+      phone = back;
+      env.clock.advance(T.resumeDelay);
+    }
+    expect(env.phase()).toBe('cancelled');
+    expect(env.stage.view().session!.endedReason).toBe('failures');
+    expect(env.stage.view().session!.result).toBeUndefined();
+    expect(env.ledger.stock().reserved).toBe(0);
+  });
+
+  it('pauses when the stage drops during a challenge', () => {
+    const env = setup();
+    const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
+    env.startGame([a, b], 'cards');
+    env.ackAll([a, b]);
+    env.clock.advance(T.leadIn);
+    env.stage.disconnect();
+    env.clock.advance(T.disconnectGrace);
+    expect(env.phase()).toBe('paused');
+    expect(env.ops.view().session!.pause!.reason).toBe('stage');
+  });
+
+  it('moves a seat to another phone during a pause: old credential dies, seat and points stay', () => {
+    const env = setup();
+    const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
+    env.startGame([a, b], 'eyes');
+    playEyesRound(env, [a, b], [false, true]);
+    env.ackAll([a, b]);
+    expect(env.ops.send({ c: 'handover', seat: 1 }).code).toBe('wrong-phase');
+    expectOk(env.ops.send({ c: 'pause' }));
+    expectOk(env.ops.send({ c: 'handover', seat: 1 }));
+    const code = env.ops.view().ops!.handover!.code;
+    const oldResume = b.resume!;
+    const borrowed = env.station.connect(() => {});
+    env.station.receive(borrowed, { t: 'hello', role: 'play' });
+    env.station.receive(borrowed, { t: 'cmd', eventId: 'h1', cmd: { c: 'claim-handover', code } });
+    const view = env.station.viewFor(borrowed);
+    expect(view.you).toMatchObject({ seat: 1, nickname: 'Bruno' });
+    expect(view.session!.seats[1]!.score).toBe(1);
+    expect(b.resets()).toContain('replaced');
+    const stale = env.station.connect(() => {});
+    const messages: string[] = [];
+    const probe = env.station.connect((m) => messages.push(m.t === 'reset' ? m.reason : m.t));
+    env.station.receive(probe, { t: 'hello', role: 'play', resume: oldResume });
+    expect(messages).toContain('replaced');
+    void stale;
+    expect(env.stage.view().session!.seats).toHaveLength(2);
+  });
+
+  it('cancels the whole match without a winner when someone abandons it', () => {
+    const env = setup();
+    const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
+    env.startGame([a, b], 'eyes');
+    playEyesRound(env, [a, b], [true, false]);
+    expectOk(b.send({ c: 'leave' }));
+    expect(env.phase()).toBe('cancelled');
+    expect(env.stage.view().session!.result).toBeUndefined();
+    expect(env.ledger.stock()).toMatchObject({ physical: 5, reserved: 0 });
+  });
+});
+
+describe('result and prize', () => {
+  function winEyes(env: Env, phones: TestClient[]) {
+    env.startGame(phones, 'eyes');
+    for (let i = 0; i < 6; i++) playEyesRound(env, phones, phones.map((_, j) => j === 0));
+  }
+
+  it('announces an unprized round before voting when there is no stock', () => {
+    const env = setup({ stock: 0 });
+    env.phone('Ana');
+    env.phone('Bruno');
+    expect(env.stage.view().session!.prize).toEqual({ mode: 'unprized', reason: 'no-stock' });
+    expectOk(env.ops.send({ c: 'lock' }));
+    expect(env.ledger.stock().reserved).toBe(0);
+  });
+
+  it('reserves one unit for a prized group and delivers it exactly once', () => {
+    const env = setup({ stock: 2 });
+    const phones = [env.phone('Ana'), env.phone('Bruno')];
+    expectOk(env.ops.send({ c: 'lock' }));
+    expect(env.ledger.stock()).toMatchObject({ physical: 2, reserved: 1, available: 1 });
+    for (const p of phones) p.send({ c: 'vote', gameId: 'eyes' });
+    for (const p of phones) p.send({ c: 'ready' });
+    for (let i = 0; i < 6; i++) playEyesRound(env, phones, [true, false]);
+    const award = env.stage.view().session!.award!;
+    expect(award.status).toBe('pending');
+    expect(phones[0]!.view().session!.award!.checkCode).toBe(award.checkCode);
+    const first = expectOk(env.ops.send({ c: 'deliver', resultId: award.resultId }));
+    const second = expectOk(env.ops.send({ c: 'deliver', resultId: award.resultId }));
+    expect(second.receipt!.receiptId).toBe(first.receipt!.receiptId);
+    expect(env.ledger.stock()).toMatchObject({ physical: 1, reserved: 0, available: 1 });
+    expect(env.phase()).toBe('closed');
+    expect(phones[0]!.resets()).toContain('session-ended');
+  });
+
+  it('keeps the result of an ineligible winner and never passes the prize to the runner-up', () => {
+    const env = setup({ stock: 1 });
+    const phones = [env.phone('Ana'), env.phone('Bruno')];
+    winEyes(env, phones);
+    const award = env.stage.view().session!.award!;
+    expectOk(env.ops.send({ c: 'decline', resultId: award.resultId, reason: 'já recebeu hoje' }));
+    const view = env.stage.view().session!;
+    expect(view.result!.winnerSeat).toBe(0);
+    expect(view.award).toMatchObject({ status: 'declined' });
+    expect(env.ledger.stock()).toMatchObject({ physical: 1, reserved: 0 });
+    expect(env.ops.send({ c: 'deliver', resultId: award.resultId }).ok).toBe(false);
+  });
+
+  it('rejects old credentials and commands after the session ends, leaving score and stock intact', () => {
+    const env = setup({ stock: 3 });
+    const phones = [env.phone('Ana'), env.phone('Bruno')];
+    winEyes(env, phones);
+    const award = env.stage.view().session!.award!;
+    expectOk(env.ops.send({ c: 'deliver', resultId: award.resultId }));
+    const resume = { ...phones[1]!.inbox.find((m) => m.t === 'credentials')! as { resume: { sessionId: string; participantId: string; token: string } } }.resume;
+    const messages: string[] = [];
+    const late = env.station.connect((m) => messages.push(m.t === 'reset' ? `reset:${m.reason}` : m.t));
+    env.station.receive(late, { t: 'hello', role: 'play', resume });
+    expect(messages).toContain('reset:session-ended');
+    const stock = env.ledger.stock();
+    expect(phones[1]!.send({ c: 'commit', challengeId: 'old', payload: { position: 0 } }).ok).toBe(false);
+    expect(env.ledger.stock()).toEqual(stock);
+  });
+
+  it('lets a borrowed phone join the next round with a new nickname', () => {
+    const env = setup();
+    const phones = [env.phone('Ana'), env.phone('Bruno')];
+    winEyes(env, phones);
+    expectOk(env.ops.send({ c: 'not-collected', resultId: env.stage.view().session!.award!.resultId }));
+    expectOk(env.ops.send({ c: 'open-session' }));
+    const next = env.station.session!;
+    const borrowed = phones[1]!;
+    const reply = borrowed.send({ c: 'join', joinCode: next.joinCode, nickname: 'Carla' });
+    expectOk(reply);
+    expect(borrowed.view().you).toMatchObject({ nickname: 'Carla', seat: 0 });
+  });
+
+  it('keeps an operator cancel after a final result as "not delivered", never as a new winner', () => {
+    const env = setup({ stock: 1 });
+    const phones = [env.phone('Ana'), env.phone('Bruno')];
+    winEyes(env, phones);
+    expectOk(env.ops.send({ c: 'cancel' }));
+    const view = env.stage.view().session!;
+    expect(view.phase).toBe('closed');
+    expect(view.result!.winnerSeat).toBe(0);
+    expect(view.award!.status).toBe('not-collected');
+    expect(env.ledger.stock()).toMatchObject({ physical: 1, reserved: 0 });
+  });
+});

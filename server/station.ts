@@ -1,0 +1,350 @@
+// The stand has one notebook, so one station runs one session at a time.
+// The station owns connections and routes messages; the session owns the rules.
+
+import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
+import type {
+  ClientMessage, Command, CommandEnvelope, ContentStatus, OpsCommand, Reply, Reset, Role,
+  ServerMessage, SessionView, StationView,
+} from '../src/shared/protocol.ts';
+import type { GameId } from '../src/shared/rules.ts';
+import type { SeatIndex } from '../src/shared/seats.ts';
+import type { Timings } from '../src/shared/timings.ts';
+import type { Clock } from './clock.ts';
+import type { ContentCatalog } from './content/types.ts';
+import { createBancadaEngine } from './games/bancada.ts';
+import { createCardsEngine } from './games/cards.ts';
+import { createEyesEngine } from './games/eyes.ts';
+import type { GameEngine } from './games/types.ts';
+import type { Ledger } from './ledger.ts';
+import { Session, shortCode } from './session.ts';
+
+export interface StationOptions {
+  timings: Timings;
+  cardsCount: number;
+  catalog: ContentCatalog;
+  allowedContent: ReadonlySet<ContentStatus>;
+  clock: Clock;
+  ledger: Ledger;
+  stationKey: string;
+  random?: () => number;
+  /** How long a device handover code stays valid. */
+  handoverTtl?: number;
+}
+
+export interface Connection {
+  readonly id: string;
+  role: Role | null;
+  authorized: boolean;
+  participantId?: string;
+  sessionId?: string;
+  joinCode?: string;
+  send(message: ServerMessage): void;
+}
+
+interface Handover {
+  code: string;
+  sessionId: string;
+  participantId: string;
+  seat: SeatIndex;
+  expiresAt: number;
+}
+
+export class Station {
+  private readonly o: StationOptions;
+  private readonly engines: Record<GameId, GameEngine>;
+  private readonly connections = new Set<Connection>();
+  /** Ended sessions stay known so an old credential gets a clear "ended" answer. */
+  private readonly sessions = new Map<string, Session>();
+  private current: Session | null = null;
+  private handover?: Handover;
+
+  constructor(options: StationOptions) {
+    this.o = options;
+    this.engines = {
+      eyes: createEyesEngine(options.catalog.eyes),
+      bancada: createBancadaEngine(options.catalog.bancada),
+      cards: createCardsEngine(options.catalog.cards),
+    };
+  }
+
+  get session(): Session | null {
+    return this.current;
+  }
+
+  openSession(): Session {
+    const sessionId = randomUUID();
+    const session: Session = new Session({
+      sessionId,
+      joinCode: this.uniqueJoinCode(),
+      timings: this.o.timings,
+      cardsCount: this.o.cardsCount,
+      engines: this.engines,
+      allowedContent: this.o.allowedContent,
+      clock: this.o.clock,
+      ledger: this.o.ledger,
+      random: this.o.random ?? Math.random,
+      isStageConnected: () => this.stageConnected(),
+      notify: () => this.broadcast(),
+      revoke: (participantId, reason, ended) => this.revoke(sessionId, participantId, reason, ended),
+    });
+    this.sessions.set(sessionId, session);
+    this.current = session;
+    this.handover = undefined;
+    this.broadcast();
+    return session;
+  }
+
+  private uniqueJoinCode(): string {
+    for (;;) {
+      const code = shortCode(5);
+      if (![...this.sessions.values()].some((s) => s.joinCode === code)) return code;
+    }
+  }
+
+  // ---------- connections ----------
+
+  connect(send: (message: ServerMessage) => void): Connection {
+    const connection: Connection = { id: randomUUID(), role: null, authorized: false, send };
+    this.connections.add(connection);
+    return connection;
+  }
+
+  disconnect(connection: Connection): void {
+    this.connections.delete(connection);
+    const session = connection.sessionId ? this.sessions.get(connection.sessionId) : undefined;
+    if (connection.role === 'stage' && connection.authorized && !this.stageConnected()) this.current?.stageConnection(false);
+    if (session && connection.participantId && !this.participantOnline(connection.participantId)) {
+      session.participantConnection(connection.participantId, false);
+    }
+    this.broadcast();
+  }
+
+  private stageConnected(): boolean {
+    return [...this.connections].some((c) => c.role === 'stage' && c.authorized);
+  }
+
+  private participantOnline(participantId: string): boolean {
+    return [...this.connections].some((c) => c.participantId === participantId);
+  }
+
+  receive(connection: Connection, raw: unknown): void {
+    const message = raw as ClientMessage;
+    if (!message || typeof message !== 'object') return;
+    if (message.t === 'ping') {
+      connection.send({ t: 'pong', id: message.id, serverTime: this.o.clock.now() });
+      return;
+    }
+    if (message.t === 'hello') return this.hello(connection, message);
+    if (message.t === 'cmd' && connection.role) return this.command(connection, message);
+  }
+
+  private keyMatches(candidate: string | undefined): boolean {
+    if (!candidate) return false;
+    const a = Buffer.from(candidate);
+    const b = Buffer.from(this.o.stationKey);
+    return a.length === b.length && timingSafeEqual(a, b);
+  }
+
+  private hello(connection: Connection, hello: Extract<ClientMessage, { t: 'hello' }>): void {
+    connection.role = hello.role;
+    if (hello.role === 'stage' || hello.role === 'ops') {
+      connection.authorized = this.keyMatches(hello.stationKey);
+      if (hello.role === 'stage' && connection.authorized) this.current?.stageConnection(true);
+      this.sendView(connection);
+      return;
+    }
+    connection.joinCode = hello.joinCode?.toUpperCase();
+    if (hello.resume) {
+      const session = this.sessions.get(hello.resume.sessionId);
+      if (!session || session.isTerminal()) {
+        connection.send({ t: 'reset', reason: 'session-ended' });
+      } else if (!session.checkToken(hello.resume.participantId, hello.resume.token)) {
+        connection.send({ t: 'reset', reason: session.participant(hello.resume.participantId) ? 'replaced' : 'removed' });
+      } else {
+        // The same seat, marker and progress: reconnecting never creates a participant.
+        connection.participantId = hello.resume.participantId;
+        connection.sessionId = session.sessionId;
+        session.participantConnection(hello.resume.participantId, true);
+      }
+    }
+    this.sendView(connection);
+  }
+
+  private command(connection: Connection, envelope: CommandEnvelope): void {
+    const reply = (r: Omit<Reply, 't' | 'eventId'>) => connection.send({ t: 'reply', eventId: envelope.eventId, ...r });
+    const { cmd } = envelope;
+    if (typeof envelope.eventId !== 'string' || !cmd || typeof cmd !== 'object') return;
+
+    if (connection.role === 'ops') {
+      if (!connection.authorized) return reply({ ok: false, code: 'unauthorized', message: 'Chave da estação inválida.' });
+      return connection.send(this.opsCommand(envelope.eventId, cmd as OpsCommand));
+    }
+
+    if (connection.role === 'stage') {
+      if (!connection.authorized || !this.current) return reply({ ok: false, code: 'unauthorized', message: 'Palco não autorizado.' });
+      return connection.send(this.current.command({ role: 'stage' }, envelope.eventId, cmd));
+    }
+
+    // Phones.
+    if (cmd.c === 'join') return this.join(connection, envelope.eventId, cmd);
+    if (cmd.c === 'claim-handover') return this.claimHandover(connection, envelope.eventId, cmd.code);
+    const session = connection.sessionId ? this.sessions.get(connection.sessionId) : undefined;
+    if (!session || !connection.participantId) return reply({ ok: false, code: 'no-session', message: 'Você ainda não entrou numa rodada.' });
+    if (envelope.sessionId && envelope.sessionId !== session.sessionId) return reply({ ok: false, code: 'session-ended', message: 'Essa rodada já terminou.' });
+    connection.send(session.command({ role: 'play', participantId: connection.participantId }, envelope.eventId, cmd as Command));
+  }
+
+  private join(connection: Connection, eventId: string, cmd: { joinCode: string; nickname: string }): void {
+    const no = (code: Reply['code'], message: string) => connection.send({ t: 'reply', eventId, ok: false, code, message });
+    const session = this.current;
+    const live = connection.sessionId ? this.sessions.get(connection.sessionId) : undefined;
+    if (live && !live.isTerminal() && connection.participantId) return no('bad-request', 'Este aparelho já está na rodada.');
+    if (!session || typeof cmd.joinCode !== 'string' || session.joinCode !== cmd.joinCode.toUpperCase()) {
+      return no('join-code', 'Este código não abre nenhuma rodada agora. Leia o QR do palco de novo.');
+    }
+    const outcome = session.join(typeof cmd.nickname === 'string' ? cmd.nickname : '');
+    if (!outcome.ok) return no(outcome.code, outcome.message);
+    connection.participantId = outcome.participant.participantId;
+    connection.sessionId = session.sessionId;
+    connection.send({ t: 'credentials', resume: { sessionId: session.sessionId, participantId: outcome.participant.participantId, token: outcome.participant.token } });
+    connection.send({ t: 'reply', eventId, ok: true });
+    this.broadcast();
+  }
+
+  private claimHandover(connection: Connection, eventId: string, code: string): void {
+    const handover = this.handover;
+    const session = handover ? this.sessions.get(handover.sessionId) : undefined;
+    const valid = handover && session && typeof code === 'string' && code.toUpperCase() === handover.code
+      && this.o.clock.now() <= handover.expiresAt && session.phase === 'paused';
+    if (!valid) {
+      connection.send({ t: 'reply', eventId, ok: false, code: 'handover', message: 'Código de troca inválido ou vencido. Peça um novo à equipe.' });
+      return;
+    }
+    this.handover = undefined;
+    const token = session.rotateCredential(handover.participantId)!;
+    connection.participantId = handover.participantId;
+    connection.sessionId = session.sessionId;
+    connection.send({ t: 'credentials', resume: { sessionId: session.sessionId, participantId: handover.participantId, token } });
+    connection.send({ t: 'reply', eventId, ok: true });
+    session.participantConnection(handover.participantId, true);
+    this.broadcast();
+  }
+
+  private opsCommand(eventId: string, cmd: OpsCommand): Reply {
+    const ok: Reply = { t: 'reply', eventId, ok: true };
+    const session = this.current;
+    switch (cmd.c) {
+      case 'open-session':
+        if (session && !session.isTerminal() && session.phase !== 'lobby' && session.phase !== 'result') {
+          return { t: 'reply', eventId, ok: false, code: 'wrong-phase', message: 'Encerre ou cancele a rodada atual antes.' };
+        }
+        // A result without a prize can be closed early; an empty or waiting lobby is simply replaced.
+        if (session?.phase === 'result') session.close();
+        if (session?.phase === 'lobby') session.cancel('operator');
+        this.openSession();
+        return ok;
+      case 'set-stock':
+        if (!Number.isFinite(cmd.physical) || cmd.physical < 0) return { t: 'reply', eventId, ok: false, code: 'bad-request', message: 'Quantidade inválida.' };
+        this.o.ledger.setPhysical(cmd.physical);
+        this.broadcast();
+        return ok;
+      case 'set-prize':
+        this.o.ledger.setPrizeEnabled(!!cmd.enabled);
+        this.broadcast();
+        return ok;
+      case 'handover': {
+        if (!session || session.phase !== 'paused') return { t: 'reply', eventId, ok: false, code: 'wrong-phase', message: 'Suspenda a partida antes de trocar o aparelho.' };
+        const seat = session.view('ops').session.seats.find((s) => s.seat === cmd.seat);
+        if (!seat) return { t: 'reply', eventId, ok: false, code: 'bad-request', message: 'Essa vaga está vazia.' };
+        this.handover = {
+          code: shortCode(6), sessionId: session.sessionId, participantId: seat.participantId, seat: cmd.seat,
+          expiresAt: this.o.clock.now() + (this.o.handoverTtl ?? 120_000),
+        };
+        this.broadcast();
+        return ok;
+      }
+      case 'deliver':
+      case 'decline':
+      case 'not-collected': {
+        // Awards from this session go through it; awards left by an earlier run go straight to the ledger.
+        if (session && session.view('ops').session.award?.resultId === cmd.resultId) return session.command({ role: 'ops' }, eventId, cmd);
+        if (cmd.c === 'deliver') {
+          const outcome = this.o.ledger.deliver(cmd.resultId);
+          this.broadcast();
+          return outcome.ok
+            ? { ...ok, receipt: { receiptId: outcome.deliveryId, challengeId: cmd.resultId, receivedAt: outcome.deliveredAt } }
+            : { t: 'reply', eventId, ok: false, code: 'unknown-result', message: 'Este prêmio não está pendente.' };
+        }
+        const done = this.o.ledger.closeWithoutDelivery(cmd.resultId, cmd.c === 'decline' ? 'declined' : 'not-collected', cmd.c === 'decline' ? cmd.reason : 'não retirado');
+        this.broadcast();
+        return done ? ok : { t: 'reply', eventId, ok: false, code: 'unknown-result', message: 'Este prêmio não está pendente.' };
+      }
+      default:
+        if (!session) return { t: 'reply', eventId, ok: false, code: 'no-session', message: 'Não há rodada aberta.' };
+        return session.command({ role: 'ops' }, eventId, cmd);
+    }
+  }
+
+  private revoke(sessionId: string, participantId: string, reason: Reset['reason'], ended?: SessionView['endedReason']): void {
+    if (this.handover?.participantId === participantId) this.handover = undefined;
+    for (const c of this.connections) {
+      if (c.sessionId === sessionId && c.participantId === participantId) {
+        c.send({ t: 'reset', reason, ended });
+        c.participantId = undefined;
+        c.sessionId = undefined;
+      }
+    }
+  }
+
+  // ---------- views ----------
+
+  viewFor(connection: Connection): StationView {
+    const role = connection.role ?? 'play';
+    if ((role === 'stage' || role === 'ops') && !connection.authorized) return { role, denied: true, session: null };
+    const session = this.current;
+
+    if (role === 'play') {
+      const own = connection.sessionId ? this.sessions.get(connection.sessionId) : undefined;
+      if (own && connection.participantId) {
+        const { session: view, you } = own.view('play', connection.participantId);
+        return { role, session: view, you };
+      }
+      if (!connection.joinCode) return { role, session: null, join: { status: 'unknown' } };
+      if (!session || session.joinCode !== connection.joinCode) return { role, session: null, join: { status: 'unknown' } };
+      const status = session.joinOpen ? 'open' : session.phase === 'lobby' ? 'full' : 'closed';
+      return { role, session: status === 'open' ? session.view('play').session : null, join: { status } };
+    }
+
+    const base: StationView = {
+      role,
+      session: session ? session.view(role).session : null,
+      joinUrlPath: session && session.joinOpen ? `/play?c=${session.joinCode}` : undefined,
+      joinCode: session?.joinCode,
+    };
+    if (role === 'ops') {
+      const handover = this.handover && this.o.clock.now() <= this.handover.expiresAt ? this.handover : undefined;
+      base.ops = {
+        joinCode: session?.joinCode,
+        stageConnected: this.stageConnected(),
+        stock: this.o.ledger.stock(),
+        awards: this.o.ledger.awardsForOps(),
+        handover: handover ? { seat: handover.seat, code: handover.code, expiresAt: handover.expiresAt } : undefined,
+        developmentContent: this.o.allowedContent.has('development'),
+      };
+    }
+    return base;
+  }
+
+  private sendView(connection: Connection): void {
+    connection.send({ t: 'state', serverTime: this.o.clock.now(), view: this.viewFor(connection) });
+  }
+
+  broadcast(): void {
+    for (const c of this.connections) if (c.role) this.sendView(c);
+  }
+
+  /** For tests and diagnostics. */
+  newEventId(): string {
+    return randomBytes(8).toString('hex');
+  }
+}
