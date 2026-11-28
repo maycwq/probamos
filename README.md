@@ -35,7 +35,7 @@ The rules are not repeated here. Decisions taken where the spec is silent, and t
 - **Type:** [Allo](https://allo.joshpuckett.me) by Josh Puckett (SIL OFL 1.1), the Regular, Bold and Black static fonts the Figma styles use, served from `public/fonts/allo` with the license. The stage scales one composition unit with the viewport so that at 1366 px wide it matches the Figma text styles.
 - **Artwork:** sweets, signatures and Ramiro are the official components exported as SVG with their paths untouched (`public/art`). The lettering is always the vector asset, never set as text.
 - **Surfaces:** each game has its own plane (ojos lilac, bancada moss, cartas butter); the lobby is guava like the poster; the result is the one ink screen.
-- **Scenes:** la bancada happens on an illustrated bench (tray, dishes, sweets waiting in front); ojos stays a framed composition; the cards are editorial. Inside scenes nothing is outlined in ink, like the masters; ink outlines mean feedback. Dish, tray edge and card edge are provisional complements, see [docs/art-direction.md](docs/art-direction.md).
+- **Scenes:** every game happens in an illustrated room built from flat shapes: ojos in a pastry shop vitrine, la bancada in a kitchen with an island whose top is the composition area, the cards on an easel on a kitchen counter, and the result on Ramiro's stage. Depth comes from drawn surfaces, flat shadows and overlaps, never from CSS effects. Inside scenes nothing is outlined in ink, like the masters; ink outlines mean feedback. All scenery is a provisional complement, see [docs/art-direction.md](docs/art-direction.md).
 
 ## development
 

@@ -37,7 +37,8 @@ When an open point is decided, move it to the decided list. When a decision chan
 - **Phones never show the sweets.** With a picture of the original in hand, observing the stage would become a comparison. The phone offers positions 1, 2 and 3 in the stage's order, with each sweet's name.
 - **Identical lids cover the three sweets before the start and during the change.** The change happens out of sight, halfway through the change phase, and every lid moves at the same moment, so the motion never points at the target. With reduced motion the lids appear and disappear without movement, on the same schedule.
 - **Ramiro stays off the stage during the challenge.** Any figure close to one of the three positions could read as a hint. He appears in the readiness screen and in the result.
-- **The reveal shows the "antes" next to the changed sweet** and, under each position, the markers of who chose it.
+- **The reveal lights the changed niche and shows the "antes" on its price tag;** next to each tag, the markers of who chose that position.
+- **The vitrine is identical in all three positions.** Niches, lamps, stands, glass and covers are the same drawing, and the scenery around them never moves, so the room cannot carry a hint.
 - **Development variants mirror the master.** Hiding a named layer was tried first: the paint passes have no fill underneath, so removing one leaves transparent holes in the illustration. Approved variants have to be produced as separate derived SVGs (`{ kind: 'asset', ref }` in the catalog); the mirror is never approved content.
 
 ### la bancada
@@ -46,8 +47,9 @@ When an open point is decided, move it to the decided list. When a decision chan
 - **The stage shows the target composition during assembly;** the phone shows the same proportional plate with empty slots and the tray in canonical order. A placed piece leaves a marked gap in the tray, so nothing shifts while correcting.
 - **Every change is sent as a draft.** If time runs out, the last arrangement the server received counts, even incomplete, as the spec says. Confirming with empty slots asks once; a complete arrangement confirms directly.
 - **The snap is a short settle with no bounce.** The piece ends exactly in the slot; nothing is validated while dragging.
-- **The composition area is a tray with one dish per slot, on a moss bench.** An empty dish is the destination cue; the slot button remains the whole slot, and outlines only appear as feedback (held piece, slot under the finger, right, wrong). Dish, tray edge and card edge are provisional shapes from the palette, listed in [art-direction.md](art-direction.md).
-- **On the stage Ramiro presents the tray from beside it**, never over a slot. The stage shows the full target anyway, so his presence carries no information.
+- **The composition area is the worktop itself, with one dish per slot.** On the stage it is the top of a kitchen island; on the phone it is the same worktop between a strip of wall and the cabinet, with the waiting pieces on a tray in front. An empty dish is the destination cue; the slot button remains the whole slot, and outlines only appear as feedback (held piece, slot under the finger, right, wrong). All scenery is provisional, listed in [art-direction.md](art-direction.md).
+- **On the stage Ramiro stands beside the island**, never over a slot. The stage shows the full target anyway, so his presence carries no information.
+- **At the reveal each attempt hangs as an order ticket** on a rail across the island front, with the player's marker, name and count; the island keeps showing the right composition.
 
 ### cartas de verbos culinários
 

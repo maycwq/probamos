@@ -12,27 +12,46 @@ Measured on the components, not assumed:
 
 So inside a scene nothing is outlined in ink. Ink outlines in the games mean feedback only: a target while a piece is held, the slot under the finger, right and wrong.
 
-## where scenes help, and where they don't
+## depth without effects
 
-| surface | decision | why |
+The scenes are drawings, not interface panels with pictures on them. Depth is built only with the masters' own means:
+
+- **One light, upper left.** Every cast shadow falls to the right and down, as a solid shape one tonal pass darker than the surface it lands on (`--scene-floor-shadow` on the floor, `--scene-lilac-shade` on the ojos wall, `--scene-butter-deep` on the cartas tiles, `--scene-plum-3` under the vitrine shelf).
+- **Every object rests on something.** Each prop, stand, dish and character has a support (floor, shelf, worktop, platform) and a contact shadow under it. Nothing floats.
+- **Surfaces have thickness.** A worktop is a top plane, a lighter slab edge, a shadow band under the slab and a cabinet front; a shelf is a top, a lip and an underside.
+- **Planes overlap.** Back wall, then furniture, then what stands on it, then the foreground: the island hides the back counter's cabinet, the back-row sweets stand in front of the back counter, the towel hangs over the slab, the easel lip sits in front of the card, Ramiro rises from behind the counter or stands in front of the back counter.
+- **Scale is coherent.** Sweets are drawn at hero scale, about the size of Ramiro's head, and each room is scaled to them: counters reach Ramiro's hip, so he can stand full length in the room without being cropped or towering over it.
+- **One perspective per scene.** In la bancada every receding edge (island, slab, cabinet side, floor tiles, the shadows) uses the same oblique direction.
+- **No CSS shadows, gradients, blur or transparency** inside a scene. The only exceptions are interface states: the dimmed sweets at the ojos reveal and the pieces being dragged.
+
+Scene tones (`--scene-*` in `src/styles/tokens.css`) are tonal passes of the ten brand colors and of the masters (biscuit, dulce de leche, Ramiro's plum and greens). They are used only inside drawings.
+
+## the scenes
+
+| surface | scene | what keeps the game clear |
 | --- | --- | --- |
-| **la bancada** | the most integrated scene: a moss bench, a cream tray with a biscuit edge, one butter dish per slot; loose sweets wait on the bench in front of the tray; on the stage Ramiro presents the tray from beside it | the mechanic is spatial. An empty dish says "a sweet goes here" better than a dashed box, and source and destination read as one place. The slot button is still the whole slot, tap-to-place still works, and outlines appear when a piece is held |
-| **ojos de confitero** | a framed composition, not a scene: the lilac plane, three sweets at equal size on one cream counter, numbers below; identical lids for the start and the change | the challenge is memory of three images. Anything decorative near one position could read as a hint, and nothing in the background may move. Ramiro stays out of the challenge |
-| **cartas** | editorial and typographic: Allo carries the front; the back follows the spec (guava, meaning, illustration area); the turn lifts, turns and settles; Ramiro reacts once it lands | the discovery is the content. The action illustrations are a production dependency and the card shows their place as "em produção" until they arrive |
-| **stage moments** | Ramiro welcomes in the lobby, presents each game in a different pose and side, waits during pauses, celebrates or doubts at the result | the stage is watched from a distance by people who just arrived; one character moment per state is enough |
+| **ojos de confitero** | a lilac pastry shop: a plum vitrine standing on the floor, with an awning, three arched niches (molding, recessed back wall, a small lamp and its pool of light, glass highlights), stands on the niche floor, a wooden shelf with thickness and a cabinet with price tags. Two windows, a side table with a jar and plates, a floor plant. The vitrine casts its shadow on the wall. | the three niches, stands, lamps and covers are identical and never move; only the covers drop, together. A pixel test paints every sweet green and checks that no green pixel survives under the covers at 1280×800, 1366×768, 1440×900 and 1920×1080. At the reveal the changed niche lights up butter and its tag shows the sweet from before. |
+| **la bancada** (stage) | a kitchen in one simplified oblique perspective: depth recedes up and to the right, so the right-hand side faces show and the left ones don't. Back to front: the wall with a window and a shelf, a back counter along it (wooden top with a utensil pot, plates and a jar, butter cabinet), a checkered floor, the island (marble top, slab, terracotta cabinet, shaded side face, its shadow on the floor), the dishes and sweets on the island, a rolling pin, a towel over the slab. Ramiro stands full length on the floor beside the island, at counter scale (the worktop at his hip), with his shadow on the tiles. At the reveal each attempt hangs as an order ticket on a rail across the island front and Ramiro gives a thumbs up, or encourages when nobody got all of it. | the island top is the composition area: the slot geometry is mapped onto it unsheared, so it reads exactly like each phone. Every dish throws its shadow to the right on the marble and each sweet throws one on its dish. The text sits on the wall above Ramiro. The sweets keep hero scale (about the size of Ramiro's head), as in the poster, and the room is scaled to them. |
+| **la bancada** (phone) | the same construction, edge to edge: a strip of wall with the window, the back counter with a jar, plates and a plant on its wooden top, then the worktop, a terracotta tray with the waiting pieces, the slab and the cabinet with a towel. | wall and front are drawings with no pointer events; the worktop content keeps the slot hitboxes, selection, drag, tap, undo and confirm. At 390 × 844 the undo button stays above the confirm bar. |
+| **cartas** | a butter kitchen: tiled backsplash, an arched window, a shelf with jars and a plant, a counter with a plum cabinet, a bowl of dough, a utensil pot and a pile of recipe cards. The card stands on a wooden easel and casts its shadow on the tiles. | the card is still HTML so it can turn; the easel lip is drawn in a layer in front of it. Ramiro rises from behind the counter only after the card lands. |
+| **result** | Ramiro's stage: an arched proscenium with a valance and pennants, a round platform with steps, a spotlight on the backdrop; Ramiro celebrates on the platform with the maicena on its stand beside him. | a technical draw shows Ramiro in doubt and the stand empty: the alfajor stays at the stand. The winner, scores and check code stay on the plain ink half. |
 | **entry, nickname, reconnection, staff** | plain interface | a scene would add nothing to typing a code or confirming a delivery |
 
 ## provisional complements
 
-There is no dish, tray or card edge in the Figma library. These were built as the smallest possible shapes, only from palette colors, flat, without outlines or shadows. They are not official assets and should be replaced or approved by the illustrator.
+Nothing below exists in the Figma library. Each piece is built from flat shapes in palette tones, in named layers (`data-layer`), so an illustrator can replace it piece by piece. They are not official assets.
 
-| complement | where | built as | what an illustrated version should follow |
-| --- | --- | --- | --- |
-| dish | bancada slots, stage and phone | two ellipses: butter surface, biscuit rim | the sweets' lower rims and scalloped edges; tonal contour, no ink |
-| tray edge | bancada composition area | a flat biscuit band under the cream tray | the hojarasca and king kong slab edges |
-| card edge | stage card | a flat band one tone darker than the face (biscuit under cream, rose under guava) | the physical card design once it exists |
+| complement | file | where |
+| --- | --- | --- |
+| dish | `src/art/Dish.tsx` | bancada slots, stage and phone |
+| cake stand | `src/art/scene/Pedestal.tsx` | ojos niches, result prize |
+| cake cover | `src/art/scene/Cloche.tsx` | ojos covers (steep sides so it hides any sweet's whole box) |
+| awning, wall shelf, jar, plant, rolling pin, towel, cabinet front | `src/art/scene/parts.tsx` | all scenes |
+| tiles, arched window, pendant lamp, glass dome, side table, doily, plate stack, utensil pot, trailing plant, bowl, card pile, contact shadow | `src/art/scene/room.tsx` | all scenes |
+| phone station strips | `src/art/scene/StationStrips.tsx` | bancada on the phone |
+| card edge | `src/stage/CardsBoard.module.css` | stage card (biscuit under cream, rose under guava) |
 
-Not built, on purpose: a counter or display case, a cloche for ojos, kitchen props, backgrounds. Each would be a new illustration that has to come from the same hand as Ramiro. If one is commissioned later, the most useful is a bancada surface (counter or tray) that respects the slot geometry in `server/content/bancada.ts`.
+Props never include sweets: in ojos and la bancada an extra sweet in the room could be mistaken for part of the challenge.
 
 The action illustrations for the cards will be supplied. To integrate one, place it in `public/art/cards/`, set `illustrationRef` and `illustrationStatus: 'approved'` on the card in `server/content/cards.ts`. The stage already preloads it during preparation; phones never receive it before the flip.
 
