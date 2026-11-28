@@ -1,15 +1,18 @@
-// A shallow dish for a sweet to sit on. Provisional complement, not an official
-// asset: there is no dish in the Figma library. It follows what the masters do
-// (flat fills, no outline, no shadow, no gradient) and only uses palette colors:
-// butter for the surface, so an empty dish reads as a place on the cream tray,
-// and biscuit, the brandbook's material color, for the rim.
-// An illustrator should replace it before launch; see docs/art-direction.md.
+// A shallow dish for a sweet to sit on. Provisional scene complement: there is no
+// dish in the Figma library. Flat tonal passes like the masters, no outline, no
+// gradient, no blurred shadow; the rim uses the biscuit tone of the sweets' own edges.
+// An illustrator should replace or approve it; see docs/art-direction.md.
 
-export function Dish({ className }: { className?: string }) {
+export function Dish({ className, x, y, width, height }: { className?: string; x?: number; y?: number; width?: number; height?: number }) {
   return (
-    <svg className={className} viewBox="0 0 200 56" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-      <ellipse cx="100" cy="32" rx="98" ry="23" fill="var(--biscuit)" />
-      <ellipse cx="100" cy="25" rx="98" ry="23" fill="var(--butter)" />
+    <svg className={className} x={x} y={y} width={width} height={height} viewBox="0 0 200 56" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <g data-layer="dish / rim">
+        <ellipse cx="100" cy="32" rx="98" ry="23" fill="var(--scene-wood-3)" />
+      </g>
+      <g data-layer="dish / surface">
+        <ellipse cx="100" cy="25" rx="98" ry="23" fill="var(--butter)" />
+        <ellipse cx="100" cy="27" rx="74" ry="14" fill="var(--scene-wood-1)" />
+      </g>
     </svg>
   );
 }

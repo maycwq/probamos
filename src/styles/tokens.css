@@ -45,6 +45,49 @@
   --brand-accent: var(--tomato);
   --border-default: var(--ink);
 
+  /* Scene tones. Not interface colors: they are sampled from the official masters
+     (the sweets' biscuit and cream passes, Ramiro's apron, hair and buttons), so
+     scenery built with them reads as drawn by the same hand. Use only in scenes. */
+  --scene-cream-1: #faefe5;
+  --scene-cream-2: #f5e2d0;
+  --scene-cream-3: #f2dac6;
+  --scene-cream-shadow: #e8c09f;
+  --scene-wood-1: #fbcd7f;
+  --scene-wood-2: #efbd7a;
+  --scene-wood-3: #d7a286;
+  --scene-wood-4: #b45526;
+  --scene-terracotta-1: #da7d75;
+  --scene-terracotta-2: #ae655e;
+  --scene-terracotta-3: #b86c64;
+  --scene-plum-1: #6d2a4f;
+  --scene-plum-2: #602445;
+  --scene-plum-3: #49223a;
+  --scene-gold-1: #fcba5b;
+  --scene-gold-2: #f1b126;
+  --scene-dulce-1: #b45526;
+  --scene-dulce-2: #d0723a;
+  --scene-green-1: #5d6441;
+  --scene-green-2: #7a8158;
+  --scene-green-3: #9aa172;
+  /* Shade and light passes of the brand planes, one step each way. */
+  --scene-guava-shade: #e88aa0;
+  --scene-lilac-shade: #cfaeec;
+  --scene-lilac-light: #ece0fa;
+  --scene-moss-shade: #c6d79f;
+  --scene-moss-light: #e8f0d2;
+  --scene-butter-shade: #eec777;
+  --scene-floor-shadow: #c48c70;
+  --scene-butter-light: #fce8b8;
+  --scene-guava-light: #fbc4cf;
+  --scene-lilac-deep: #bf9de2;
+  --scene-moss-deep: #b3c78a;
+  --scene-butter-deep: #e8b95e;
+  /* Window view and glass: the palette's lightest warm passes. */
+  --scene-sky: #fdf0d2;
+  --scene-sky-sun: #fce3a4;
+  --scene-glass: #f1e9f5;
+  --scene-glass-edge: #d8c8e2;
+
   /* dimensions */
   --space-4: 4px;
   --space-8: 8px;

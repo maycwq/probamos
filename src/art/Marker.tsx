@@ -13,11 +13,13 @@ const SHAPES = {
 
 const LETTER_Y = { circle: 52, square: 52, triangle: 64 } as const;
 
-export function Marker({ seat, size = 48, title }: { seat: SeatIndex; size?: number | string; title?: string }) {
+export function Marker({ seat, size = 48, title, x, y }: { seat: SeatIndex; size?: number | string; title?: string; x?: number; y?: number }) {
   const marker = MARKERS[seat];
   return (
     <svg
       viewBox="0 0 100 100"
+      x={x}
+      y={y}
       width={size}
       height={size}
       role="img"
