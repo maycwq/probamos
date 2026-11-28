@@ -11,12 +11,14 @@
     "dev:server": "node --watch server/main.ts",
     "dev:client": "vite",
     "build": "tsc --noEmit && vite build",
-    "start": "NODE_ENV=production node --env-file-if-exists=.env.production --env-file-if-exists=.env server/main.ts",
+    "start": "NODE_ENV=production node --env-file-if-exists=.env.production --env-file-if-exists=.env.local --env-file-if-exists=.env server/main.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@neon/config": "^1.14.8",
+    "@neon/env": "^2.1.11",
     "pg": "8.23.1",
     "qrcode": "1.5.4",
     "react": "19.3.1",

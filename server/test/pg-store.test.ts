@@ -5,7 +5,7 @@
 import pg from 'pg';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { Ledger } from '../ledger.ts';
-import { openPgStore } from '../pgStore.ts';
+import { openPgStore, poolConfig } from '../pgStore.ts';
 
 const url = process.env.TEST_DATABASE_URL;
 const quiet = () => {};
@@ -76,5 +76,24 @@ describe.skipIf(!url)('postgres ledger store', () => {
     expect(store.state).toBe('saved');
     expect(states).toEqual(['saving', 'saved', 'saving', 'retrying', 'saved']);
     expect((await reopen()).stock().physical).toBe(5);
+  });
+});
+
+describe('postgres connection settings', () => {
+  it("reads Neon's libpq-style URL the way node-postgres expects", () => {
+    const config = poolConfig('postgresql://owner:secret@ep-example-pooler.us-east-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require');
+    expect(config.enableChannelBinding).toBe(true);
+    const url = new URL(config.connectionString!);
+    expect(url.searchParams.get('sslmode')).toBe('verify-full');
+    expect(url.searchParams.has('channel_binding')).toBe(false);
+    expect(url.hostname).toBe('ep-example-pooler.us-east-1.aws.neon.tech');
+    expect(url.password).toBe('secret');
+  });
+
+  it('leaves a plain local URL alone', () => {
+    const config = poolConfig('postgres://probamos:probamos@localhost/probamos_test');
+    expect(config.enableChannelBinding).toBe(false);
+    expect(config.connectionString).toBe('postgres://probamos:probamos@localhost/probamos_test');
+    expect(config.max).toBe(1);
   });
 });

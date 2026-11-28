@@ -175,12 +175,34 @@ async function load(pool: pg.Pool): Promise<LedgerData | null> {
 }
 
 /**
+ * Neon's connection strings speak libpq: `sslmode=require&channel_binding=require`.
+ * node-postgres already verifies the certificate for `require` and asks for
+ * `verify-full` to say so (or it warns on every connection), and takes channel
+ * binding (SCRAM-SHA-256-PLUS) as a client option instead of a URL parameter.
+ */
+export function poolConfig(url: string): pg.PoolConfig {
+  const parsed = new URL(url);
+  const channelBinding = parsed.searchParams.get('channel_binding');
+  parsed.searchParams.delete('channel_binding');
+  if (parsed.searchParams.get('sslmode') === 'require') parsed.searchParams.set('sslmode', 'verify-full');
+  return {
+    connectionString: parsed.toString(),
+    enableChannelBinding: channelBinding === 'require' || channelBinding === 'prefer',
+    // One connection: writes are serialized anyway, and Neon's free plan counts connections.
+    max: 1,
+    // Let the database scale to zero between writes (Neon suspends after 5 idle minutes).
+    idleTimeoutMillis: 10_000,
+    connectionTimeoutMillis: 20_000,
+  };
+}
+
+/**
  * Connects, creates the tables if needed and loads the ledger. A database that
  * is waking up (Neon scales to zero) or a network blip at boot is retried for
  * about a minute before giving up.
  */
 export async function openPgStore(url: string, log: (line: string) => void = console.log): Promise<{ store: LedgerStore; data: LedgerData | null }> {
-  const pool = new pg.Pool({ connectionString: url, max: 1, idleTimeoutMillis: 10_000, connectionTimeoutMillis: 20_000 });
+  const pool = new pg.Pool(poolConfig(url));
   // An idle connection dropped by the server must not take the referee down.
   pool.on('error', (error) => log(`ledger: idle database connection closed (${error.message})`));
   let delay = 1_000;
