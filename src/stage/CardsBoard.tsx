@@ -1,9 +1,84 @@
 import type { CSSProperties } from 'react';
 import { Marker } from '../art/Marker.tsx';
-import { Ramiro } from '../art/Ramiro.tsx';
+import { RAMIRO, ramiroUrl } from '../art/Ramiro.tsx';
+import { CabinetFront, Jar, Plant, WallShelf } from '../art/scene/parts.tsx';
+import { ArchedWindow, Bowl, CardPile, Contact, TilePattern, UtensilPot } from '../art/scene/room.tsx';
 import type { CardsPublic, SessionView } from '../shared/protocol.ts';
 import type { SeatIndex } from '../shared/seats.ts';
 import styles from './CardsBoard.module.css';
+
+// The room is one drawing (1600 × 630, anchored bottom-centre like every stage
+// scene, so one unit is var(--u) / 16): a butter wall with tiles, a window, a
+// counter. The card itself stays HTML so it can turn; it stands on a wooden
+// easel whose front lip is drawn in a second layer in front of it.
+
+const W = 1600;
+const H = 630;
+const BACK = 496;
+const FRONT = 548;
+const SLAB = 22;
+
+function Room({ host }: { host?: 'surprise' | 'encourage' }) {
+  const ramiro = host ? RAMIRO[host] : undefined;
+  const rH = 640;
+  const rW = ramiro ? (ramiro.w / ramiro.h) * rH : 0;
+  return (
+    <svg className={styles.room} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">
+      <defs>
+        <TilePattern id="cards-tiles" tile="var(--scene-butter-light)" grout="var(--scene-butter-shade)" light="var(--cream)" />
+      </defs>
+      <g data-layer="room / wall">
+        <rect x={-400} y={-400} width={W + 800} height={H + 400} fill="var(--butter)" />
+        <rect data-layer="room / tiles" x={-400} y={300} width={W + 800} height={BACK - 300} fill="url(#cards-tiles)" />
+        <rect x={-400} y={292} width={W + 800} height={12} rx={4} fill="var(--scene-butter-deep)" />
+      </g>
+      <g data-layer="room / window and shelf">
+        <ArchedWindow x={190} y={34} width={230} height={330} wallShade="var(--scene-butter-shade)" />
+        <WallShelf x={1190} y={420} width={300} />
+        <rect x={1190} y={440} width={300} height={10} fill="var(--scene-butter-shade)" />
+        <Contact cx={1246} cy={420} rx={30} ry={4} fill="var(--scene-wood-3)" />
+        <Jar x={1240} bottom={420} width={48} height={60} />
+        <Contact cx={1312} cy={420} rx={22} ry={4} fill="var(--scene-wood-3)" />
+        <Jar x={1308} bottom={420} width={34} height={42} />
+        <Plant x={1420} bottom={420} scale={0.7} />
+      </g>
+      {host && (
+        <image data-layer="ramiro" className={styles.ramiro} href={ramiroUrl(host)} x={330 - rW / 2} y={128} width={rW} height={rH} />
+      )}
+      <g data-layer="counter">
+        <CabinetFront x={-400} y={FRONT + SLAB} width={W + 800} height={H - FRONT - SLAB + 40} doors={10} tone="plum" />
+        <rect x={-400} y={FRONT + SLAB} width={W + 800} height={12} fill="var(--scene-plum-3)" />
+        <rect data-layer="counter / top" x={-400} y={BACK} width={W + 800} height={FRONT - BACK} fill="var(--scene-cream-2)" />
+        <rect data-layer="counter / back edge" x={-400} y={BACK} width={W + 800} height={8} fill="var(--scene-cream-3)" />
+        <rect data-layer="counter / slab" x={-400} y={FRONT} width={W + 800} height={SLAB} fill="var(--scene-cream-3)" />
+        <rect x={-400} y={FRONT} width={W + 800} height={5} fill="var(--scene-cream-1)" />
+      </g>
+      <g data-layer="counter / props">
+        <Contact cx={150} cy={534} rx={44} ry={7} />
+        <UtensilPot x={140} bottom={534} scale={0.78} />
+        <Contact cx={530} cy={538} rx={70} ry={8} />
+        <Bowl cx={522} bottom={538} width={150} />
+        <Contact cx={1180} cy={536} rx={90} ry={7} />
+        <CardPile cx={1172} bottom={536} width={150} />
+      </g>
+      <g data-layer="easel / back">
+        <Contact cx={812} cy={532} rx={236} ry={9} />
+        <rect x={600} y={500} width={420} height={14} rx={6} fill="var(--scene-wood-3)" />
+      </g>
+    </svg>
+  );
+}
+
+/** The easel's front lip: the only part of the room drawn in front of the card. */
+function EaselLip() {
+  return (
+    <svg className={styles.lip} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">
+      <rect x={584} y={510} width={432} height={24} rx={8} fill="var(--scene-wood-2)" />
+      <rect x={584} y={510} width={432} height={8} rx={4} fill="var(--scene-wood-1)" />
+      <rect x={596} y={528} width={408} height={6} rx={3} fill="var(--scene-wood-3)" />
+    </svg>
+  );
+}
 
 /**
  * A two-sided card: the word first, the discovery after. The back exists only
@@ -19,7 +94,9 @@ export function CardsBoard({ session, now }: { session: SessionView; now: number
 
   return (
     <div className={styles.table} data-settled={settled ? '' : undefined}>
-      {settled && <Ramiro act={anyRight ? 'surprise' : 'encourage'} className={styles.ramiro} />}
+      {/* Ramiro reacts from behind the counter: the counter is drawn after him and hides his legs. */}
+      <Room host={settled ? (anyRight ? 'surprise' : 'encourage') : undefined} />
+      <div className={styles.cardShadow} aria-hidden="true" />
 
       <div
         className={styles.card}
@@ -46,6 +123,7 @@ export function CardsBoard({ session, now }: { session: SessionView; now: number
           )}
         </div>
       </div>
+      <EaselLip />
 
       <div className={styles.who} aria-live="polite">
         {settled &&

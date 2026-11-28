@@ -16,24 +16,42 @@
   }
 }
 
-.ramiro {
+.stage {
   position: absolute;
-  left: calc(var(--u) * 2);
-  bottom: calc(var(--u) * -4);
-  height: calc(var(--vh) * 0.98);
-  width: auto;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: calc(var(--u) * 50);
+  height: 100%;
+}
+
+.host {
+  transform-box: fill-box;
   animation: rise 700ms var(--ease-out) 250ms both;
+}
+
+.prize {
+  transform-box: fill-box;
+  animation: rise 600ms var(--ease-out) 600ms both;
 }
 
 @keyframes rise {
   from {
-    transform: translateY(20%);
+    transform: translateY(12%);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .host,
+  .prize {
+    animation: none;
   }
 }
 
 .copy {
   position: absolute;
-  left: calc(var(--u) * 40);
+  left: calc(var(--u) * 51);
   right: calc(var(--u) * 5);
   top: calc(var(--u) * 4);
   bottom: calc(var(--u) * 4);
