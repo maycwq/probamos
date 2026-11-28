@@ -1,59 +1,27 @@
-.board {
+.scene {
   position: absolute;
   inset: 0;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  padding: 0 calc(var(--u) * 3);
+  background: var(--lilac);
 }
 
-.spot {
-  margin: 0;
-  display: grid;
-  grid-template-rows: 1fr auto;
-  min-width: 0;
-}
-
-/* Same box for every position: the sweets keep their own proportions and sit on the counter. */
-.sweetBox {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding: calc(var(--u) * 1.6) calc(var(--u) * 1.6) 0;
-  min-height: 0;
-}
-
-.sweet {
+.svg {
+  display: block;
   width: 100%;
-  max-width: calc(var(--u) * 27);
-  max-height: 100%;
-  object-fit: contain;
-  object-position: bottom;
-  margin-bottom: calc(var(--u) * -0.6);
-  position: relative;
-  z-index: 1;
+  height: 100%;
+  overflow: hidden;
 }
 
-.lid {
-  position: absolute;
-  left: 50%;
-  bottom: calc(var(--u) * -0.4);
-  width: calc(var(--u) * 30);
-  height: calc(var(--u) * 24);
-  margin-left: calc(var(--u) * -15);
-  border-radius: 50% 50% calc(var(--u) * 0.8) calc(var(--u) * 0.8) / 100% 100% calc(var(--u) * 0.8) calc(var(--u) * 0.8);
-  background: var(--ink);
-  z-index: 2;
-  display: grid;
-  place-items: center;
-  transform: translateY(-115%);
+/* Covers lift and drop together; with reduced motion they appear and disappear on the same schedule. */
+.cover {
+  transform-box: fill-box;
+  transform: translateY(-70%);
   opacity: 0;
   transition:
     transform 260ms var(--ease-in-out),
     opacity 120ms linear 140ms;
 }
 
-.lid[data-down] {
+.cover[data-down] {
   transform: translateY(0);
   opacity: 1;
   transition:
@@ -61,89 +29,43 @@
     opacity 80ms linear;
 }
 
-.lidNumber {
-  margin-top: 18%;
-  font: 900 calc(var(--u) * 7) / 1 var(--font);
-  color: var(--cream);
-}
-
-.counter {
-  position: relative;
-  z-index: 3;
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: calc(var(--u) * 0.2);
-  padding: calc(var(--u) * 1.2) 0 calc(var(--u) * 1);
-  margin: 0 calc(var(--u) * -0.1);
-  background: var(--cream);
-  min-height: calc(var(--u) * 12);
-}
-
-.number {
-  font: 900 calc(var(--u) * 5.6) / 0.9 var(--font);
-}
-
-.name {
-  font: 700 calc(var(--u) * 1.5) / 1.2 var(--font);
-}
-
-.pickers {
-  display: flex;
-  gap: calc(var(--u) * 0.6);
-  height: calc(var(--u) * 3.4);
-  margin-top: calc(var(--u) * 0.4);
-}
-
-.pickers svg {
-  width: calc(var(--u) * 3.4);
-  height: calc(var(--u) * 3.4);
-}
-
-/* Reveal: the changed position takes the ink; the others step back. */
-.spot[data-correct] .counter {
-  background: var(--ink);
-  color: var(--cream);
-}
-
-.spot[data-dim] .sweet {
-  opacity: 0.45;
+.sweetImage {
   transition: opacity 300ms linear;
 }
 
+/* At the reveal the changed sweet's niche lights up; the scene itself does the pointing. */
+.nicheFill {
+  transition: fill 300ms linear;
+}
+
+.tagNumber {
+  font: 900 38px var(--font);
+  fill: var(--ink);
+}
+
+.tagName {
+  font: 700 19px var(--font);
+  fill: var(--ink);
+}
+
+.beforeText {
+  font: 700 15px var(--font);
+  fill: var(--ink);
+}
+
 .before {
-  position: absolute;
-  left: calc(var(--u) * 0.6);
-  top: calc(var(--u) * 0.6);
-  width: 34%;
-  padding: calc(var(--u) * 0.6);
-  background: var(--cream);
-  border: 3px solid var(--ink);
-  border-radius: calc(var(--u) * 1);
-  z-index: 3;
   animation: appear 300ms var(--ease-out) both;
-}
-
-.beforeSweet {
-  width: 100%;
-}
-
-.beforeLabel {
-  display: block;
-  text-align: center;
-  font: 700 calc(var(--u) * 1.1) / 1.2 var(--font);
 }
 
 @keyframes appear {
   from {
     opacity: 0;
-    transform: scale(0.9);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lid,
-  .lid[data-down] {
+  .cover,
+  .cover[data-down] {
     transition: none;
   }
 }
