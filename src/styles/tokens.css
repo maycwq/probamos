@@ -1,20 +1,30 @@
 /* Figma variables (¿probamos? / Color primitives, Color semantic, Dimensions)
    and text styles (Allo/*). No color here exists outside the official palette. */
 
+/* Allo variable, pinned to optical size 14 (the static instances the identity uses)
+   and cut to the characters of our four languages: weight 100–900 and roundness
+   0–100, 192 KB. At rest it renders exactly like the static files, which stay as a
+   fallback family. Built from the official OFL release; see docs/motion.md. */
 @font-face {
   font-family: 'Allo';
+  src: url('/fonts/allo/AlloVariable-wght-rond.woff2') format('woff2-variations'), url('/fonts/allo/AlloVariable-wght-rond.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Allo Static';
   src: url('/fonts/allo/Allo-Regular.woff2') format('woff2');
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
-  font-family: 'Allo';
+  font-family: 'Allo Static';
   src: url('/fonts/allo/Allo-Bold.woff2') format('woff2');
   font-weight: 700;
   font-display: swap;
 }
 @font-face {
-  font-family: 'Allo';
+  font-family: 'Allo Static';
   src: url('/fonts/allo/Allo-Black.woff2') format('woff2');
   font-weight: 900;
   font-display: swap;
@@ -103,7 +113,9 @@
   --radius-full: 999px;
 
   /* Allo text styles */
-  --font: 'Allo', system-ui, sans-serif;
+  --font: 'Allo', 'Allo Static', system-ui, sans-serif;
+  /* Roundness at rest, as in the static instances. */
+  --rond: 50;
   --type-hero: 900 112px/112px var(--font);
   --type-title: 900 72px/80px var(--font);
   --type-section: 700 44px/50px var(--font);
