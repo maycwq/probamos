@@ -31,6 +31,12 @@ type Send = (c: Command) => Promise<Reply>;
 function useAction(send: Send) {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  // Confirmations are for the moment of the action; they must not linger into the next phase.
+  useEffect(() => {
+    if (!message) return;
+    const id = window.setTimeout(() => setMessage(''), 4000);
+    return () => window.clearTimeout(id);
+  }, [message]);
   const run = async (cmd: Command, done?: string) => {
     setBusy(true);
     const reply = await send(cmd);
