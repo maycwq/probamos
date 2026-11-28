@@ -1,12 +1,12 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { Dish } from '../art/Dish.tsx';
 import { Marker } from '../art/Marker.tsx';
 import { RAMIRO, ramiroUrl, type RamiroAct } from '../art/Ramiro.tsx';
+import { DisplayStand } from '../art/scene/DisplayStand.tsx';
 import { CabinetFront, Jar, Plant, RollingPin, Towel, WallShelf } from '../art/scene/parts.tsx';
 import { ArchedWindow, Bowl, Contact, PlateStack, TrailingPlant, UtensilPot } from '../art/scene/room.tsx';
 import type { BancadaPiece, BancadaPublic, BancadaSlot, SessionView } from '../shared/protocol.ts';
 import type { SeatIndex } from '../shared/seats.ts';
-import { SWEETS, sweetUrl } from '../shared/sweets.ts';
+import { SWEETS } from '../shared/sweets.ts';
 import { Plate } from '../ui/Plate.tsx';
 import styles from './BancadaBoard.module.css';
 
@@ -47,28 +47,16 @@ export function WorktopComposition({
   const area = areaFor(aspect);
   return (
     <g data-layer="composition">
-      {slots.map((slot) => {
+      {/* Back to front, so a nearer stand overlaps the one behind it. */}
+      {[...slots].sort((a, b) => a.y + a.h / 2 - (b.y + b.h / 2)).map((slot) => {
         const sw = slot.w * area.w;
         const sh = slot.h * area.h;
         const sx = area.x + (slot.x - slot.w / 2) * area.w;
         const sy = area.y + (slot.y - slot.h / 2) * area.h;
-        const cx = sx + sw / 2;
-        const dishY = sy + sh * 0.7;
-        const dishH = sh * 0.24;
         const piece = pieces.find((p) => p.pieceId === placements[slot.slotId]);
         return (
           <g key={slot.slotId} data-layer={`slot ${slot.slotId}`}>
-            {/* The dish's shadow thrown to the right on the marble, then its contact line. */}
-            <ellipse cx={cx + sw * 0.13} cy={dishY + dishH * 0.62} rx={sw * 0.47} ry={dishH * 0.42} fill="var(--scene-cream-shadow)" />
-            <ellipse cx={cx + sw * 0.02} cy={dishY + dishH * 0.9} rx={sw * 0.42} ry={dishH * 0.16} fill="var(--scene-wood-3)" />
-            <Dish x={sx + sw * 0.06} y={dishY} width={sw * 0.88} height={dishH} />
-            {piece && (
-              <>
-                {/* The sweet's own shadow on the dish, to its right. */}
-                <ellipse cx={cx + sw * 0.12} cy={dishY + dishH * 0.46} rx={sw * 0.33} ry={dishH * 0.26} fill="var(--scene-butter-deep)" />
-                <image href={sweetUrl(piece.sweet)} x={sx + sw * 0.08} y={sy + sh * 0.1} width={sw * 0.84} height={sh * 0.72} preserveAspectRatio="xMidYMax meet" />
-              </>
-            )}
+            <DisplayStand fit={{ cx: sx + sw / 2, floor: sy + sh * 0.95, maxW: sw * 0.86, maxH: sh * 0.66 }} sweet={piece?.sweet} />
           </g>
         );
       })}

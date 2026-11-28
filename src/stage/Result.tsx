@@ -1,7 +1,9 @@
 import { Marker } from '../art/Marker.tsx';
 import { RAMIRO, ramiroUrl } from '../art/Ramiro.tsx';
 import { Awning } from '../art/scene/parts.tsx';
+import { SweetContact } from '../art/scene/DisplayStand.tsx';
 import { PedestalArt } from '../art/scene/Pedestal.tsx';
+import { SWEET_SHAPE } from '../art/sweetShape.ts';
 import { Contact } from '../art/scene/room.tsx';
 import { sweetUrl } from '../shared/sweets.ts';
 import { GAMES, listNames } from '../copy.ts';
@@ -91,7 +93,16 @@ function RamiroStage({ host, prize, stand }: { host: 'victory' | 'doubt'; prize:
           </g>
           {prize && (
             <>
-              <image href={sweetUrl('maicena')} x={standX - standW * 0.44} y={seat + 6 - 120} width={standW * 0.88} height={120} preserveAspectRatio="xMidYMax meet" />
+              {(() => {
+                const w = Math.min(standW * 0.88, 120 * SWEET_SHAPE.maicena.aspect);
+                const h = w / SWEET_SHAPE.maicena.aspect;
+                return (
+                  <>
+                    <SweetContact id="maicena" x={standX - w / 2} bottom={seat + 6} w={w} h={h} fill="var(--scene-wood-2)" />
+                    <image href={sweetUrl('maicena')} x={standX - w / 2} y={seat + 6 - h} width={w} height={h} preserveAspectRatio="none" />
+                  </>
+                );
+              })()}
               <g data-layer="prize / sparkle" stroke="var(--scene-gold-1)" strokeWidth={9} strokeLinecap="round">
                 <path d={`M${standX - 74} ${seat - 118} l-22 -20`} />
                 <path d={`M${standX} ${seat - 132} v-28`} />
