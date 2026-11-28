@@ -1,7 +1,7 @@
 import { ramiroLine } from '../i18n/ramiro.ts';
 import { Bubble } from '../ui/Speech.tsx';
 import { useLang, useT } from '../i18n/lang.tsx';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import QRCode from 'qrcode';
 import { EmptySeat, Marker } from '../art/Marker.tsx';
 import { Ramiro } from '../art/Ramiro.tsx';
@@ -80,7 +80,7 @@ export function Lobby({ session, joinUrl, joinCode }: { session: SessionView; jo
             <div className={styles.qr} role="img" aria-label={l.qr(url)} dangerouslySetInnerHTML={{ __html: qr }} />
             <p className={styles.scan}>{l.scan}</p>
             <p className={styles.manual}>
-              {l.orOpen} <strong>{typed}</strong> {l.andType}
+              {l.orOpen} <strong style={{ '--chars': typed.length } as CSSProperties}>{typed}</strong> {l.andType}
             </p>
             <p className={styles.code} aria-label={l.code(joinCode?.split('').join(' ') ?? '')}>{joinCode}</p>
           </>

@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { parseEnv } from 'node:util';
 import { describe, expect, it } from 'vitest';
-import { checkPublicUrl, joinUrl } from '../../src/shared/publicUrl.ts';
+import { checkPublicUrl, gameSocketUrl, joinUrl } from '../../src/shared/publicUrl.ts';
 import { loadConfig } from '../config.ts';
 import { setup } from './harness.ts';
 
@@ -61,5 +63,39 @@ describe('public address', () => {
     env.phone('Bia');
     env.ops.send({ c: 'lock' });
     expect(env.stage.view().joinUrl).toBeUndefined();
+  });
+});
+
+describe('production settings', () => {
+  const production = parseEnv(readFileSync(new URL('../../.env.production', import.meta.url), 'utf8'));
+
+  it('name one canonical public address that production accepts, the www form the domain redirects to', () => {
+    const check = checkPublicUrl(production.PUBLIC_URL ?? '', true);
+    expect(check).toEqual({ ok: true, origin: production.PUBLIC_URL });
+    expect(loadConfig({ ...prod, PUBLIC_URL: production.PUBLIC_URL }).publicUrl).toBe('https://www.probamos.fun');
+  });
+
+  it('name a game server production accepts, when one is set', () => {
+    if (production.VITE_GAME_SERVER) expect(checkPublicUrl(production.VITE_GAME_SERVER, true).ok).toBe(true);
+  });
+
+  it('route every surface of the page on the static host', () => {
+    const vercel = JSON.parse(readFileSync(new URL('../../vercel.json', import.meta.url), 'utf8')) as { rewrites: { source: string; destination: string }[] };
+    const surfaces = [...readFileSync(new URL('../../src/main.tsx', import.meta.url), 'utf8').matchAll(/path === '(\/[a-z]+)'/g)].map((m) => m[1]);
+    expect(surfaces).toEqual(['/stage', '/play', '/ops']);
+    for (const surface of surfaces) expect(vercel.rewrites).toContainEqual({ source: surface, destination: '/index.html' });
+  });
+});
+
+describe('game server socket', () => {
+  it('is on the page origin by default', () => {
+    expect(gameSocketUrl('https://www.probamos.fun')).toBe('wss://www.probamos.fun/ws');
+    expect(gameSocketUrl('http://localhost:5173', '')).toBe('ws://localhost:5173/ws');
+  });
+
+  it('follows the configured game server when the pages are hosted elsewhere', () => {
+    expect(gameSocketUrl('https://www.probamos.fun', 'https://jogo.example.org')).toBe('wss://jogo.example.org/ws');
+    expect(gameSocketUrl('https://www.probamos.fun', ' https://jogo.example.org/ ')).toBe('wss://jogo.example.org/ws');
+    expect(gameSocketUrl('https://www.probamos.fun', 'https://jogo.example.org:8443')).toBe('wss://jogo.example.org:8443/ws');
   });
 });

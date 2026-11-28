@@ -38,3 +38,14 @@ export function checkPublicUrl(raw: string, production: boolean): PublicUrlCheck
 export function joinUrl(origin: string, joinCode: string): string {
   return `${origin}/play?c=${encodeURIComponent(joinCode)}`;
 }
+
+/**
+ * The game server's WebSocket. By default it is on the page's own origin (development,
+ * or one host serving both). When the pages live on a static host and the server runs
+ * elsewhere, the page build names the server (VITE_GAME_SERVER) and every surface
+ * connects there; the join link still comes from PUBLIC_URL.
+ */
+export function gameSocketUrl(pageOrigin: string, gameServer?: string): string {
+  const base = new URL(gameServer?.trim() || pageOrigin);
+  return `${base.protocol === 'https:' ? 'wss:' : 'ws:'}//${base.host}/ws`;
+}

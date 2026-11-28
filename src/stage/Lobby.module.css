@@ -121,6 +121,7 @@
   bottom: calc(var(--vh) * 0.16);
   width: calc(var(--u) * 28);
   padding: calc(var(--u) * 2.6);
+  container-type: inline-size;
   border-radius: calc(var(--u) * 2);
   background: var(--cream);
   display: flex;
@@ -158,8 +159,14 @@
   color: var(--plum);
 }
 
+/* The address gets a line of its own and never breaks: it is typed letter by letter. */
 .manual strong {
+  display: block;
+  white-space: nowrap;
   font-weight: 700;
+  /* as big as the plate allows for this address, never more than the reading size */
+  font-size: min(calc(var(--u) * 1.7), calc(100cqi / (var(--chars) * 0.6)));
+  line-height: 1.3;
   color: var(--ink);
 }
 

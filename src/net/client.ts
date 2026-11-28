@@ -1,6 +1,7 @@
 import type {
   Command, Hello, Reply, Reset, Resume, Role, ServerMessage, StationView,
 } from '../shared/protocol.ts';
+import { gameSocketUrl } from '../shared/publicUrl.ts';
 
 export type LinkStatus = 'connecting' | 'open' | 'offline';
 
@@ -88,8 +89,7 @@ export class StationClient {
 
   private open(): void {
     this.setStatus('connecting');
-    const url = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
-    const socket = new WebSocket(url);
+    const socket = new WebSocket(gameSocketUrl(location.origin, import.meta.env.VITE_GAME_SERVER));
     this.socket = socket;
 
     socket.onopen = () => {
