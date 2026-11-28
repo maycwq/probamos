@@ -42,10 +42,10 @@
 .ticket {
   position: absolute;
   display: grid;
-  grid-template-columns: calc(var(--u) * 8.4) 1fr;
-  gap: calc(var(--u) * 0.8);
-  align-items: center;
-  padding: calc(var(--u) * 0.6) calc(var(--u) * 0.8);
+  grid-template-rows: auto auto;
+  gap: calc(var(--u) * 0.5);
+  align-content: start;
+  padding: calc(var(--u) * 0.7) calc(var(--u) * 0.8);
   border-radius: calc(var(--u) * 0.6);
   transform: rotate(var(--tilt));
   transform-origin: 50% 0;
@@ -91,15 +91,17 @@
 
 .mini {
   --rim: calc(var(--u) * 0.25);
-  width: 100%;
+  width: 70%;
+  justify-self: center;
 }
 
 .who {
   display: grid;
-  grid-template-columns: calc(var(--u) * 2.4) 1fr;
+  grid-template-columns: calc(var(--u) * 2.4) minmax(0, 1fr);
   column-gap: calc(var(--u) * 0.6);
   align-items: center;
   min-width: 0;
+  margin-top: calc(var(--u) * 0.3);
 }
 
 .who > svg {

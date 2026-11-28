@@ -2,8 +2,8 @@ import type { CSSProperties, ReactNode } from 'react';
 import { Dish } from '../art/Dish.tsx';
 import { Marker } from '../art/Marker.tsx';
 import { RAMIRO, ramiroUrl, type RamiroAct } from '../art/Ramiro.tsx';
-import { CabinetFront, Jar, RollingPin, Towel, WallShelf } from '../art/scene/parts.tsx';
-import { ArchedWindow, Contact, PlateStack, TrailingPlant, UtensilPot } from '../art/scene/room.tsx';
+import { CabinetFront, Jar, Plant, RollingPin, Towel, WallShelf } from '../art/scene/parts.tsx';
+import { ArchedWindow, Bowl, Contact, PlateStack, TrailingPlant, UtensilPot } from '../art/scene/room.tsx';
 import type { BancadaPiece, BancadaPublic, BancadaSlot, SessionView } from '../shared/protocol.ts';
 import type { SeatIndex } from '../shared/seats.ts';
 import { SWEETS, sweetUrl } from '../shared/sweets.ts';
@@ -26,12 +26,12 @@ const W = 1600;
 const H = 630;
 const K = 0.22;
 // Back counter along the wall: wooden top, butter cabinet.
-const BC = { back: 110, front: 160, floor: 410 };
-// Island: marble top, slab, terracotta cabinet. Its left end runs off any screen.
-const ISLAND = { back: 190, front: 418, left: -420, right: 1090, slab: 24, floor: 668 };
+const BC = { back: 98, front: 146, floor: 396 };
+// Island: marble top, slab, terracotta cabinet, sized to the composition it holds.
+const ISLAND = { back: 176, front: 418, left: 250, right: 1096, slab: 24, floor: 668 };
 const DEPTH = ISLAND.front - ISLAND.back;
 const SHIFT = DEPTH * K;
-const AREA = { cx: 600, y: 102, h: 316 };
+const AREA = { cx: 664, y: 82, h: 340 };
 const RAMIRO_AT = { x: 1390, floor: 612, h: 480 };
 
 const u = (n: number) => `calc(var(--u) * ${n / 16})`;
@@ -80,12 +80,12 @@ function Wall() {
   return (
     <g data-layer="wall">
       <rect x={-400} y={-400} width={W + 800} height={BC.back + 400} fill="var(--moss)" />
-      <ArchedWindow x={70} y={-136} width={220} height={236} wallShade="var(--scene-moss-shade)" />
-      <WallShelf x={340} y={70} width={190} />
-      <rect x={340} y={90} width={190} height={8} fill="var(--scene-moss-shade)" />
-      <Contact cx={386} cy={70} rx={26} ry={4} fill="var(--scene-wood-3)" />
-      <Jar x={382} bottom={70} width={38} height={42} />
-      <TrailingPlant x={474} bottom={70} scale={0.56} trail={36} />
+      <ArchedWindow x={60} y={-150} width={220} height={236} wallShade="var(--scene-moss-shade)" />
+      <WallShelf x={340} y={60} width={190} />
+      <rect x={340} y={80} width={190} height={8} fill="var(--scene-moss-shade)" />
+      <Contact cx={386} cy={60} rx={26} ry={4} fill="var(--scene-wood-3)" />
+      <Jar x={382} bottom={60} width={38} height={42} />
+      <TrailingPlant x={474} bottom={60} scale={0.56} trail={30} />
     </g>
   );
 }
@@ -105,14 +105,14 @@ function BackCounter() {
       <rect data-layer="back counter / top" x={-400} y={BC.back} width={W + 800} height={BC.front - BC.back} fill="var(--scene-wood-1)" />
       <rect data-layer="back counter / edge" x={-400} y={BC.front - 10} width={W + 800} height={12} fill="var(--scene-wood-2)" />
       <g data-layer="back counter / things on it" aria-hidden="true">
-        <path d="M262 148 h70 l18 -10 h-70 Z" fill="var(--scene-wood-2)" />
-        <Contact cx={232} cy={148} rx={36} ry={6} fill="var(--scene-wood-3)" />
-        <UtensilPot x={226} bottom={148} scale={0.62} />
-        <path d="M1000 146 h86 l16 -9 h-86 Z" fill="var(--scene-wood-2)" />
-        <Contact cx={968} cy={146} rx={40} ry={6} fill="var(--scene-wood-3)" />
-        <PlateStack cx={964} bottom={150} width={78} count={4} />
-        <Contact cx={1052} cy={144} rx={26} ry={5} fill="var(--scene-wood-3)" />
-        <Jar x={1048} bottom={144} width={44} height={56} />
+        <path d="M246 134 h70 l18 -10 h-70 Z" fill="var(--scene-wood-2)" />
+        <Contact cx={216} cy={134} rx={36} ry={6} fill="var(--scene-wood-3)" />
+        <UtensilPot x={210} bottom={134} scale={0.62} />
+        <path d="M1040 132 h86 l16 -9 h-86 Z" fill="var(--scene-wood-2)" />
+        <Contact cx={1008} cy={132} rx={40} ry={6} fill="var(--scene-wood-3)" />
+        <PlateStack cx={1004} bottom={136} width={78} count={4} />
+        <Contact cx={1092} cy={130} rx={26} ry={5} fill="var(--scene-wood-3)" />
+        <Jar x={1088} bottom={130} width={44} height={56} />
       </g>
     </g>
   );
@@ -137,15 +137,15 @@ function Floor() {
 function Island() {
   const { back, front, left, right, slab, floor } = ISLAND;
   const bR = right + SHIFT;
-  const top = `M${left} ${front} L${left + SHIFT} ${back} H${bR - 20} Q${bR} ${back} ${bR + 3} ${back + 14} L${right + 4} ${front - 16} Q${right + 6} ${front} ${right - 16} ${front} Z`;
+  const top = `M${left + 16} ${front} Q${left - 2} ${front} ${left + 2} ${front - 16} L${left + SHIFT - 2} ${back + 14} Q${left + SHIFT} ${back} ${left + SHIFT + 20} ${back} H${bR - 20} Q${bR} ${back} ${bR + 3} ${back + 14} L${right + 4} ${front - 16} Q${right + 6} ${front} ${right - 16} ${front} Z`;
   const cabR = right - 10;
   return (
     <g data-layer="island">
       <path data-layer="island / shadow on the floor" d={`M${cabR} ${floor} L${cabR + SHIFT} ${floor - DEPTH} h42 L${cabR + 52} ${floor} Z`} fill="var(--scene-guava-shade)" />
       <path data-layer="island / side face" d={`M${cabR} ${front + slab} L${cabR + SHIFT} ${back + slab} V${floor - DEPTH} L${cabR} ${floor} Z`} fill="var(--scene-terracotta-2)" />
       <path d={`M${cabR + 8} ${front + slab + 40} L${cabR + SHIFT - 6} ${back + slab + 52} V${floor - DEPTH - 30} L${cabR + 8} ${floor - 40} Z`} fill="var(--scene-terracotta-3)" />
-      <CabinetFront x={left} y={front + slab} width={cabR - left} height={floor - front - slab} doors={8} />
-      <rect data-layer="island / shadow under the slab" x={left} y={front + slab} width={cabR - left} height={12} fill="var(--scene-terracotta-2)" />
+      <CabinetFront x={left + 8} y={front + slab} width={cabR - left - 8} height={floor - front - slab} doors={5} />
+      <rect data-layer="island / shadow under the slab" x={left + 8} y={front + slab} width={cabR - left - 8} height={12} fill="var(--scene-terracotta-2)" />
       <path data-layer="island / slab side" d={`M${right - 4} ${front} L${bR - 2} ${back + 12} V${back + slab + 8} L${right - 4} ${front + slab} Z`} fill="var(--scene-cream-shadow)" />
       <path data-layer="island / top" d={top} fill="var(--scene-cream-2)" />
       <rect data-layer="island / slab front" x={left} y={front} width={right - left} height={slab} rx={10} fill="var(--scene-cream-3)" />
@@ -162,25 +162,31 @@ function Station({ children, host, copy, rail }: { children: ReactNode; host: Ra
       <Wall />
       <BackCounter />
       <Floor />
+      <g data-layer="floor plant" aria-hidden="true">
+        <ellipse cx={150} cy={610} rx={92} ry={12} fill="var(--scene-guava-shade)" />
+        <Plant x={128} bottom={612} scale={2.2} />
+      </g>
       <Island />
 
       <g data-layer="island / things on it" aria-hidden="true">
-        <RollingPin x={972} y={392} length={186} angle={-6} />
+        <RollingPin x={1000} y={392} length={170} angle={-6} />
+        <Contact cx={358} cy={256} rx={66} ry={8} />
+        <Bowl cx={350} bottom={256} width={124} />
       </g>
 
       {children}
 
       {rail > 0 && (
         <g data-layer="ticket rail">
-          <rect x={112} y={ISLAND.front + 34} width={950} height={10} rx={5} fill="var(--scene-plum-3)" />
+          <rect x={ticketX(rail, 0) - 30} y={ISLAND.front + 36} width={rail * TICKET.w + (rail - 1) * TICKET.gap + 60} height={10} rx={5} fill="var(--scene-plum-3)" />
           {Array.from({ length: rail }, (_, i) => (
-            <rect key={i} x={TICKET.x + i * (TICKET.w + TICKET.gap) + TICKET.w / 2 - 14} y={ISLAND.front + 30} width={28} height={20} rx={5} fill="var(--scene-gold-1)" />
+            <rect key={i} x={ticketX(rail, i) + TICKET.w / 2 - 14} y={ISLAND.front + 32} width={28} height={20} rx={5} fill="var(--scene-gold-1)" />
           ))}
         </g>
       )}
 
       <g data-layer="foreground" aria-hidden="true">
-        <Towel x={22} y={ISLAND.front + 6} width={86} drop={104} />
+        <Towel x={ISLAND.left + 26} y={ISLAND.front + 6} width={80} drop={104} />
       </g>
 
       {copy && (
@@ -202,7 +208,8 @@ function Station({ children, host, copy, rail }: { children: ReactNode; host: Ra
 }
 
 // Reveal: each attempt hangs as an order ticket on a rail across the island front.
-const TICKET = { x: 132, y: ISLAND.front + 40, w: 292, h: 112, gap: 24 };
+const TICKET = { y: ISLAND.front + 40, w: 214, h: 166, gap: 26 };
+const ticketX = (n: number, i: number) => (ISLAND.left + ISLAND.right) / 2 - (n * TICKET.w + (n - 1) * TICKET.gap) / 2 + i * (TICKET.w + TICKET.gap);
 
 export function BancadaBoard({ session }: { session: SessionView }) {
   const data = session.challenge!.data as BancadaPublic;
@@ -235,7 +242,7 @@ export function BancadaBoard({ session }: { session: SessionView }) {
             const placed = reveal.placements[seat.seat as SeatIndex] ?? {};
             const right = new Set(reveal.correctSlots[seat.seat as SeatIndex] ?? []);
             const style = {
-              left: `calc(50% + ${u(TICKET.x + i * (TICKET.w + TICKET.gap) - W / 2)})`,
+              left: `calc(50% + ${u(ticketX(players.length, i) - W / 2)})`,
               bottom: u(H - TICKET.y - TICKET.h),
               width: u(TICKET.w),
               height: u(TICKET.h),
