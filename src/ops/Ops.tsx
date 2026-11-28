@@ -78,7 +78,7 @@ export function Ops() {
         </p>
       </header>
 
-      {session ? <Round session={session} ops={ops} now={now} action={action} /> : <p>Nenhuma rodada aberta.</p>}
+      {session ? <Round session={session} ops={ops} now={now} action={action} publicOrigin={view.publicOrigin} /> : <p>Nenhuma rodada aberta.</p>}
 
       <StageLanguage lang={view.lang ?? 'pt'} locked={!!session && !['lobby', 'closed', 'cancelled'].includes(session.phase)} action={action} />
       <Stock ops={ops} action={action} />
@@ -89,7 +89,7 @@ export function Ops() {
   );
 }
 
-function Round({ session, ops, now, action }: { session: SessionView; ops: OpsExtras; now: number; action: ReturnType<typeof useAction> }) {
+function Round({ session, ops, now, action, publicOrigin }: { session: SessionView; ops: OpsExtras; now: number; action: ReturnType<typeof useAction>; publicOrigin?: string }) {
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [handoverQr, setHandoverQr] = useState('');
   const phase = session.phase;
@@ -98,7 +98,8 @@ function Round({ session, ops, now, action }: { session: SessionView; ops: OpsEx
   const connected = session.seats.filter((s) => s.connected).length;
   const lockable = phase === 'lobby' && session.seats.length >= MIN_PLAYERS && connected === session.seats.length;
 
-  const handoverUrl = ops.handover ? `${location.origin}/play?h=${ops.handover.code}` : '';
+  // Same public address as the stage's QR code; never the staff page's own address.
+  const handoverUrl = ops.handover && publicOrigin ? `${publicOrigin}/play?h=${ops.handover.code}` : '';
   useEffect(() => {
     if (!handoverUrl) return setHandoverQr('');
     QRCode.toString(handoverUrl, { type: 'svg', margin: 0, color: { dark: '#351E30', light: '#0000' } }).then(setHandoverQr);

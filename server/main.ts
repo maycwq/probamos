@@ -23,6 +23,7 @@ const station = new Station({
   ledger,
   stationKey: config.stationKey,
   lang: config.stageLang,
+  publicUrl: config.publicUrl,
 });
 station.openSession();
 
@@ -30,5 +31,6 @@ const staticRoot = resolve('dist');
 startServer(station, { port: config.port, staticRoot: config.production && existsSync(staticRoot) ? staticRoot : undefined });
 
 console.log(`¿probamos? server on :${config.port}${config.production ? '' : ' (development)'}`);
+console.log(config.publicUrl ? `phones join at ${config.publicUrl}/play` : 'phones join at the stage page\'s own address (development only; set PUBLIC_URL to test with phones on another network)');
 if (config.stationKeyGenerated) console.log(`station key for /stage and /ops: ${config.stationKey}`);
 if (config.allowedContent.has('development')) console.log('development content is enabled: challenges are not approved for prized matches');

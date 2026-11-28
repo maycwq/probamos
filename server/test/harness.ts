@@ -35,14 +35,14 @@ export class TestClient {
   private readonly station: Station;
   private n = 0;
 
-  constructor(station: Station, role: Role) {
+  constructor(station: Station, role: Role, origin?: string) {
     this.station = station;
     this.role = role;
     this.conn = station.connect((m) => {
       this.inbox.push(m);
       if (m.t === 'credentials') this.resume = m.resume;
       if (m.t === 'reset') this.resume = undefined;
-    });
+    }, origin);
   }
 
   hello(extra: Record<string, unknown> = {}): this {
@@ -72,7 +72,7 @@ export class TestClient {
   }
 }
 
-export function setup(options: { stock?: number; cardsCount?: number; seed?: number; prize?: boolean } = {}) {
+export function setup(options: { stock?: number; cardsCount?: number; seed?: number; prize?: boolean; publicUrl?: string | null; stageOrigin?: string } = {}) {
   const clock = new ManualClock();
   const ledger = new Ledger(null);
   ledger.setPhysical(options.stock ?? 5);
@@ -86,9 +86,10 @@ export function setup(options: { stock?: number; cardsCount?: number; seed?: num
     ledger,
     stationKey: KEY,
     random: seeded(options.seed),
+    publicUrl: options.publicUrl,
   });
   const session = station.openSession();
-  const stage = new TestClient(station, 'stage').hello();
+  const stage = new TestClient(station, 'stage', options.stageOrigin).hello();
   const ops = new TestClient(station, 'ops').hello();
 
   const phone = (nickname: string) => {

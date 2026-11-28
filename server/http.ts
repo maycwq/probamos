@@ -56,12 +56,12 @@ export function startServer(station: Station, options: { port: number; staticRoo
   const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 16 * 1024 });
   const alive = new WeakMap<WebSocket, boolean>();
 
-  wss.on('connection', (socket) => {
+  wss.on('connection', (socket, request) => {
     alive.set(socket, true);
     socket.on('pong', () => alive.set(socket, true));
     const connection = station.connect((message) => {
       if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(message));
-    });
+    }, request.headers.origin);
     socket.on('message', (data) => {
       let parsed: unknown;
       try {

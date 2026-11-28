@@ -1,3 +1,4 @@
+import { checkPublicUrl } from '../src/shared/publicUrl.ts';
 import type { StageLang } from '../src/shared/protocol.ts';
 import type { ContentStatus } from '../src/shared/protocol.ts';
 import { CARDS_DEFAULT_COUNT } from '../src/shared/rules.ts';
@@ -13,6 +14,8 @@ export interface ServerConfig {
   cardsCount: number;
   /** Language of the shared screen at boot (STAGE_LANG: pt, es, en or fr). */
   stageLang: StageLang;
+  /** Public origin phones reach (PUBLIC_URL). Required in production; in development, null means the stage's own origin. */
+  publicUrl: string | null;
   allowedContent: ReadonlySet<ContentStatus>;
 }
 
@@ -36,6 +39,15 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
   const allowDevelopment = env.ALLOW_DEVELOPMENT_CONTENT ? env.ALLOW_DEVELOPMENT_CONTENT === '1' : !production;
   const stationKey = env.STATION_KEY ?? (production ? '' : 'dev');
   if (!stationKey) throw new Error('STATION_KEY is required in production');
+  // Phones join through this address (QR code, link and typed code). No default: the deploy sets it.
+  let publicUrl: string | null = null;
+  if (env.PUBLIC_URL) {
+    const check = checkPublicUrl(env.PUBLIC_URL, production);
+    if (!check.ok) throw new Error(`PUBLIC_URL ${check.reason}`);
+    publicUrl = check.origin;
+  } else if (production) {
+    throw new Error('PUBLIC_URL is required in production: the public https address of the app, e.g. the domain the fair will use');
+  }
   return {
     port: int(env.PORT, production ? 3000 : 8787),
     production,
@@ -44,6 +56,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
     ledgerFile: env.LEDGER_FILE === 'memory' ? null : (env.LEDGER_FILE ?? 'data/ledger.json'),
     timings,
     cardsCount: int(env.CARDS_COUNT, CARDS_DEFAULT_COUNT),
+    publicUrl,
     stageLang: (['pt', 'es', 'en', 'fr'].includes(env.STAGE_LANG ?? '') ? env.STAGE_LANG : 'pt') as StageLang,
     allowedContent: new Set<ContentStatus>(allowDevelopment ? ['approved', 'development'] : ['approved']),
   };

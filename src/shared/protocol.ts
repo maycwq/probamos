@@ -356,8 +356,10 @@ export interface StationView {
   session: SessionView | null;
   /** Phones before joining: what the scanned code leads to. */
   join?: { status: 'open' | 'full' | 'closed' | 'unknown' };
-  /** Stage and ops only: where phones should go. */
-  joinUrlPath?: string;
+  /** Stage and ops only: the public origin phones reach (PUBLIC_URL; the page's own origin only in development). */
+  publicOrigin?: string;
+  /** Stage and ops only: where phones join the open round. The QR code, the link shown and the code all lead here. */
+  joinUrl?: string;
   joinCode?: string;
   /** Stage and ops: the language of the shared screen. */
   lang?: StageLang;

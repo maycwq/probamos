@@ -58,7 +58,7 @@ npm run build      # typecheck + client build into dist/
 npm start          # production: serves dist/ and the WebSocket on one port
 ```
 
-In development the station key is `dev`. Open `/stage?key=dev` on the notebook and `/ops?key=dev` on a staff phone; the key is kept on the device after the first visit. For phones on the same network, open the stage with its network address (Vite listens on all interfaces), or pass `?origin=http://<address>:5173` so the QR points somewhere phones can reach.
+In development the station key is `dev`. Open `/stage?key=dev` on the notebook and `/ops?key=dev` on a staff phone; the key is kept on the device after the first visit. Without `PUBLIC_URL`, the QR code points to the address the stage page was opened from, so for phones on the same network open the stage with the notebook's network address (Vite listens on all interfaces). To test with phones on another network, put the app behind a public https tunnel and set `PUBLIC_URL` to it.
 
 `npm install` uses `legacy-peer-deps` (see `.npmrc`): npm 10.9 crashes while resolving vitest's optional peers.
 
@@ -67,6 +67,7 @@ In development the station key is `dev`. Open `/stage?key=dev` on the notebook a
 | variable | default | |
 | --- | --- | --- |
 | `STATION_KEY` | `dev` outside production | required in production; unlocks `/stage` and `/ops` |
+| `PUBLIC_URL` | none | required in production: the public https origin phones reach (`https://<domain>`, no path). The QR code, the address on stage and the typed code all lead to `<PUBLIC_URL>/play`. Production refuses `http`, `localhost`, loopback and private network addresses. In development it is optional and falls back to the stage page's own address |
 | `PORT` | 8787, 3000 in production | |
 | `LEDGER_FILE` | `data/ledger.json` | stock, reservations and deliveries; `memory` keeps nothing |
 | `ALLOW_DEVELOPMENT_CONTENT` | on outside production | `1` lets unapproved challenges run in production |
@@ -75,6 +76,19 @@ In development the station key is `dev`. Open `/stage?key=dev` on the notebook a
 | `TIMINGS` | see `src/shared/timings.ts` | JSON with any of `voteWindow`, `readyTimeout`, `preloadTimeout`, `leadIn`, `eyesObserve`, `eyesChange`, `eyesAnswer`, `bancadaAssemble`, `cardsGuess`, `cardsFlip`, `revealHold`, `resultHold`, `disconnectGrace`, `resumeDelay`, in milliseconds |
 
 None of the default durations comes from a test with visitors.
+
+`.env.example` lists what a deploy sets. `npm start` reads a `.env` next to it when there is one; a hosting platform can set the same variables in its own settings instead.
+
+### deploy
+
+The fair version is a hosted web app on a public domain over HTTPS. The phones use their own mobile data or any Wi-Fi: nothing assumes they share a network with the notebook.
+
+1. Build with `npm run build`; run with `npm start` (Node 22.18 or newer). One process serves the pages, the official art and the WebSocket on `PORT`.
+2. Put it behind the platform's https termination (or a reverse proxy) for the chosen domain. The proxy must pass WebSocket upgrades on `/ws`; the client connects with `wss://` on the same host it was loaded from. `/healthz` answers `ok`.
+3. Set `PUBLIC_URL` to that domain (`https://<domain>`), a long random `STATION_KEY`, and a `LEDGER_FILE` on persistent storage. Run a single instance: rounds live in that process's memory.
+4. Open `<PUBLIC_URL>/stage` on the notebook and `<PUBLIC_URL>/ops` on a staff phone, each with the key once.
+
+The server builds the join link from `PUBLIC_URL` and the open round's code (`<PUBLIC_URL>/play?c=<code>`) and sends it to the stage, which draws the QR code from that same link and prints its address and the code under it. The handover QR on `/ops` uses the same address. Nothing in the client carries a hostname. The domain is not decided yet, so there is no default and nothing is hard-coded.
 
 ### structure
 
@@ -102,6 +116,8 @@ public/
 
 `npm test` runs the referee through the same routing the WebSocket uses, with a manual clock. It covers the acceptance scenarios that don't need a device: two and three players, ties and technical draw in the three games, late and duplicate answers, synonym and accent normalization, short and long disconnections, replacement and the third-failure cancel, device handover, abandonment, ineligible winner, repeated delivery, no stock, commands after the end, borrowed phone reuse, and malformed messages.
 
+Entry from outside phones was checked against a production build (`NODE_ENV=production`, `PUBLIC_URL` set to a test domain behind a TLS proxy, stage deliberately opened on `localhost`): the stage shows only the public address; the QR code read back from the screen's pixels opens `https://<domain>/play?c=<code>`; one emulated iPhone joins from the QR and one Android phone in Spanish from the typed address and code, both over `https`/`wss`; an unknown code is refused in the phone's language; the QR disappears once the group closes. The server also refuses to start in production without `PUBLIC_URL` or with a local address. Those checks ran in Chromium, not on real phones.
+
 Full matches of the three games were also played in Chromium with one stage, one staff screen and three phones (390, 375 and 320 px wide), including reloads, a phone lost past the grace period, a handover, an abandonment, mouse and touch dragging, tap-to-place, keyboard placement, and reduced motion for the card turn and for bancada. Those scripts are not part of the repository yet.
 
 ## content
@@ -116,9 +132,8 @@ Production refuses development content unless `ALLOW_DEVELOPMENT_CONTENT=1`. The
 
 ## limitations
 
-- No iOS Safari or Android Chrome test on real devices yet; only Chromium emulation.
-- The fair network, HTTPS hosting and the local-network fallback are untested. There is no deploy configuration.
-- The interface is in Brazilian Portuguese only. Language selection is still a product hypothesis in the verbal identity.
-- Ramiro's lines are drafts in his voice, not reviewed against `05 · verbal identity`.
+- No iOS Safari or Android Chrome test on real devices yet; only Chromium emulation. Joining by QR on real phones has to be tried on the final domain once it is deployed.
+- The domain and the hosting are not decided. The app is ready for them (`PUBLIC_URL`, `/healthz`, one process), but no deploy has run.
+- Ramiro's lines follow `05 · verbal identity` but are not reviewed by the team yet; the French ones also need a native speaker.
 - Sessions live in memory. A server restart ends the round in progress; stock and deliveries survive, and a pending award can still be resolved from `/ops`.
 - One prize per person is not enforced: it is not an approved rule, and without accounts it could not be enforced reliably.

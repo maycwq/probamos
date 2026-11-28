@@ -11,14 +11,14 @@ import { MAX_PLAYERS } from '../shared/rules.ts';
 import { SEATS } from '../shared/seats.ts';
 import styles from './Lobby.module.css';
 
-/** The QR must point at an address phones can reach; ?origin= overrides localhost setups. */
-function publicOrigin(): string {
-  return new URLSearchParams(location.search).get('origin') ?? location.origin;
-}
-
-export function Lobby({ session, joinUrlPath, joinCode }: { session: SessionView; joinUrlPath?: string; joinCode?: string }) {
+/**
+ * The QR code, the address shown and the code all come from one link the server
+ * builds from the public address (PUBLIC_URL), so they always lead to the same
+ * open round. The page's own address is never used here.
+ */
+export function Lobby({ session, joinUrl, joinCode }: { session: SessionView; joinUrl?: string; joinCode?: string }) {
   const [qr, setQr] = useState<string>('');
-  const url = joinUrlPath ? `${publicOrigin()}${joinUrlPath}` : '';
+  const url = joinUrl ?? '';
 
   useEffect(() => {
     if (!url) return setQr('');
@@ -29,7 +29,8 @@ export function Lobby({ session, joinUrlPath, joinCode }: { session: SessionView
 
   const taken = session.seats.length;
   const full = taken >= MAX_PLAYERS;
-  const host = publicOrigin().replace(/^https?:\/\//, '');
+  // What a person types: the public host and /play, then the code (the QR carries the code already).
+  const typed = url ? `${new URL(url).host}/play` : '';
   const t = useT();
   const lang = useLang();
   const l = t.stage.lobby;
@@ -79,7 +80,7 @@ export function Lobby({ session, joinUrlPath, joinCode }: { session: SessionView
             <div className={styles.qr} role="img" aria-label={l.qr(url)} dangerouslySetInnerHTML={{ __html: qr }} />
             <p className={styles.scan}>{l.scan}</p>
             <p className={styles.manual}>
-              {l.orOpen} <strong>{host}/play</strong> {l.andType}
+              {l.orOpen} <strong>{typed}</strong> {l.andType}
             </p>
             <p className={styles.code} aria-label={l.code(joinCode?.split('').join(' ') ?? '')}>{joinCode}</p>
           </>

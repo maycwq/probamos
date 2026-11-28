@@ -1,3 +1,4 @@
+import { checkPublicUrl, joinUrl } from '../src/shared/publicUrl.ts';
 // The stand has one notebook, so one station runs one session at a time.
 // The station owns connections and routes messages; the session owns the rules.
 
@@ -32,6 +33,11 @@ export interface StationOptions {
   handoverTtl?: number;
   /** Language of the shared screen at boot. */
   lang?: StageLang;
+  /**
+   * Public origin phones reach (PUBLIC_URL, already validated). Without it, links
+   * use the stage page's own origin, which is only acceptable in development.
+   */
+  publicUrl?: string | null;
 }
 
 export interface Connection {
@@ -41,6 +47,8 @@ export interface Connection {
   participantId?: string;
   sessionId?: string;
   joinCode?: string;
+  /** The page's origin from the WebSocket handshake; used for links only in development. */
+  origin?: string;
   send(message: ServerMessage): void;
 }
 
@@ -108,8 +116,8 @@ export class Station {
 
   // ---------- connections ----------
 
-  connect(send: (message: ServerMessage) => void): Connection {
-    const connection: Connection = { id: randomUUID(), role: null, authorized: false, send };
+  connect(send: (message: ServerMessage) => void, origin?: string): Connection {
+    const connection: Connection = { id: randomUUID(), role: null, authorized: false, send, origin };
     this.connections.add(connection);
     return connection;
   }
@@ -330,10 +338,15 @@ export class Station {
       return { role, session: status === 'open' ? session.view('play').session : null, join: { status } };
     }
 
+    // One origin for every link the stage and the staff show: the configured public
+    // address, or in development the page's own origin.
+    const origin = this.o.publicUrl ?? (connection.origin ? checkPublicUrl(connection.origin, false) : undefined);
+    const publicOrigin = typeof origin === 'string' ? origin : origin?.ok ? origin.origin : undefined;
     const base: StationView = {
       role,
       session: session ? session.view(role).session : null,
-      joinUrlPath: session && session.joinOpen ? `/play?c=${session.joinCode}` : undefined,
+      publicOrigin,
+      joinUrl: session && session.joinOpen && publicOrigin ? joinUrl(publicOrigin, session.joinCode) : undefined,
       joinCode: session?.joinCode,
       lang: this.lang,
     };

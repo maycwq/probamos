@@ -28,6 +28,7 @@ When an open point is decided, move it to the decided list. When a decision chan
 - **Markers:** A is a guava circle, B a butter square, C a lilac triangle, each with an ink outline, the letter, and a cream rim outside it. The spec asks for letter + shape + color and never color alone but doesn't draw them. The rim keeps a marker visibly filled on a surface of its own color (A on the guava lobby, B on the butter cards table).
 - **Each phone's identity bar takes its marker color.** The same letter, shape, color and nickname appear on the stage and on the phone.
 - **Nickname filter:** a short list of obvious offensive words in Portuguese, Spanish and English, compared without accents or spacing. It catches the obvious; the staff still watches the stage.
+- **Phones join through the public address set at deploy (`PUBLIC_URL`), never through the notebook's.** The server builds one join link from that address and the round's code; the QR code, the address printed on stage and the typed code all lead to it, so they can't disagree. Production refuses to start without it, or with `http`, `localhost` or a private network address, so a stage can't show an address that only works inside the stand. The temporary round code stays as the alternative to the camera. In development the link falls back to the stage page's own address.
 - **The station key protects `/stage` and `/ops`.** Without it a visitor's phone could pose as the stage or the staff. In development the key is `dev`.
 - **Device handover** uses a single-use code shown on `/ops` as a QR, valid for two minutes, and only while the match is paused. The old phone is told its seat moved and keeps nothing.
 - **What a phone keeps:** the credential in local storage, unconfirmed text and arrangements in session storage, all under one prefix that is wiped when the seat ends.
@@ -79,9 +80,10 @@ When an open point is decided, move it to the decided list. When a decision chan
 - Verb selection, Portuguese meanings and synonyms, and action illustrations for every card; at least five regular cards, three extras and reserves.
 - Real durations for every parameter in `TIMINGS`, measured with visitors.
 - Initial stock, who confirms deliveries, and whether there is a one-prize-per-person policy.
-- The fair network: Wi-Fi or hotspot, HTTPS, WebSockets, and whether a local server is viable.
-- iOS Safari and Android Chrome on real devices.
-- Interface language choice (pt-BR, es, en) and a review of Ramiro's lines against `05 · verbal identity`.
+- The domain and the hosting for the fair (`PUBLIC_URL`), and a first deploy.
+- The stand's connection for the notebook (Wi-Fi or hotspot); the phones use their own data or any network.
+- iOS Safari and Android Chrome on real devices, joining by QR on the final domain.
+- The team's review of Ramiro's lines, and a native review of the French ones.
 
 ## languages and Ramiro's voice
 

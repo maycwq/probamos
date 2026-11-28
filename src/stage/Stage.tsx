@@ -52,7 +52,7 @@ export function Stage() {
   if (session && view) {
     switch (session.phase) {
       case 'lobby':
-        scene = <Lobby session={session} joinUrlPath={view.joinUrlPath} joinCode={view.joinCode} />;
+        scene = <Lobby session={session} joinUrl={view.joinUrl} joinCode={view.joinCode} />;
         break;
       case 'voting':
         scene = <Vote session={session} now={now} />;
