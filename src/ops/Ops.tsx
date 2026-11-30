@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { Marker } from '../art/Marker.tsx';
 import { UI } from '../i18n/ui.ts';
@@ -10,6 +10,7 @@ import type { SeatIndex } from '../shared/seats.ts';
 import { pauseCopy } from '../stage/Pause.tsx';
 import { KeyGate } from '../ui/KeyGate.tsx';
 import { useKeepAcceptedKey, useStationKey } from '../ui/useStationKey.ts';
+import { staffStorage } from '../net/storage.ts';
 import styles from './Ops.module.css';
 
 const PHASE: Record<SessionPhase, string> = {
@@ -51,9 +52,29 @@ function useAction(send: Send) {
 
 export function Ops() {
   const [key, setKey] = useStationKey();
-  const station = useStation('ops', () => ({ stationKey: key }));
+  // A pairing QR opens /ops#pair=…: read once, then out of the address bar.
+  const [pairCode, setPairCode] = useState<string | undefined>(() => {
+    const code = new URLSearchParams(location.hash.slice(1)).get('pair') ?? undefined;
+    if (code) history.replaceState(null, '', location.pathname + location.search);
+    return code;
+  });
+  const [deviceToken, setDeviceToken] = useState<string | undefined>(() => staffStorage.deviceToken());
+  const station = useStation('ops', () => ({ stationKey: key, deviceToken, pairCode }), {
+    onDevice: (token) => {
+      staffStorage.setDeviceToken(token);
+      setDeviceToken(token);
+      setPairCode(undefined);
+    },
+  });
   const view = station.view;
   useKeepAcceptedKey(key, view ? !!view.denied : undefined);
+  // A removed phone forgets its credential.
+  useEffect(() => {
+    if (view?.denied && deviceToken) {
+      staffStorage.setDeviceToken(undefined);
+      setDeviceToken(undefined);
+    }
+  }, [view?.denied, deviceToken]);
   const now = useServerClock(station.serverNow, 500);
   const action = useAction(station.send);
 
@@ -61,8 +82,16 @@ export function Ops() {
     document.title = '¿probamos? · equipe';
   }, []);
 
-  if (!key || view?.denied) {
-    return <KeyGate surface="equipe" denied={!!view?.denied && !!key} onKey={(k) => { setKey(k); window.setTimeout(station.rehello, 0); }} />;
+  if ((!key && !deviceToken && !pairCode) || view?.denied) {
+    return (
+      <KeyGate
+        surface="equipe"
+        denied={!!view?.denied && !!key}
+        pairFailed={!!view?.pairFailed}
+        pairingHint
+        onKey={(k) => { setPairCode(undefined); setKey(k); window.setTimeout(station.rehello, 0); }}
+      />
+    );
   }
   if (!view?.ops) return <main className={styles.ops}><p>conectando…</p></main>;
 
@@ -83,6 +112,8 @@ export function Ops() {
 
       {session ? <Round session={session} ops={ops} now={now} action={action} publicOrigin={view.publicOrigin} /> : <p>Nenhuma rodada aberta.</p>}
 
+      <TableStart enabled={session?.selfStart ?? true} action={action} />
+      <StaffDevices ops={ops} now={now} publicOrigin={view.publicOrigin} action={action} />
       <StageLanguage lang={view.lang ?? 'pt'} locked={!!session && !['lobby', 'closed', 'cancelled'].includes(session.phase)} action={action} />
       <Stock ops={ops} action={action} />
       <EarlierAwards awards={ops.awards} currentResultId={session?.award?.resultId} action={action} />
@@ -268,6 +299,90 @@ function AwardCheck({ session, action }: { session: SessionView; action: ReturnT
   );
 }
 
+/**
+ * Staff phones are paired by QR, never by typing the station key: a phone already
+ * in the team shows a single-use QR (2 minutes) that the new phone reads. Each phone
+ * can be removed on its own if it is lost.
+ */
+function StaffDevices({ ops, now, publicOrigin, action }: { ops: OpsExtras; now: number; publicOrigin?: string; action: ReturnType<typeof useAction> }) {
+  const [qr, setQr] = useState('');
+  const [removing, setRemoving] = useState<string | null>(null);
+  const pairing = ops.pairing && ops.pairing.expiresAt > now ? ops.pairing : undefined;
+  const pairUrl = pairing && publicOrigin ? `${publicOrigin}/ops#pair=${pairing.code}` : '';
+  useEffect(() => {
+    if (!pairUrl) return setQr('');
+    QRCode.toString(pairUrl, { type: 'svg', margin: 0, color: { dark: '#351E30', light: '#0000' } }).then(setQr);
+  }, [pairUrl]);
+  const left = pairing ? Math.max(0, Math.ceil((pairing.expiresAt - now) / 1000)) : 0;
+  return (
+    <section className={styles.block} aria-labelledby="devices-title">
+      <h2 id="devices-title" className={styles.blockTitle}>celulares da equipe</h2>
+      {ops.devices.length > 0 && (
+        <ul className={styles.list}>
+          {ops.devices.map((d) => (
+            <li key={d.deviceId}>
+              <span>{d.label}{d.current ? ' · este celular' : ''}</span>
+              {removing === d.deviceId ? (
+                <span className={styles.awardActions}>
+                  <button type="button" className={styles.danger} onClick={() => { setRemoving(null); action.run({ c: 'revoke-device', deviceId: d.deviceId }, `${d.label} saiu da equipe.`); }}>Remover acesso</button>
+                  <button type="button" className={styles.small} onClick={() => setRemoving(null)}>Manter</button>
+                </span>
+              ) : (
+                <button type="button" className={styles.small} onClick={() => setRemoving(d.deviceId)}>remover</button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {pairing ? (
+        <div className={styles.handover}>
+          <div className={styles.handoverQr} role="img" aria-label="QR para conectar outro celular à equipe" dangerouslySetInnerHTML={{ __html: qr }} />
+          <div>
+            <p><strong>Leia este QR com a câmera do celular novo.</strong></p>
+            <p>Ele passa a abrir esta tela sem a chave. Vale uma vez, por mais {left}&nbsp;s. Não mostre a quem não é da equipe.</p>
+            <button type="button" className={styles.small} onClick={() => action.run({ c: 'pair-cancel' })}>cancelar</button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" className={styles.secondary} disabled={action.busy} onClick={() => action.run({ c: 'pair-start' })}>adicionar celular da equipe</button>
+      )}
+    </section>
+  );
+}
+
+/** Whether the table starts a round itself; off, only "fechar grupo" starts it. */
+/**
+ * A switch whose truth lives on the server. It moves when tapped, not a round
+ * trip later, and goes back if the server refuses.
+ */
+function useSwitch(saved: boolean, set: (on: boolean) => Promise<Reply>) {
+  const [asked, setAsked] = useState<boolean | null>(null);
+  useEffect(() => setAsked(null), [saved]);
+  return {
+    checked: asked ?? saved,
+    onChange: async (e: ChangeEvent<HTMLInputElement>) => {
+      const on = e.target.checked;
+      setAsked(on);
+      if (!(await set(on)).ok) setAsked(null);
+    },
+  };
+}
+
+function TableStart({ enabled: saved, action }: { enabled: boolean; action: ReturnType<typeof useAction> }) {
+  const toggle = useSwitch(saved, (on) => action.run({ c: 'set-self-start', enabled: on }, on ? 'A mesa começa sozinha.' : 'Só a equipe começa as rodadas.'));
+  const enabled = toggle.checked;
+  return (
+    <section className={styles.block} aria-labelledby="start-title">
+      <h2 id="start-title" className={styles.blockTitle}>início da rodada</h2>
+      <label className={styles.toggle}>
+        <input type="checkbox" {...toggle} />
+        a mesa começa sozinha
+      </label>
+      <p className={styles.note}>{enabled ? 'Com 3 lugares ocupados a rodada começa; com 2, qualquer celular pode tocar em “começar”.' : 'A rodada só começa quando a equipe tocar em “fechar grupo e abrir votação”.'}</p>
+    </section>
+  );
+}
+
 /** The shared screen speaks one language per round; phones each choose their own. */
 function StageLanguage({ lang, locked, action }: { lang: string; locked: boolean; action: ReturnType<typeof useAction> }) {
   return (
@@ -290,6 +405,7 @@ function StageLanguage({ lang, locked, action }: { lang: string; locked: boolean
 function Stock({ ops, action }: { ops: OpsExtras; action: ReturnType<typeof useAction> }) {
   const [value, setValue] = useState(String(ops.stock.physical));
   useEffect(() => setValue(String(ops.stock.physical)), [ops.stock.physical]);
+  const prizeSwitch = useSwitch(ops.stock.prizeEnabled, (on) => action.run({ c: 'set-prize', enabled: on }, on ? 'Rodadas novas valem prêmio.' : 'Rodadas novas sem prêmio.'));
   return (
     <section className={styles.block} aria-labelledby="stock-title">
       <div className={styles.blockHead}>
@@ -300,13 +416,19 @@ function Stock({ ops, action }: { ops: OpsExtras; action: ReturnType<typeof useA
         <div><dt>reservados</dt><dd>{ops.stock.reserved}</dd></div>
         <div><dt>livres para prêmio</dt><dd>{ops.stock.available}</dd></div>
       </dl>
+      {/* Counting one by one is the common case: −1 and +1 save at once, and undo each other. */}
+      <div className={styles.stepper} role="group" aria-label="ajustar o estoque">
+        <button type="button" className={styles.secondary} disabled={action.busy || ops.stock.physical === 0} onClick={() => action.run({ c: 'set-stock', physical: ops.stock.physical - 1 }, `Na barraca: ${ops.stock.physical - 1}.`)} aria-label="tirar um alfajor">−1</button>
+        <button type="button" className={styles.secondary} disabled={action.busy} onClick={() => action.run({ c: 'set-stock', physical: ops.stock.physical + 1 }, `Na barraca: ${ops.stock.physical + 1}.`)} aria-label="pôr um alfajor">+1</button>
+      </div>
       <form className={styles.stockForm} onSubmit={(e) => { e.preventDefault(); action.run({ c: 'set-stock', physical: Number(value) }, 'Estoque atualizado.'); }}>
-        <label htmlFor="stock">quantidade real na barraca</label>
+        <label htmlFor="stock">contei na barraca</label>
         <input id="stock" type="number" min={0} inputMode="numeric" value={value} onChange={(e) => setValue(e.target.value)} />
         <button type="submit" className={styles.secondary}>salvar</button>
       </form>
+      {value !== String(ops.stock.physical) && <p className={styles.unsaved} role="status">{value || '—'} ainda não foi salvo; o estoque continua {ops.stock.physical}.</p>}
       <label className={styles.toggle}>
-        <input type="checkbox" checked={ops.stock.prizeEnabled} onChange={(e) => action.run({ c: 'set-prize', enabled: e.target.checked }, e.target.checked ? 'Rodadas novas valem prêmio.' : 'Rodadas novas sem prêmio.')} />
+        <input type="checkbox" {...prizeSwitch} />
         rodadas novas valem prêmio
       </label>
       <p className={styles.note}>A mudança vale para rodadas ainda na entrada; um grupo já fechado mantém o que foi anunciado.</p>

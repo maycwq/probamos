@@ -257,6 +257,17 @@
   font: 700 18px/1 var(--font);
 }
 
+.stepper {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-8);
+}
+
+.unsaved {
+  font-weight: 700;
+  color: var(--rose);
+}
+
 .toggle {
   display: flex;
   align-items: center;

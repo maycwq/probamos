@@ -23,6 +23,8 @@ export interface ClientEvents {
   status: (status: LinkStatus) => void;
   credentials: (resume: Resume) => void;
   reset: (reason: Reset['reason'], ended?: Reset['ended']) => void;
+  /** A staff phone was just paired. */
+  device?: (token: string) => void;
 }
 
 /**
@@ -153,6 +155,9 @@ export class StationClient {
         break;
       case 'reset':
         this.on.reset?.(message.reason, message.ended);
+        break;
+      case 'device':
+        this.on.device?.(message.token);
         break;
     }
   }

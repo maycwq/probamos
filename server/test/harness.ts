@@ -79,7 +79,7 @@ export class TestClient {
   }
 }
 
-export function setup(options: { stock?: number; cardsCount?: number; seed?: number; prize?: boolean; publicUrl?: string | null; stageOrigin?: string; ledger?: Ledger } = {}) {
+export function setup(options: { stock?: number; cardsCount?: number; seed?: number; prize?: boolean; publicUrl?: string | null; stageOrigin?: string; ledger?: Ledger; selfStart?: boolean } = {}) {
   const clock = new ManualClock();
   const ledger = options.ledger ?? new Ledger();
   ledger.setPhysical(options.stock ?? 5);
@@ -94,6 +94,8 @@ export function setup(options: { stock?: number; cardsCount?: number; seed?: num
     stationKey: KEY,
     random: seeded(options.seed),
     publicUrl: options.publicUrl,
+    // Most tests drive the round from the staff screen; the table starting itself has its own tests.
+    selfStart: options.selfStart ?? false,
   });
   const session = station.openSession();
   const stage = new TestClient(station, 'stage', options.stageOrigin).hello();
@@ -106,11 +108,11 @@ export function setup(options: { stock?: number; cardsCount?: number; seed?: num
     return client;
   };
 
-  /** Lock, vote unanimously for a game and confirm readiness. */
+  /** Lock, vote unanimously for a game and let the introduction run. */
   const startGame = (phones: TestClient[], game: GameId) => {
     expectOk(ops.send({ c: 'lock' }));
     for (const p of phones) expectOk(p.send({ c: 'vote', gameId: game }));
-    for (const p of phones) expectOk(p.send({ c: 'ready' }));
+    clock.advance(T.introHold);
   };
 
   /** Everyone in play and the stage confirm the assets; the shared countdown starts. */

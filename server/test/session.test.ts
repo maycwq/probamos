@@ -146,15 +146,18 @@ describe('vote and readiness', () => {
     expect(c.resets()).toContain('session-ended');
   });
 
-  it('goes back to the lobby when readiness times out', () => {
+  it('shows how to play after the vote and starts by itself, with nobody tapping "ready"', () => {
     const env = setup();
     const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
     expectOk(env.ops.send({ c: 'lock' }));
     a.send({ c: 'vote', gameId: 'eyes' });
     b.send({ c: 'vote', gameId: 'eyes' });
-    a.send({ c: 'ready' });
-    env.clock.advance(T.readyTimeout);
-    expect(env.phase()).toBe('lobby');
+    expect(env.phase()).toBe('ready');
+    expect(env.stage.view().session!.readyDeadlineAt).toBe(env.clock.now() + T.introHold);
+    env.clock.advance(T.introHold - 1);
+    expect(env.phase()).toBe('ready');
+    env.clock.advance(1);
+    expect(env.phase()).toBe('preparing');
   });
 });
 
@@ -587,7 +590,7 @@ describe('result and prize', () => {
     expectOk(env.ops.send({ c: 'lock' }));
     expect(env.ledger.stock()).toMatchObject({ physical: 2, reserved: 1, available: 1 });
     for (const p of phones) p.send({ c: 'vote', gameId: 'eyes' });
-    for (const p of phones) p.send({ c: 'ready' });
+    env.clock.advance(T.introHold);
     for (let i = 0; i < 6; i++) playEyesRound(env, phones, [true, false]);
     const award = env.stage.view().session!.award!;
     expect(award.status).toBe('pending');
@@ -886,5 +889,153 @@ describe('next round', () => {
     const opened = env.station.session;
     env.clock.advance(T.nextRoundDelay * 2);
     expect(env.station.session).toBe(opened);
+  });
+});
+
+describe('the table starts itself', () => {
+  it('starts when the third person sits down', () => {
+    const env = setup({ selfStart: true, stock: 2 });
+    env.phone('Ana');
+    env.phone('Bruno');
+    expect(env.phase()).toBe('lobby');
+    env.phone('Ceci');
+    expect(env.phase()).toBe('voting');
+    expect(env.ledger.stock().reserved).toBe(1);
+  });
+
+  it('lets any seated phone start with two', () => {
+    const env = setup({ selfStart: true });
+    const a = env.phone('Ana');
+    expect(a.send({ c: 'start' }).code).toBe('need-players');
+    env.phone('Bruno');
+    expect(a.view().session!.selfStart).toBe(true);
+    expectOk(a.send({ c: 'start' }));
+    expect(env.phase()).toBe('voting');
+  });
+
+  it('leaves the start to the staff when they turn it off, and starts a full table when turned back on', () => {
+    const env = setup({ selfStart: true });
+    expectOk(env.ops.send({ c: 'set-self-start', enabled: false }));
+    const [a] = [env.phone('Ana'), env.phone('Bruno'), env.phone('Ceci')];
+    expect(env.phase()).toBe('lobby');
+    expect(a.send({ c: 'start' }).code).toBe('wrong-phase');
+    expect(a.view().session!.selfStart).toBe(false);
+    expectOk(env.ops.send({ c: 'set-self-start', enabled: true }));
+    expect(env.phase()).toBe('voting');
+  });
+});
+
+describe('what stands when time runs out counts', () => {
+  it('ojos: a chosen position counts at the deadline without "done", and "done" still locks it early', () => {
+    const env = setup();
+    const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
+    env.startGame([a, b], 'eyes');
+    const challengeId = env.ackAll([a, b]);
+    toAnswerWindow(env);
+    const target = eyesTarget(env);
+    expectOk(a.send({ c: 'draft', challengeId, payload: { position: ((target + 1) % 3) as 0 | 1 | 2 } }));
+    expectOk(a.send({ c: 'draft', challengeId, payload: { position: target } }));
+    expect(a.view().you!.pending).toEqual({ position: target });
+    expect(JSON.stringify(b.view())).not.toContain('pending');
+    expectOk(b.send({ c: 'commit', challengeId, payload: { position: target } }));
+    expect(b.send({ c: 'draft', challengeId, payload: { position: 0 } }).code).toBe('already-committed');
+    expect(env.phase()).toBe('active');
+    env.clock.advance(T.eyesAnswer);
+    expect(env.phase()).toBe('reveal');
+    expect(scores(env)).toEqual([1, 1]);
+    expect(a.view().you!.committed).toEqual({ position: target });
+  });
+
+  it('cartas: the typed word counts at the deadline; an emptied field is no answer', () => {
+    const env = setup();
+    const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
+    env.startGame([a, b], 'cards');
+    const challengeId = env.ackAll([a, b]);
+    env.clock.advance(T.leadIn);
+    const right = CARDS_CATALOG.find((c) => c.cardId === (env.stage.view().session!.challenge!.data as CardsPublic).card.cardId)!.acceptedPt[0]!;
+    expectOk(a.send({ c: 'draft', challengeId, payload: { guess: right } }));
+    expectOk(b.send({ c: 'draft', challengeId, payload: { guess: right } }));
+    expect(b.send({ c: 'draft', challengeId, payload: { guess: '' } }).code).toBe('invalid-answer');
+    env.clock.advance(T.cardsGuess);
+    expect(scores(env)).toEqual([1, 0]);
+  });
+});
+
+describe('codes', () => {
+  it('uses letters only for round codes, without I, L, O or U, and digits for device swaps', () => {
+    const env = setup();
+    const codes = new Set<string>();
+    for (let i = 0; i < 40; i++) {
+      codes.add(env.station.openSession().joinCode);
+    }
+    for (const code of codes) expect(code).toMatch(/^[ABCDEFGHJKMNPQRSTVWXYZ]{5}$/);
+    const swap = setup();
+    const [a, b] = [swap.phone('Ana'), swap.phone('Bruno')];
+    swap.startGame([a, b], 'eyes');
+    expectOk(swap.ops.send({ c: 'pause' }));
+    expectOk(swap.ops.send({ c: 'handover', seat: 0 }));
+    expect(swap.ops.view().ops!.handover!.code).toMatch(/^[0-9]{8}$/);
+  });
+});
+
+describe('pairing staff phones', () => {
+  const tokenOf = (c: TestClient) => (c.inbox.find((m) => m.t === 'device') as { token: string } | undefined)?.token;
+
+  it('pairs a phone from a QR shown on a staff screen: once, and only on that screen', () => {
+    const env = setup();
+    expectOk(env.ops.send({ c: 'pair-start' }));
+    const code = env.ops.view().ops!.pairing!.code;
+    expect(code.length).toBeGreaterThanOrEqual(20);
+    expect(JSON.stringify(env.stage.view())).not.toContain(code);
+    const other = new TestClient(env.station, 'ops').hello();
+    expect(other.view().ops!.pairing).toBeUndefined();
+
+    const phone = new TestClient(env.station, 'ops').hello({ stationKey: undefined, pairCode: code });
+    expect(phone.view().denied).toBeUndefined();
+    expect(tokenOf(phone)).toBeTruthy();
+    expect(phone.view().ops!.devices).toEqual([expect.objectContaining({ label: 'celular 1', current: true })]);
+    expect(env.ops.view().ops!.pairing).toBeUndefined();
+
+    const again = new TestClient(env.station, 'ops').hello({ stationKey: undefined, pairCode: code });
+    expect(again.view()).toMatchObject({ denied: true, pairFailed: true });
+  });
+
+  it('refuses an expired QR', () => {
+    const env = setup();
+    expectOk(env.ops.send({ c: 'pair-start' }));
+    const code = env.ops.view().ops!.pairing!.code;
+    env.clock.advance(120_001);
+    const late = new TestClient(env.station, 'ops').hello({ stationKey: undefined, pairCode: code });
+    expect(late.view()).toMatchObject({ denied: true, pairFailed: true });
+  });
+
+  it('opens a paired phone with its own credential, until the staff removes it', () => {
+    const env = setup();
+    expectOk(env.ops.send({ c: 'pair-start' }));
+    const paired = new TestClient(env.station, 'ops').hello({ stationKey: undefined, pairCode: env.ops.view().ops!.pairing!.code });
+    const token = tokenOf(paired)!;
+    const back = new TestClient(env.station, 'ops').hello({ stationKey: undefined, deviceToken: token });
+    expect(back.view().denied).toBeUndefined();
+    const deviceId = env.ops.view().ops!.devices[0]!.deviceId;
+    expectOk(env.ops.send({ c: 'revoke-device', deviceId }));
+    expect(back.view().denied).toBe(true);
+    expect(paired.view().denied).toBe(true);
+    const retry = new TestClient(env.station, 'ops').hello({ stationKey: undefined, deviceToken: token });
+    expect(retry.view().denied).toBe(true);
+    expect(env.ops.view().ops!.devices).toEqual([]);
+  });
+
+  it('refuses device-swap codes after five wrong tries from one phone', () => {
+    const env = setup();
+    const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
+    env.startGame([a, b], 'eyes');
+    expectOk(env.ops.send({ c: 'pause' }));
+    expectOk(env.ops.send({ c: 'handover', seat: 1 }));
+    const right = env.ops.view().ops!.handover!.code;
+    const guesser = new TestClient(env.station, 'play').hello();
+    for (let i = 0; i < 5; i++) expect(guesser.send({ c: 'claim-handover', code: '00000000' }).ok).toBe(false);
+    expect(guesser.send({ c: 'claim-handover', code: right }).ok).toBe(false);
+    const honest = new TestClient(env.station, 'play').hello();
+    expectOk(honest.send({ c: 'claim-handover', code: right }));
   });
 });

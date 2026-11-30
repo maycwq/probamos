@@ -28,6 +28,10 @@ export interface Hello {
   t: 'hello';
   role: Role;
   stationKey?: string;
+  /** Staff phones paired by QR: their own credential instead of the station key. */
+  deviceToken?: string;
+  /** The single-use code from a pairing QR, read once to pair this phone. */
+  pairCode?: string;
   resume?: Resume;
   /** Phones that haven't joined yet: the code from the QR, to learn whether that room is open. */
   joinCode?: string;
@@ -47,7 +51,10 @@ export type PlayCommand =
   | { c: 'ready' }
   | { c: 'ack'; challengeId: string }
   | { c: 'commit'; challengeId: string; payload: AnswerPayload }
-  | { c: 'draft'; challengeId: string; placements: Record<string, string> };
+  /** The answer as it stands, sent on every change: it counts if time runs out before "done". */
+  | { c: 'draft'; challengeId: string; placements?: Record<string, string>; payload?: AnswerPayload }
+  /** In the lobby, any seated phone may start the round once enough people are in. */
+  | { c: 'start' };
 
 export type StageCommand = { c: 'ack'; challengeId: string };
 
@@ -66,6 +73,12 @@ export type OpsCommand =
   | { c: 'handover'; seat: SeatIndex }
   | { c: 'set-stock'; physical: number }
   | { c: 'set-prize'; enabled: boolean }
+  /** Whether the table may start a round by itself (full table, or "start" on a phone). */
+  | { c: 'set-self-start'; enabled: boolean }
+  /** Show a single-use QR on this staff screen to pair another phone. */
+  | { c: 'pair-start' }
+  | { c: 'pair-cancel' }
+  | { c: 'revoke-device'; deviceId: string }
   | { c: 'deliver'; resultId: string }
   | { c: 'decline'; resultId: string; reason: string }
   | { c: 'not-collected'; resultId: string };
@@ -137,7 +150,13 @@ export interface Snapshot {
   view: StationView;
 }
 
-export type ServerMessage = Reply | Pong | Credentials | Reset | Snapshot;
+/** A staff phone was just paired: the credential it keeps from now on. */
+export interface DeviceCredential {
+  t: 'device';
+  token: string;
+}
+
+export type ServerMessage = Reply | Pong | Credentials | Reset | Snapshot | DeviceCredential;
 
 // ---------- views ----------
 
@@ -293,6 +312,8 @@ export interface SessionView {
   /** The stage still has to confirm the assets of the challenge being prepared. */
   stageLoading: boolean;
   prize: PrizeView;
+  /** The table starts the round itself: by itself when full, or with "start" on a phone. */
+  selfStart: boolean;
   contentStatus: ContentStatus;
   /** The server's current durations, so displays can draw proportions; deadlines still come as timestamps. */
   timings: Timings;
@@ -320,6 +341,8 @@ export interface YouView {
   receipt?: Receipt;
   committed?: AnswerPayload;
   draft?: Record<string, string>;
+  /** Eyes and cards: the answer as it stands, before "done". */
+  pending?: AnswerPayload;
   /** Own score for the challenge, only after its reveal. */
   lastPoints?: number;
 }
@@ -344,8 +367,20 @@ export interface PendingAwardView {
 /** Whether stock and deliveries are durably stored: 'retrying' means the database is not answering. */
 export type LedgerStorage = 'saved' | 'saving' | 'retrying';
 
+export interface StaffDeviceView {
+  deviceId: string;
+  label: string;
+  pairedAt: number;
+  /** This very phone. */
+  current: boolean;
+}
+
 export interface OpsExtras {
   joinCode?: string;
+  /** Staff phones paired by QR; each can be removed on its own. */
+  devices: StaffDeviceView[];
+  /** Only on the screen that asked for it: the pairing QR's code and when it stops working. */
+  pairing?: { code: string; expiresAt: number };
   stageConnected: boolean;
   stock: StockView;
   storage: LedgerStorage;
@@ -358,6 +393,8 @@ export interface StationView {
   role: Role;
   /** Stage and ops: the station key was missing or wrong. */
   denied?: boolean;
+  /** Ops: the pairing QR this phone came from was used or had expired. */
+  pairFailed?: boolean;
   session: SessionView | null;
   /** Phones before joining: what the scanned code leads to. */
   join?: { status: 'open' | 'full' | 'closed' | 'unknown' };

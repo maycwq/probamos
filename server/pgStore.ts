@@ -11,7 +11,7 @@
 
 import pg from 'pg';
 import type { LedgerStorage } from '../src/shared/protocol.ts';
-import type { AwardRecord, LedgerData, LedgerStore, RoundRecord } from './ledger.ts';
+import type { AwardRecord, DeviceRecord, LedgerData, LedgerStore, RoundRecord } from './ledger.ts';
 
 const SCHEMA = `
 create table if not exists probamos_state (
@@ -23,6 +23,7 @@ create table if not exists probamos_state (
 );
 create table if not exists probamos_awards (result_id text primary key, record jsonb not null);
 create table if not exists probamos_rounds (session_id text primary key, record jsonb not null);
+create table if not exists probamos_devices (device_id text primary key, record jsonb not null);
 `;
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -31,6 +32,7 @@ interface Snapshot {
   state: string;
   awards: Map<string, string>;
   rounds: Map<string, string>;
+  devices: Map<string, string>;
 }
 
 function snapshot(data: LedgerData): Snapshot {
@@ -38,6 +40,7 @@ function snapshot(data: LedgerData): Snapshot {
     state: JSON.stringify([data.physical, data.prizeEnabled, data.reservations]),
     awards: new Map(Object.entries(data.awards).map(([id, a]) => [id, JSON.stringify(a)])),
     rounds: new Map(Object.entries(data.rounds ?? {}).map(([id, r]) => [id, JSON.stringify(r)])),
+    devices: new Map(Object.entries(data.devices ?? {}).map(([id, d]) => [id, JSON.stringify(d)])),
   };
 }
 
@@ -66,7 +69,7 @@ class PgStore implements LedgerStore {
   constructor(pool: pg.Pool, loaded: LedgerData | null, log: (line: string) => void) {
     this.pool = pool;
     this.log = log;
-    this.written = loaded ? snapshot(loaded) : { state: '', awards: new Map(), rounds: new Map() };
+    this.written = loaded ? snapshot(loaded) : { state: '', awards: new Map(), rounds: new Map(), devices: new Map() };
   }
 
   save(data: LedgerData): void {
@@ -115,7 +118,8 @@ class PgStore implements LedgerStore {
   private async write(next: Snapshot, updatedAt: number): Promise<void> {
     const [awardIds, awardRecords] = changed(next.awards, this.written.awards);
     const [roundIds, roundRecords] = changed(next.rounds, this.written.rounds);
-    if (next.state === this.written.state && !awardIds.length && !roundIds.length) return;
+    const [deviceIds, deviceRecords] = changed(next.devices, this.written.devices);
+    if (next.state === this.written.state && !awardIds.length && !roundIds.length && !deviceIds.length) return;
     const client = await this.pool.connect();
     let broken: Error | undefined;
     try {
@@ -143,6 +147,13 @@ class PgStore implements LedgerStore {
           [roundIds, roundRecords],
         );
       }
+      if (deviceIds.length) {
+        await client.query(
+          `insert into probamos_devices (device_id, record) select * from unnest($1::text[], $2::jsonb[])
+           on conflict (device_id) do update set record = excluded.record`,
+          [deviceIds, deviceRecords],
+        );
+      }
       await client.query('commit');
     } catch (error) {
       broken = error as Error;
@@ -161,8 +172,9 @@ async function load(pool: pg.Pool): Promise<LedgerData | null> {
   );
   const awards = await pool.query<{ record: AwardRecord }>('select record from probamos_awards');
   const rounds = await pool.query<{ record: RoundRecord }>('select record from probamos_rounds');
+  const devices = await pool.query<{ record: DeviceRecord }>('select record from probamos_devices');
   const row = state.rows[0];
-  if (!row && !awards.rowCount && !rounds.rowCount) return null;
+  if (!row && !awards.rowCount && !rounds.rowCount && !devices.rowCount) return null;
   return {
     version: 1,
     physical: row?.physical ?? 0,
@@ -171,6 +183,7 @@ async function load(pool: pg.Pool): Promise<LedgerData | null> {
     reservations: row?.reservations ?? {},
     awards: Object.fromEntries(awards.rows.map(({ record }) => [record.resultId, record])),
     rounds: Object.fromEntries(rounds.rows.map(({ record }) => [record.sessionId, record])),
+    devices: Object.fromEntries(devices.rows.map(({ record }) => [record.deviceId, record])),
   };
 }
 

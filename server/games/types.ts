@@ -31,6 +31,8 @@ export interface ChallengeRun {
   marks: Record<string, number>;
   answers: Map<string, CommittedAnswer>;
   drafts: Map<string, Record<string, string>>;
+  /** Eyes and cards: the answer as it stands, counted at the deadline if never marked done. */
+  pending: Map<string, { payload: AnswerPayload; key: string; at: number }>;
   closed: boolean;
   invalidated: boolean;
   points?: Map<string, number>;

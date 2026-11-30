@@ -5,7 +5,8 @@
 
 export interface Timings {
   voteWindow: number;
-  readyTimeout: number;
+  /** After the vote: how to play, on stage and phones, then the match starts. Nobody taps. */
+  introHold: number;
   preloadTimeout: number;
   /** Countdown between "everyone has the assets" and the shared start. */
   leadIn: number;
@@ -28,7 +29,7 @@ export interface Timings {
 
 export const DEFAULT_TIMINGS: Timings = {
   voteWindow: 30_000,
-  readyTimeout: 60_000,
+  introHold: 8_000,
   preloadTimeout: 15_000,
   leadIn: 3_000,
   eyesObserve: 6_000,

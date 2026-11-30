@@ -90,7 +90,7 @@ export function Lobby({ session, joinUrl, joinCode }: { session: SessionView; jo
       <p className={styles.status} role="status">
         {taken < 2
           ? l.needTwo(taken, MAX_PLAYERS)
-          : l.canStart(taken, MAX_PLAYERS)}
+          : session.selfStart ? l.canStartSelf(taken, MAX_PLAYERS) : l.canStart(taken, MAX_PLAYERS)}
       </p>
     </section>
   );

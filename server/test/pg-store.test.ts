@@ -14,7 +14,7 @@ describe.skipIf(!url)('postgres ledger store', () => {
   const admin = new pg.Pool({ connectionString: url, max: 1 });
   afterAll(() => admin.end());
   beforeEach(async () => {
-    await admin.query('drop table if exists probamos_state, probamos_awards, probamos_rounds, held_state');
+    await admin.query('drop table if exists probamos_state, probamos_awards, probamos_rounds, probamos_devices, held_state');
   });
 
   const reopen = async () => {
@@ -34,6 +34,9 @@ describe.skipIf(!url)('postgres ledger store', () => {
     expect(ledger.deliver('r1')).toMatchObject({ ok: true, repeated: false });
     ledger.reserve('s2');
     ledger.roundOpened('s2', 2, true);
+    const phone = ledger.addDevice();
+    const lost = ledger.addDevice();
+    ledger.revokeDevice(lost.deviceId);
     await ledger.settled();
     expect(first.store.state).toBe('saved');
 
@@ -42,6 +45,10 @@ describe.skipIf(!url)('postgres ledger store', () => {
     expect(after.award('r1')).toMatchObject({ status: 'delivered', checkCode: 'K7Q2' });
     expect(after.deliver('r1')).toMatchObject({ ok: true, repeated: true });
     expect(after.round('s1')).toMatchObject({ outcome: 'winner', game: 'cards', players: 3 });
+    // A paired staff phone still opens after a restart; a removed one doesn't.
+    expect(after.deviceByToken(phone.token)?.deviceId).toBe(phone.deviceId);
+    expect(after.deviceByToken(lost.token)).toBeUndefined();
+    expect(after.activeDevices().map((d) => d.label)).toEqual(['celular 1']);
     // s2 was running when the process stopped.
     expect(after.interruptOpenRounds()).toEqual(['s2']);
     expect(after.releaseOrphanReservations()).toEqual(['s2']);

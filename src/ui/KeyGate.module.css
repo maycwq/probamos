@@ -60,6 +60,11 @@
   font-weight: 700;
 }
 
+.hint {
+  font: var(--type-small);
+  color: var(--plum);
+}
+
 .error {
   font: var(--type-small);
   color: var(--rose);

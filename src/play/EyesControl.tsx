@@ -14,7 +14,8 @@ import styles from './phone.module.css';
 export function EyesControl({ session, you, now, send }: { session: SessionView; you: YouView; now: number; send: (c: Command) => Promise<Reply> }) {
   const challenge = session.challenge!;
   const data = challenge.data as EyesPublic;
-  const [selected, setSelected] = useState<0 | 1 | 2 | null>(null);
+  // The position as it stands; it counts when time runs out, even without "done".
+  const [selected, setSelected] = useState<0 | 1 | 2 | null>(() => (you.pending as EyesAnswer | undefined)?.position ?? null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const committed = you.committed as EyesAnswer | undefined;
@@ -89,7 +90,11 @@ export function EyesControl({ session, you, now, send }: { session: SessionView;
               aria-checked={selected === position}
               className={controls.position}
               disabled={closed || busy}
-              onClick={() => setSelected(position)}
+              onClick={() => {
+                setSelected(position);
+                setError('');
+                void send({ c: 'draft', challengeId: challenge.challengeId, payload: { position } });
+              }}
             >
               <span className={controls.number}>{position + 1}</span>
               <span className={controls.name}>{SWEETS[sweet].name}</span>
@@ -98,23 +103,24 @@ export function EyesControl({ session, you, now, send }: { session: SessionView;
         })}
       </div>
       <p className={styles.quiet}>{t.eyes.hint}</p>
-      <div className={styles.actions}>
-        {error && <p className={styles.error} role="alert">{error}</p>}
-        <button
-          type="button"
-          className={styles.primary}
-          disabled={selected === null || closed || busy}
-          onClick={async () => {
-            if (selected === null) return;
-            setBusy(true);
-            const reply = await send({ c: 'commit', challengeId: challenge.challengeId, payload: { position: selected } });
-            setBusy(false);
-            if (!reply.ok) setError((reply.code && t.reject[reply.code]) || t.eyes.notAccepted);
-          }}
-        >
-          {busy ? t.common.sending : selected === null ? t.eyes.choose : t.eyes.confirm(selected + 1)}
-        </button>
-      </div>
+      {selected !== null && (
+        <div className={styles.actions}>
+          {error && <p className={styles.error} role="alert">{error}</p>}
+          <button
+            type="button"
+            className={styles.primary}
+            disabled={closed || busy}
+            onClick={async () => {
+              setBusy(true);
+              const reply = await send({ c: 'commit', challengeId: challenge.challengeId, payload: { position: selected } });
+              setBusy(false);
+              if (!reply.ok) setError((reply.code && t.reject[reply.code]) || t.eyes.notAccepted);
+            }}
+          >
+            {busy ? t.common.sending : t.eyes.confirm}
+          </button>
+        </div>
+      )}
     </main>
   );
 }

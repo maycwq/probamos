@@ -18,7 +18,7 @@ import { createCardsEngine } from './games/cards.ts';
 import { createEyesEngine } from './games/eyes.ts';
 import type { GameEngine } from './games/types.ts';
 import type { Ledger } from './ledger.ts';
-import { Session, shortCode } from './session.ts';
+import { Session, shortCode, swapCode } from './session.ts';
 
 /** How long the staff waits for the database before being told to hold the prize. */
 const STORAGE_WAIT_MS = 8_000;
@@ -41,6 +41,8 @@ export interface StationOptions {
    * use the stage page's own origin, which is only acceptable in development.
    */
   publicUrl?: string | null;
+  /** Whether the table may start rounds itself at boot (default on). */
+  selfStart?: boolean;
 }
 
 export interface Connection {
@@ -52,8 +54,26 @@ export interface Connection {
   joinCode?: string;
   /** The page's origin from the WebSocket handshake; used for links only in development. */
   origin?: string;
+  /** Staff phones paired by QR. */
+  deviceId?: string;
+  /** This phone came with a pairing QR that was used or expired. */
+  pairFailed?: boolean;
+  /** Wrong device-swap codes tried from this connection. */
+  failedClaims?: number;
   send(message: ServerMessage): void;
 }
+
+interface Pairing {
+  code: string;
+  expiresAt: number;
+  /** Only the screen that asked shows the QR. */
+  forConnection: string;
+}
+
+/** How long a pairing QR works, and it works once. */
+const PAIRING_TTL_MS = 120_000;
+/** Wrong device-swap codes a connection may try before it is refused. */
+const MAX_FAILED_CLAIMS = 5;
 
 interface Handover {
   code: string;
@@ -72,10 +92,14 @@ export class Station {
   private current: Session | null = null;
   private handover?: Handover;
   private nextRoundTimer?: unknown;
+  /** The table may start a round itself (full table, or "start" on a phone). The staff can turn it off. */
+  private selfStart: boolean;
+  private pairing?: Pairing;
   private lang: StageLang;
 
   constructor(options: StationOptions) {
     this.lang = options.lang ?? 'pt';
+    this.selfStart = options.selfStart ?? true;
     this.o = options;
     // The staff sees when stock and deliveries can't be stored.
     options.ledger.store.onState = () => this.broadcastOps();
@@ -105,6 +129,7 @@ export class Station {
       isStageConnected: () => this.stageConnected(),
       notify: () => this.broadcast(),
       ended: () => this.scheduleNextRound(session),
+      selfStart: () => this.selfStart,
       revoke: (participantId, reason, ended) => this.revoke(sessionId, participantId, reason, ended),
     });
     this.sessions.set(sessionId, session);
@@ -173,6 +198,35 @@ export class Station {
     if (message.t === 'cmd' && connection.role) return this.command(connection, message);
   }
 
+  /**
+   * Staff phones without the station key: a pairing code from a QR shown on a staff
+   * screen (once, for two minutes) earns the phone its own credential; that
+   * credential opens it from then on, until the staff removes the phone.
+   */
+  private authorizeDevice(connection: Connection, hello: Extract<ClientMessage, { t: 'hello' }>): void {
+    const pairing = this.pairing;
+    if (typeof hello.pairCode === 'string' && hello.pairCode) {
+      if (pairing && hello.pairCode === pairing.code && this.o.clock.now() <= pairing.expiresAt) {
+        this.pairing = undefined;
+        const device = this.o.ledger.addDevice();
+        connection.authorized = true;
+        connection.deviceId = device.deviceId;
+        connection.send({ t: 'device', token: device.token });
+        this.broadcastOps();
+        return;
+      }
+      connection.pairFailed = true;
+    }
+    if (typeof hello.deviceToken === 'string' && hello.deviceToken) {
+      const device = this.o.ledger.deviceByToken(hello.deviceToken);
+      if (device) {
+        connection.authorized = true;
+        connection.deviceId = device.deviceId;
+        connection.pairFailed = false;
+      }
+    }
+  }
+
   private keyMatches(candidate: string | undefined): boolean {
     if (!candidate) return false;
     const a = Buffer.from(candidate);
@@ -185,6 +239,8 @@ export class Station {
     connection.role = hello.role;
     if (hello.role === 'stage' || hello.role === 'ops') {
       connection.authorized = this.keyMatches(hello.stationKey);
+      connection.pairFailed = false;
+      if (hello.role === 'ops' && !connection.authorized) this.authorizeDevice(connection, hello);
       if (hello.role === 'stage' && connection.authorized) this.current?.stageConnection(true);
       this.sendView(connection);
       return;
@@ -217,7 +273,7 @@ export class Station {
 
     if (connection.role === 'ops') {
       if (!connection.authorized) return reply({ ok: false, code: 'unauthorized', message: 'Chave da estação inválida.' });
-      return this.replyWhenStored(connection, this.opsCommand(envelope.eventId, cmd as OpsCommand));
+      return this.replyWhenStored(connection, this.opsCommand(envelope.eventId, cmd as OpsCommand, connection));
     }
 
     if (connection.role === 'stage') {
@@ -272,15 +328,21 @@ export class Station {
     connection.sessionId = session.sessionId;
     connection.send({ t: 'credentials', resume: { sessionId: session.sessionId, participantId: outcome.participant.participantId, token: outcome.participant.token } });
     connection.send({ t: 'reply', eventId, ok: true });
+    session.maybeAutoStart();
     this.broadcast();
   }
 
   private claimHandover(connection: Connection, eventId: string, code: string): void {
+    if ((connection.failedClaims ?? 0) >= MAX_FAILED_CLAIMS) {
+      connection.send({ t: 'reply', eventId, ok: false, code: 'handover', message: 'Tentativas demais. Peça ajuda à equipe.' });
+      return;
+    }
     const handover = this.handover;
     const session = handover ? this.sessions.get(handover.sessionId) : undefined;
     const valid = handover && session && typeof code === 'string' && code.toUpperCase() === handover.code
       && this.o.clock.now() <= handover.expiresAt && session.phase === 'paused';
     if (!valid) {
+      connection.failedClaims = (connection.failedClaims ?? 0) + 1;
       connection.send({ t: 'reply', eventId, ok: false, code: 'handover', message: 'Código de troca inválido ou vencido. Peça um novo à equipe.' });
       return;
     }
@@ -294,7 +356,7 @@ export class Station {
     this.broadcast();
   }
 
-  private opsCommand(eventId: string, cmd: OpsCommand): Reply {
+  private opsCommand(eventId: string, cmd: OpsCommand, connection: Connection): Reply {
     const ok: Reply = { t: 'reply', eventId, ok: true };
     const session = this.current;
     switch (cmd.c) {
@@ -325,12 +387,39 @@ export class Station {
         this.o.ledger.setPrizeEnabled(!!cmd.enabled);
         this.broadcast();
         return ok;
+      case 'pair-start':
+        this.pairing = { code: randomBytes(18).toString('base64url'), expiresAt: this.o.clock.now() + PAIRING_TTL_MS, forConnection: connection.id };
+        this.broadcastOps();
+        return ok;
+      case 'pair-cancel':
+        this.pairing = undefined;
+        this.broadcastOps();
+        return ok;
+      case 'revoke-device': {
+        if (!this.o.ledger.revokeDevice(cmd.deviceId)) return { t: 'reply', eventId, ok: false, code: 'bad-request', message: 'Esse celular já não estava na equipe.' };
+        // A removed phone loses access at once, wherever it is connected.
+        for (const c of this.connections) {
+          if (c.deviceId === cmd.deviceId) {
+            c.authorized = false;
+            c.deviceId = undefined;
+            this.sendView(c);
+          }
+        }
+        this.broadcastOps();
+        return ok;
+      }
+      case 'set-self-start':
+        this.selfStart = !!cmd.enabled;
+        // Turning it on with a full table starts the round now.
+        this.current?.maybeAutoStart();
+        this.broadcast();
+        return ok;
       case 'handover': {
         if (!session || session.phase !== 'paused') return { t: 'reply', eventId, ok: false, code: 'wrong-phase', message: 'Suspenda a partida antes de trocar o aparelho.' };
         const seat = session.view('ops').session.seats.find((s) => s.seat === cmd.seat);
         if (!seat) return { t: 'reply', eventId, ok: false, code: 'bad-request', message: 'Essa vaga está vazia.' };
         this.handover = {
-          code: shortCode(6), sessionId: session.sessionId, participantId: seat.participantId, seat: cmd.seat,
+          code: swapCode(), sessionId: session.sessionId, participantId: seat.participantId, seat: cmd.seat,
           expiresAt: this.o.clock.now() + (this.o.handoverTtl ?? 120_000),
         };
         this.broadcast();
@@ -373,7 +462,7 @@ export class Station {
 
   viewFor(connection: Connection): StationView {
     const role = connection.role ?? 'play';
-    if ((role === 'stage' || role === 'ops') && !connection.authorized) return { role, denied: true, session: null };
+    if ((role === 'stage' || role === 'ops') && !connection.authorized) return { role, denied: true, pairFailed: connection.pairFailed || undefined, session: null };
     const session = this.current;
 
     if (role === 'play') {
@@ -407,6 +496,10 @@ export class Station {
         stageConnected: this.stageConnected(),
         stock: this.o.ledger.stock(),
         storage: this.o.ledger.store.state,
+        devices: this.o.ledger.activeDevices().map((d) => ({ deviceId: d.deviceId, label: d.label, pairedAt: d.pairedAt, current: d.deviceId === connection.deviceId })),
+        pairing: this.pairing && this.pairing.forConnection === connection.id && this.o.clock.now() <= this.pairing.expiresAt
+          ? { code: this.pairing.code, expiresAt: this.pairing.expiresAt }
+          : undefined,
         awards: this.o.ledger.awardsForOps(),
         handover: handover ? { seat: handover.seat, code: handover.code, expiresAt: handover.expiresAt } : undefined,
         developmentContent: this.o.allowedContent.has('development'),

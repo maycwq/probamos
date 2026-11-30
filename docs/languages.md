@@ -7,7 +7,7 @@
 | surface | language | who sets it | when it can change |
 | --- | --- | --- | --- |
 | phone | each person's own | the person, on the entry screen (four greetings: Olá · Hola · Hello · Salut); the browser's language is the default | on the entry and end screens. It never changes anyone else's screen. It is wiped with the rest of the phone's data when the seat ends, so a borrowed phone starts fresh for the next person |
-| stage (notebook) | one per round | the team, on the staff screen (`idioma do palco`), or `STAGE_LANG` at boot | only outside a match (no round, a lobby, or a finished round). The server refuses the change during voting, readiness, play, pause and result, so the shared screen never switches mid-game |
+| stage (notebook) | one per round | the team, on the staff screen (`idioma do palco`), or `STAGE_LANG` at boot | only outside a match (no round, a lobby, or a finished round). The server refuses the change during voting, the intro, play, pause and result, so the shared screen never switches mid-game |
 | staff screen | Portuguese | — | — |
 
 The server never sends text to phones: rejections carry a code and each phone words it in its own language.

@@ -45,7 +45,7 @@ export function Ready({ session, now }: { session: SessionView; now: number }) {
         <div className={styles.confirm}>
           <p className={styles.confirmText}>{t.stage.ready.confirm}</p>
           {session.readyDeadlineAt && (
-            <TimeLeft now={now} endsAt={session.readyDeadlineAt} total={session.timings.readyTimeout} label={t.stage.ready.time} />
+            <TimeLeft now={now} endsAt={session.readyDeadlineAt} total={session.timings.introHold} label={t.stage.ready.time} />
           )}
         </div>
       </div>

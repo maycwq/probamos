@@ -9,16 +9,18 @@ When an open point is decided, move it to the decided list. When a decision chan
 - **The prize unit is reserved when the group closes, not when the first challenge starts.** The spec says the server reserves "ao iniciar a disputa" and also that a no-prize round must be announced before the vote. Reserving at the lock is the only moment that guarantees what the group was told before voting still holds at the start. If the group goes back to the lobby, is cancelled, ends in a technical draw or the prize is declined or not collected, the unit is released.
 - **A visitor who confirms "desistir" on the phone cancels the match at once.** The spec has the operator cancel when someone abandons. The phone asks for confirmation and states the consequence (no winner, no prize for anyone), so an explicit declaration ends the match the same way the operator would. Someone who just walks away is still a disconnection, handled by pause and the operator.
 - **A preparation that times out pauses without using a replacement.** No clock had started, so nothing was unfair yet; resuming retries the same challenge. Only invalidated challenges count toward the two replacements.
+- **There is no readiness check.** After the vote the stage and the phones explain the chosen game for `introHold` (8 s) and the match starts by itself. The spec asks everyone to confirm they are ready; in practice that was one more wait in a 3-minute round, and anyone who doesn't want to play can still leave from the phone.
+- **What a phone has marked counts when time runs out, in all three games.** The spec says so for la bancada; ojos and the cards now work the same way. "terminei" is optional: it locks the answer and lets the stage move on before the deadline.
+- **The table can start a round without the staff.** With three seats taken the vote opens by itself; with two, any phone can tap "começar com 2". The staff turns this off on `/ops` ("a mesa começa sozinha") and then only "fechar grupo e abrir votação" starts a round, as in the spec.
 
 ## decided
 
 ### session and fairness
 
-- **"Lost the effective window" means offline longer than `disconnectGrace`** while a challenge is open and the person still had something to do. A reload or a screen lock shorter than that changes nothing. Someone who had already confirmed can drop without invalidating the challenge.
+- **"Lost the effective window" means offline longer than `disconnectGrace`** while a challenge is open and the person still had something to do. A reload or a screen lock shorter than that changes nothing. Someone who had already locked an answer with "terminei" can drop without invalidating the challenge; someone with only a marked answer could still change it, so they count as still playing.
 - **The stage counts as a participant for fairness.** If it drops during an open challenge for longer than the grace period, everyone pauses and the challenge is replaced: in ojos and bancada the stage is what people look at.
 - **Pauses caused by connections resume by themselves** once everyone in play and the stage are back, after `resumeDelay`. A pause started by the staff waits for the staff.
-- **After a pause during the vote or the readiness check, the window starts over** with its full duration. Votes and confirmations already given are kept.
-- **Readiness timing out returns to the lobby with everyone still seated.** Votes and confirmations are cleared, as the spec asks; removing someone stays a staff decision.
+- **After a pause during the vote or the intro, the window starts over** with its full duration. Votes already given are kept.
 - **Games without enough approved content are shown as "em preparação" and cannot be voted.** In production that is all three until content is approved, unless `ALLOW_DEVELOPMENT_CONTENT=1`.
 - **The `rev` a command carries is informational.** Validity is decided by session, seat, challenge id, phase and deadline; another player's answer bumping the revision must not reject yours.
 - **Command ids are random per command and reused on resend.** A phone that reloads gets new ids; the server caches replies per participant, so a resend after a reconnect returns the first reply.
@@ -34,6 +36,8 @@ When an open point is decided, move it to the decided list. When a decision chan
 - **A restart ends the round in progress without a winner.** Its clocks lived in the process; resuming after an unknown gap would not be fair. The round is recorded as interrupted, its unit goes back to stock, and phones that reconnect are told why. The stage opens a new round by itself.
 - **The pages are on Vercel; the game server is a separate long-running process.** Vercel WebSocket connections end after a few minutes and can land on different instances, and the referee is one process with the round in memory and its own clocks. The pages find the server through `VITE_GAME_SERVER`; the production build on Vercel stops if it is missing.
 - **The station key protects `/stage` and `/ops`.** Without it a visitor's phone could pose as the stage or the staff. In development the key is `dev`.
+- **Staff phones join by QR, not by passing the key around.** A staff phone that is already in shows a single-use QR (`/ops#pair=…`, two minutes, only on that screen); the new phone reads it with the camera and gets a credential of its own. The server keeps only a hash of each credential, lists the phones as "celular 1", "celular 2"… and any staff phone can remove one, which closes its screen at once. The station key still works and is the way in for the first phone.
+- **Round codes are five letters, swap codes eight digits.** Letters exclude I, L, O and U (no 1/0 confusion, fewer accidental words) and a short blocked-word list is checked; digits can't be mistaken for a round code, so both are typed in the same field. A phone that types five wrong swap codes is refused for the rest of its connection.
 - **Device handover** uses a single-use code shown on `/ops` as a QR, valid for two minutes, and only while the match is paused. The old phone is told its seat moved and keeps nothing.
 - **What a phone keeps:** the credential in local storage, unconfirmed text and arrangements in session storage, all under one prefix that is wiped when the seat ends.
 
@@ -41,7 +45,7 @@ When an open point is decided, move it to the decided list. When a decision chan
 
 - **Phones never show the sweets.** With a picture of the original in hand, observing the stage would become a comparison. The phone offers positions 1, 2 and 3 in the stage's order, with each sweet's name.
 - **Identical lids cover the three sweets before the start and during the change.** The change happens out of sight, halfway through the change phase, and every lid moves at the same moment, so the motion never points at the target. With reduced motion the lids appear and disappear without movement, on the same schedule.
-- **Ramiro stays off the stage during the challenge.** Any figure close to one of the three positions could read as a hint. He appears in the readiness screen and in the result.
+- **Ramiro stays off the stage during the challenge.** Any figure close to one of the three positions could read as a hint. He appears in the intro and in the result.
 - **The reveal lights the changed niche and shows the "antes" on its price tag;** next to each tag, the markers of who chose that position.
 - **The vitrine is identical in all three positions.** Niches, lamps, stands, glass and covers are the same drawing, and the scenery around them never moves, so the room cannot carry a hint.
 - **Development variants mirror the master.** Hiding a named layer was tried first: the paint passes have no fill underneath, so removing one leaves transparent holes in the illustration. Approved variants have to be produced as separate derived SVGs (`{ kind: 'asset', ref }` in the catalog); the mirror is never approved content.
@@ -50,7 +54,7 @@ When an open point is decided, move it to the decided list. When a decision chan
 
 - **Pieces are whole official sweets, five per assembly for four slots.** One piece belongs nowhere, and look-alike pairs (chocolate and clásico negro, santafesino and príncipe) carry the difficulty. This is development content until compositions are validated on phones.
 - **The stage shows the target composition during assembly;** the phone shows the same proportional plate with empty slots and the tray in canonical order. A placed piece leaves a marked gap in the tray, so nothing shifts while correcting.
-- **Every change is sent as a draft.** If time runs out, the last arrangement the server received counts, even incomplete, as the spec says. Confirming with empty slots asks once; a complete arrangement confirms directly.
+- **Every change is sent as a draft.** If time runs out, the last arrangement the server received counts, even incomplete, as the spec says. "terminei" with empty slots asks once; a complete arrangement locks directly.
 - **The snap is a short settle with no bounce.** The piece ends exactly in the slot; nothing is validated while dragging.
 - **The composition area is the worktop itself, with one dish per slot.** On the stage it is the top of a kitchen island; on the phone it is the same worktop between a strip of wall and the cabinet, with the waiting pieces on a tray in front. An empty dish is the destination cue; the slot button remains the whole slot, and outlines only appear as feedback (held piece, slot under the finger, right, wrong). All scenery is provisional, listed in [art-direction.md](art-direction.md).
 - **On the stage Ramiro stands beside the island**, never over a slot. The stage shows the full target anyway, so his presence carries no information.
@@ -87,7 +91,17 @@ The [UX review](https://claude.ai/artifact/Rd58qoZ8QT9bwB55g4GeB8) found frictio
 - **No receipt ids on players' screens.** "Position 2 registered" already says the answer arrived; the id was system noise.
 - **The bancada hint is above the board**, where the confirm button can't cover it, and changes to "now tap the plate where it goes" once a sweet is picked: the tap alternative to dragging is visible.
 - **The station key field is a password field** a password manager can fill and save, with a show/hide toggle. The key is stored on the device only after the server accepts it, and may arrive in the address fragment (`#key=`), never in the query string.
-- **A device-swap code is typed in the same field as a round code** at `/play` (6 characters against 5), and the staff screen says "open www.probamos.fun/play and type the code" instead of a path.
+- **A device-swap code is typed in the same field as a round code** at `/play` (8 digits against 5 letters), and the staff screen says "open www.probamos.fun/play and type the code" instead of a path. A complete code goes on by itself; a short one says how long it should be.
+
+### after the UX review (phase 2)
+
+The changes that take days: one rule for answering, fewer waits before playing, and pairing the staff's phones.
+
+- **One rule for answering in every game:** what is marked when time runs out counts; "terminei" locks it early. Ojos sends each tap as a draft, the cards send the guess as it is typed (debounced), la bancada already did. A phone that reloads gets its marked answer back.
+- **No readiness check, no staff gate to start.** See "differs from the spec": the vote opens when the table fills (or when two people tap "começar com 2") and the match starts after an 8 s intro. The staff can turn self-start off for a supervised setup.
+- **Staff phones pair by QR** and can be removed one by one; see "entry and identity".
+- **Stock is adjusted with −1 and +1** for the common case of one alfajor in or out, with "contei na barraca" for a full recount. The count field says when it holds a number that hasn't been saved.
+- **Switches on `/ops` move when tapped** and go back if the server refuses, instead of waiting a round trip.
 
 ## open
 

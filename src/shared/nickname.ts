@@ -38,6 +38,12 @@ export function graphemeLength(text: string): number {
   return n;
 }
 
+/** Whether a text contains one of the obvious offensive words (accents and spacing ignored). */
+export function containsBlocked(text: string): boolean {
+  const key = comparisonKey(text).replace(/ /g, '');
+  return BLOCKED.some((word) => key.includes(comparisonKey(word)));
+}
+
 export function checkNickname(raw: string): NicknameCheck {
   const display = raw
     .replace(/\p{C}+/gu, '')
@@ -50,7 +56,7 @@ export function checkNickname(raw: string): NicknameCheck {
   if (length < NICKNAME_MIN_GRAPHEMES) problem = 'too-short';
   else if (length > NICKNAME_MAX_GRAPHEMES) problem = 'too-long';
   else if (!ALLOWED.test(display)) problem = 'characters';
-  else if (BLOCKED.some((word) => key.replace(/ /g, '').includes(comparisonKey(word)))) problem = 'blocked';
+  else if (containsBlocked(display)) problem = 'blocked';
   return problem ? { ok: false, display, key, problem } : { ok: true, display, key };
 }
 

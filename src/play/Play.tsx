@@ -115,7 +115,7 @@ export function Play() {
       screen = <Voting session={session} you={you} now={now} send={station.send} />;
       break;
     case 'ready':
-      screen = <ReadyCheck session={session} you={you} now={now} send={station.send} />;
+      screen = <ReadyCheck session={session} now={now} />;
       break;
     case 'preparing':
     case 'active':

@@ -10,7 +10,8 @@ function status(seat: SeatView, session: SessionView, mode: RailMode, t: Dict): 
   const r = t.stage.rail;
   if (!seat.connected) return { text: r.offline, done: false };
   if (mode === 'vote') return seat.voted ? { text: r.voted, done: true } : { text: r.choosing, done: false };
-  if (mode === 'ready') return seat.ready ? { text: r.ready, done: true } : { text: r.confirming, done: false };
+  // Nobody confirms during the introduction: everyone connected is in.
+  if (mode === 'ready') return { text: r.ready, done: true };
   if (!seat.inPlay) return { text: r.out, done: false };
   if (session.phase === 'preparing') return seat.loading ? { text: r.loading, done: false } : { text: r.ready, done: true };
   const challenge = session.challenge;

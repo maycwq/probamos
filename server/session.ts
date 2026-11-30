@@ -3,7 +3,7 @@
 // phases, deadlines, which answers count, scores, results and awards.
 
 import { randomBytes, randomUUID } from 'node:crypto';
-import { checkNickname } from '../src/shared/nickname.ts';
+import { checkNickname, containsBlocked } from '../src/shared/nickname.ts';
 import type {
   AnswerPayload, AwardView, ChallengeMode, ChallengeView, Command, ContentStatus,
   PauseView, Receipt, RejectCode, Reply, Reset, ResultView, SessionPhase, SessionView, YouView,
@@ -35,6 +35,8 @@ export interface SessionOptions {
   revoke: (participantId: string, reason: Reset['reason'], ended?: SessionView['endedReason']) => void;
   /** Told once, synchronously, when the round has ended for good (closed or cancelled). */
   ended?: () => void;
+  /** Whether the table may start the round itself; the staff can turn it off. Default on. */
+  selfStart?: () => boolean;
 }
 
 interface Participant {
@@ -70,11 +72,22 @@ const MATCH_PHASES: ReadonlySet<SessionPhase> = new Set(['preparing', 'active', 
 const TERMINAL: ReadonlySet<SessionPhase> = new Set(['closed', 'cancelled']);
 const STAGE = 'stage';
 
-function shortCode(length: number): string {
-  // No 0/O, 1/I/L: the code is read aloud and typed by hand.
-  const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-  const bytes = randomBytes(length);
-  return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
+// Round codes are read off a screen and typed by hand: letters only, without the ones
+// that pass for each other or for digits (I/L/1, O/0, U/V), and never an offensive word.
+const LETTERS = 'ABCDEFGHJKMNPQRSTVWXYZ';
+// Device-swap codes are digits, so the same field tells the two apart.
+const DIGITS = '0123456789';
+
+function shortCode(length: number, alphabet = LETTERS): string {
+  for (;;) {
+    const bytes = randomBytes(length);
+    const code = Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
+    if (!containsBlocked(code)) return code;
+  }
+}
+
+export function swapCode(): string {
+  return shortCode(8, DIGITS);
 }
 
 export class Session {
@@ -175,6 +188,7 @@ export class Session {
       })),
       stageLoading: this.phase === 'preparing' && this.pendingAcks.has(STAGE),
       prize: this.prize,
+      selfStart: this.selfStart(),
       contentStatus: this.o.allowedContent.has('development') ? 'development' : 'approved',
       timings: this.o.timings,
       game: this.game,
@@ -208,6 +222,7 @@ export class Session {
         receipt: committed?.receipt,
         committed: committed?.payload,
         draft: run?.drafts.get(p.participantId),
+        pending: run && !committed ? run.pending.get(p.participantId)?.payload : undefined,
         lastPoints: run?.closed ? p.lastPoints : undefined,
       };
     }
@@ -282,6 +297,8 @@ export class Session {
     if (connected) this.clearGrace(participantId);
     else this.startGraceIfAffected(participantId);
     this.reconsiderResume();
+    // A full table whose last person comes back starts by itself.
+    if (connected) this.maybeAutoStart();
     this.touch();
   }
 
@@ -361,18 +378,21 @@ export class Session {
           return ok();
         }
         case 'ready': {
+          // Older phones still send it; the introduction runs on its own clock.
           if (this.phase !== 'ready') return no('wrong-phase', 'Não é hora de confirmar.');
           p.ready = true;
-          if (this.participants.every((o) => o.ready)) this.startMatch();
           this.touch();
           return ok();
         }
+        case 'start':
+          if (!this.selfStart()) return no('wrong-phase', 'A equipe começa esta rodada.');
+          return this.lock(eventId);
         case 'ack':
           return this.ack(p.participantId, cmd.challengeId) ? ok() : no('stale-challenge', 'Esse desafio não está sendo preparado.');
         case 'commit':
           return this.commit(p, eventId, cmd.challengeId, cmd.payload);
         case 'draft':
-          return this.draft(p, eventId, cmd.challengeId, cmd.placements);
+          return this.draft(p, eventId, cmd.challengeId, cmd.placements, cmd.payload);
         default:
           return no('bad-request', 'Comando desconhecido.');
       }
@@ -478,15 +498,32 @@ export class Session {
     const selected = tied[Math.floor(this.o.random() * tied.length)]!;
     Object.assign(this.vote, { closed: true, tally, selected, drawn: tied.length > 1 });
     this.game = selected;
-    this.phase = 'ready';
-    this.readyDeadlineAt = this.o.clock.now() + this.o.timings.readyTimeout;
-    this.setTimer(this.o.timings.readyTimeout, () => {
-      if (this.phase === 'ready') {
-        this.backToLobby();
-        this.touch();
-      }
-    });
+    this.startIntro();
     this.touch();
+  }
+
+  /**
+   * The vote already says everyone is here and choosing: no second confirmation.
+   * How to play shows on stage and phones for introHold, then the match starts.
+   * Someone who drops in the meantime is handled by the usual disconnection rules.
+   */
+  private startIntro(): void {
+    this.phase = 'ready';
+    this.readyDeadlineAt = this.o.clock.now() + this.o.timings.introHold;
+    this.setTimer(this.o.timings.introHold, () => {
+      if (this.phase === 'ready') this.startMatch();
+    });
+  }
+
+  private selfStart(): boolean {
+    return this.o.selfStart?.() ?? true;
+  }
+
+  /** A full table starts by itself when the staff lets the table start. */
+  maybeAutoStart(): void {
+    if (this.phase !== 'lobby' || !this.selfStart()) return;
+    if (this.participants.length < MAX_PLAYERS || !this.participants.every((p) => p.connected)) return;
+    this.lock(randomUUID());
   }
 
   /** Someone left or didn't confirm before the start: reopen seats, clear votes and readiness. */
@@ -551,6 +588,7 @@ export class Session {
       marks: {},
       answers: new Map(),
       drafts: new Map(),
+      pending: new Map(),
       closed: false,
       invalidated: false,
     };
@@ -619,19 +657,32 @@ export class Session {
     return { t: 'reply', eventId, ok: true, receipt };
   }
 
-  private draft(p: Participant, eventId: string, challengeId: string, placements: Record<string, string>): Reply {
+  /**
+   * The answer as it stands. In every game, what stands when time runs out counts:
+   * "done" only locks it earlier. Drafts are never shown to anyone else.
+   */
+  private draft(p: Participant, eventId: string, challengeId: string, placements: unknown, payload: unknown): Reply {
     const no = (code: RejectCode, message: string): Reply => ({ t: 'reply', eventId, ok: false, code, message });
     const run = this.challenge;
     if (!run || run.challengeId !== challengeId) return no('stale-challenge', 'Esse desafio já passou.');
     const engine = this.o.engines[run.game];
-    if (!engine.acceptsDrafts || !engine.validateDraft) return no('bad-request', 'Este jogo não guarda rascunhos.');
     if (!run.inPlay.includes(p.participantId)) return no('not-in-play', 'Você não está neste desafio.');
-    if (run.answers.has(p.participantId)) return no('already-committed', 'Sua montagem já estava confirmada.');
+    if (run.answers.has(p.participantId)) return no('already-committed', 'Sua resposta já estava travada.');
     const now = this.o.clock.now();
-    if (this.phase !== 'active' || run.closed || now < engine.answersOpenAt(run) || now > run.deadlineAt!) return no('deadline', 'Fora do tempo de montagem.');
-    const clean = engine.validateDraft(run, placements);
-    if (!clean) return no('invalid-answer', 'Montagem inválida.');
-    run.drafts.set(p.participantId, clean);
+    if (this.phase !== 'active' || run.closed || now < engine.answersOpenAt(run) || now > run.deadlineAt!) return no('deadline', 'Fora do tempo de resposta.');
+    if (engine.acceptsDrafts && engine.validateDraft) {
+      const clean = engine.validateDraft(run, placements);
+      if (!clean) return no('invalid-answer', 'Montagem inválida.');
+      run.drafts.set(p.participantId, clean);
+      return { t: 'reply', eventId, ok: true };
+    }
+    const valid = engine.validate(run, payload);
+    if (!valid) {
+      // An emptied answer is no answer.
+      run.pending.delete(p.participantId);
+      return no('invalid-answer', 'Resposta incompleta.');
+    }
+    run.pending.set(p.participantId, { ...valid, at: now });
     return { t: 'reply', eventId, ok: true };
   }
 
@@ -640,6 +691,13 @@ export class Session {
     if (!run || run.closed || this.phase !== 'active') return;
     const engine = this.o.engines[run.game];
     run.closed = true;
+    // Time is up: an answer that stood but wasn't marked "done" counts as given.
+    for (const pid of run.inPlay) {
+      const pending = run.pending.get(pid);
+      if (!run.answers.has(pid) && pending) {
+        run.answers.set(pid, { payload: pending.payload, key: pending.key, receipt: { receiptId: randomUUID(), challengeId: run.challengeId, receivedAt: pending.at } });
+      }
+    }
     run.points = new Map();
     for (const pid of run.inPlay) {
       const p = this.participant(pid);
@@ -821,14 +879,8 @@ export class Session {
         this.setTimer(this.o.timings.voteWindow, () => this.closeVote());
         break;
       case 'ready':
-        this.phase = 'ready';
-        this.readyDeadlineAt = this.o.clock.now() + this.o.timings.readyTimeout;
-        this.setTimer(this.o.timings.readyTimeout, () => {
-          if (this.phase === 'ready') {
-            this.backToLobby();
-            this.touch();
-          }
-        });
+        // The introduction starts over after a pause, so nobody misses how to play.
+        this.startIntro();
         break;
       case 'preparing':
         this.enterPreparing();

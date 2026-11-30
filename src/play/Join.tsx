@@ -17,6 +17,13 @@ export function Join({
   const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
   const [serverError, setServerError] = useState('');
+  const [codeHint, setCodeHint] = useState('');
+  // A round code is 5 letters; a device-swap code from the staff is 8 digits.
+  const go = (value: string) => {
+    if (/^[0-9]{8}$/.test(value)) location.assign(`/play?h=${value}`);
+    else if (/^[A-Z]{5}$/.test(value)) onCode(value);
+    else setCodeHint(t.join.codeShort);
+  };
   const joinStatus = view?.join?.status ?? 'unknown';
   const check = checkNickname(nickname);
   const t = useT();
@@ -39,10 +46,7 @@ export function Join({
           className={styles.screen}
           onSubmit={(e) => {
             e.preventDefault();
-            const clean = code.trim().toUpperCase();
-            // A round code has 5 characters; a device-swap code from the staff has 6.
-            if (clean.length === 6) location.assign(`/play?h=${clean}`);
-            else if (clean) onCode(clean);
+            go(code.trim().toUpperCase());
           }}
         >
           <h1 className={styles.title}>{t.join.codeTitle}</h1>
@@ -53,22 +57,28 @@ export function Join({
               id="code"
               className={`${styles.input} ${join.code}`}
               value={code}
-              onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))}
+              onChange={(e) => {
+                const next = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+                setCode(next);
+                setCodeHint('');
+                // A complete code goes on by itself, as one-time codes do.
+                if (/^[A-Z]{5}$/.test(next) || /^[0-9]{8}$/.test(next)) go(next);
+              }}
               autoComplete="off"
               autoCapitalize="characters"
               spellCheck={false}
               inputMode="text"
-              aria-invalid={known ? true : undefined}
-              aria-describedby={known ? 'code-error' : undefined}
+              aria-invalid={known || !!codeHint ? true : undefined}
+              aria-describedby={known || codeHint ? 'code-error' : undefined}
             />
-            {known && (
+            {(codeHint || known) && (
               <p id="code-error" className={styles.error} role="alert">
-                {t.join.codeUnknown}
+                {codeHint || t.join.codeUnknown}
               </p>
             )}
           </div>
           <div className={styles.actions}>
-            <button className={styles.primary} type="submit" disabled={code.length < 5}>
+            <button className={styles.primary} type="submit">
               {t.join.continue}
             </button>
           </div>

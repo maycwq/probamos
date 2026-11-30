@@ -4,7 +4,7 @@ import { GAME_SURFACE } from '../copy.ts';
 import { listNames, useLang, useT } from '../i18n/lang.tsx';
 import { checkNickname } from '../shared/nickname.ts';
 import type { Command, Reply, SessionView, YouView } from '../shared/protocol.ts';
-import { GAME_IDS, NICKNAME_MAX_GRAPHEMES, NICKNAME_MIN_GRAPHEMES } from '../shared/rules.ts';
+import { GAME_IDS, MIN_PLAYERS, NICKNAME_MAX_GRAPHEMES, NICKNAME_MIN_GRAPHEMES } from '../shared/rules.ts';
 import { MARKERS } from '../shared/seats.ts';
 import { TimeLeft } from '../ui/TimeLeft.tsx';
 import styles from './phone.module.css';
@@ -14,6 +14,8 @@ type Send = (c: Command) => Promise<Reply>;
 
 export function Lobby({ session, you, send }: { session: SessionView; you: YouView; send: Send }) {
   const [editing, setEditing] = useState(!!you.nicknameNotice);
+  const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState('');
   const [value, setValue] = useState(you.nicknameNotice ? '' : you.nickname);
   const [error, setError] = useState('');
   const others = session.seats.filter((s) => s.participantId !== you.participantId);
@@ -75,9 +77,33 @@ export function Lobby({ session, you, send }: { session: SessionView; you: YouVi
           </ul>
         )}
       </section>
-      <p className={styles.quiet} role="status">
-        {t.lobby.status}
-      </p>
+      {session.selfStart ? (
+        session.seats.length >= MIN_PLAYERS ? (
+          <div className={styles.actions}>
+            <p className={styles.quiet} role="status">{t.lobby.selfTwo}</p>
+            {startError && <p className={styles.error} role="alert">{startError}</p>}
+            <button
+              type="button"
+              className={styles.primary}
+              disabled={starting}
+              onClick={async () => {
+                setStarting(true);
+                const reply = await send({ c: 'start' });
+                setStarting(false);
+                setStartError(reply.ok ? '' : (reply.code && t.reject[reply.code]) || '');
+              }}
+            >
+              {t.lobby.startWith(session.seats.length)}
+            </button>
+          </div>
+        ) : (
+          <p className={styles.quiet} role="status">{t.lobby.selfOne}</p>
+        )
+      ) : (
+        <p className={styles.quiet} role="status">
+          {t.lobby.status}
+        </p>
+      )}
     </main>
   );
 }
@@ -129,14 +155,11 @@ export function Voting({ session, you, now, send }: { session: SessionView; you:
   );
 }
 
-export function ReadyCheck({ session, you, now, send }: { session: SessionView; you: YouView; now: number; send: Send }) {
+export function ReadyCheck({ session, now }: { session: SessionView; now: number }) {
   const game = session.game!;
   const t = useT();
   const lang = useLang();
   const copy = t.games[game];
-  const mine = session.seats.find((s) => s.participantId === you.participantId);
-  const waiting = session.seats.filter((s) => !s.ready && s.participantId !== you.participantId).map((s) => s.nickname);
-  const [busy, setBusy] = useState(false);
   return (
     <main className={styles.screen}>
       <p className={styles.kicker}>{session.vote?.drawn ? t.ready.drawn : t.ready.chosen}</p>
@@ -146,27 +169,9 @@ export function ReadyCheck({ session, you, now, send }: { session: SessionView; 
       <p className={styles.quiet}>
         {copy.rounds(session.rounds ?? 0)} · {copy.scoring}
       </p>
-      {session.readyDeadlineAt && <TimeLeft now={now} endsAt={session.readyDeadlineAt} total={session.timings.readyTimeout} label={t.ready.time} />}
-      <div className={styles.actions}>
-        {mine?.ready ? (
-          <p className={pre.done} role="status">
-            {waiting.length ? t.ready.waiting(listNames(waiting, t)) : t.ready.starting}
-          </p>
-        ) : (
-          <button
-            type="button"
-            className={styles.primary}
-            disabled={busy}
-            onClick={async () => {
-              setBusy(true);
-              await send({ c: 'ready' });
-              setBusy(false);
-            }}
-          >
-            {t.ready.button}
-          </button>
-        )}
-      </div>
+      {/* No second confirmation: the vote was it. How to play, then the match starts by itself. */}
+      <p className={pre.done} role="status">{t.ready.starts}</p>
+      {session.readyDeadlineAt && <TimeLeft now={now} endsAt={session.readyDeadlineAt} total={session.timings.introHold} label={t.ready.time} />}
     </main>
   );
 }

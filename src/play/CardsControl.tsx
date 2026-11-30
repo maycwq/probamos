@@ -12,7 +12,7 @@ import styles from './phone.module.css';
 export function CardsControl({ session, you, now, send }: { session: SessionView; you: YouView; now: number; send: (c: Command) => Promise<Reply> }) {
   const challenge = session.challenge!;
   const data = challenge.data as CardsPublic;
-  const [guess, setGuess] = useState(() => phoneStorage.draft<string>(challenge.challengeId) ?? '');
+  const [guess, setGuess] = useState(() => phoneStorage.draft<string>(challenge.challengeId) ?? (you.pending as CardsAnswer | undefined)?.guess ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const committed = you.committed as CardsAnswer | undefined;
@@ -22,6 +22,16 @@ export function CardsControl({ session, you, now, send }: { session: SessionView
   useEffect(() => {
     phoneStorage.setDraft(challenge.challengeId, guess || undefined);
   }, [challenge.challengeId, guess]);
+
+  // What is written counts when time runs out, even without "done": send it as it settles.
+  const acceptsDraft = session.phase === 'active' && !you.committed && !challenge.closed;
+  useEffect(() => {
+    if (!acceptsDraft) return;
+    const id = window.setTimeout(() => {
+      void send({ c: 'draft', challengeId: challenge.challengeId, payload: { guess: guess.trim() } });
+    }, 300);
+    return () => window.clearTimeout(id);
+  }, [acceptsDraft, challenge.challengeId, guess, send]);
 
   const header = (
     <p className={styles.kicker}>

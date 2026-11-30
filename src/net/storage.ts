@@ -46,4 +46,7 @@ export const phoneStorage = {
 export const staffStorage = {
   key: () => read<string>(localStorage, 'stationKey'),
   setKey: (key: string | undefined) => write(localStorage, 'stationKey', key),
+  /** A staff phone paired by QR keeps its own credential instead of the key. */
+  deviceToken: () => read<string>(localStorage, 'deviceToken'),
+  setDeviceToken: (token: string | undefined) => write(localStorage, 'deviceToken', token),
 };

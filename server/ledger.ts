@@ -9,7 +9,7 @@
 
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import type { AwardStatus, LedgerStorage, PendingAwardView, StockView } from '../src/shared/protocol.ts';
 import type { GameId } from '../src/shared/rules.ts';
 
@@ -42,6 +42,17 @@ export interface RoundRecord {
   closedAt?: number;
 }
 
+/** A staff phone paired by QR. Only a hash of its credential is kept. */
+export interface DeviceRecord {
+  deviceId: string;
+  label: string;
+  tokenHash: string;
+  pairedAt: number;
+  revokedAt?: number;
+}
+
+const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
+
 export interface LedgerData {
   version: 1;
   physical: number;
@@ -51,10 +62,11 @@ export interface LedgerData {
   reservations: Record<string, number>;
   awards: Record<string, AwardRecord>;
   rounds?: Record<string, RoundRecord>;
+  devices?: Record<string, DeviceRecord>;
 }
 
 export function emptyLedger(): LedgerData {
-  return { version: 1, physical: 0, prizeEnabled: true, updatedAt: Date.now(), reservations: {}, awards: {}, rounds: {} };
+  return { version: 1, physical: 0, prizeEnabled: true, updatedAt: Date.now(), reservations: {}, awards: {}, rounds: {}, devices: {} };
 }
 
 export interface LedgerStore {
@@ -107,6 +119,7 @@ export class Ledger {
     this.store = store;
     this.data = data ?? emptyLedger();
     this.data.rounds ??= {};
+    this.data.devices ??= {};
   }
 
   /** Resolves once every change so far is durable; null when nothing is waiting. */
@@ -240,6 +253,34 @@ export class Ledger {
 
   round(sessionId: string): RoundRecord | undefined {
     return this.data.rounds![sessionId];
+  }
+
+  /** Pairs a staff phone: a new credential, returned once and stored only as a hash. */
+  addDevice(): { deviceId: string; token: string; label: string } {
+    const token = randomBytes(32).toString('base64url');
+    const deviceId = randomUUID();
+    const label = `celular ${Object.keys(this.data.devices!).length + 1}`;
+    this.data.devices![deviceId] = { deviceId, label, tokenHash: hashToken(token), pairedAt: Date.now() };
+    this.save();
+    return { deviceId, token, label };
+  }
+
+  /** The paired phone a credential belongs to, unless it was removed. */
+  deviceByToken(token: string): DeviceRecord | undefined {
+    const hash = hashToken(token);
+    return Object.values(this.data.devices!).find((d) => d.tokenHash === hash && !d.revokedAt);
+  }
+
+  revokeDevice(deviceId: string): boolean {
+    const device = this.data.devices![deviceId];
+    if (!device || device.revokedAt) return false;
+    device.revokedAt = Date.now();
+    this.save();
+    return true;
+  }
+
+  activeDevices(): DeviceRecord[] {
+    return Object.values(this.data.devices!).filter((d) => !d.revokedAt).sort((a, b) => a.pairedAt - b.pairedAt);
   }
 
   /** Awards an operator still has to resolve, plus the latest closed ones for reference. */
