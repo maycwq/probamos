@@ -1,6 +1,7 @@
+import { useEffect, useState } from 'react';
 import { Marker } from '../art/Marker.tsx';
 import { Wordmark } from '../art/Wordmark.tsx';
-import { listNames, useLang, useT, type Lang } from '../i18n/lang.tsx';
+import { LANG_TAG, listNames, useLang, useT, type Lang } from '../i18n/lang.tsx';
 import { ramiroLine } from '../i18n/ramiro.ts';
 import { PhoneLine } from '../ui/Speech.tsx';
 import { LangChoice } from './LangChoice.tsx';
@@ -54,6 +55,7 @@ export function Result({ session, you }: { session: SessionView; you: YouView })
           </div>
           <p className={out.claimLabel}>{t.outcome.checkCode}</p>
           <p className={out.code} aria-label={award.checkCode.split('').join(' ')}>{award.checkCode}</p>
+          <LiveClock />
           <p className={styles.quiet}>{t.outcome.sameCode}</p>
         </section>
         <PhoneLine act="victory" line={ramiroLine(lang, 'you-won')} />
@@ -138,3 +140,24 @@ export function Ended({ ending, onAgain, lang, onLang }: { ending: { reason: Res
   );
 }
 
+
+/**
+ * A clock that keeps running beside the check code. The staff sees it move on the
+ * phone itself, which a screenshot or a photo of the screen can't do.
+ */
+function LiveClock() {
+  const t = useT();
+  const lang = useLang();
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+  const time = now.toLocaleTimeString(LANG_TAG[lang], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  return (
+    <p className={out.clock}>
+      <span className={out.clockDot} aria-hidden="true" />
+      {t.outcome.liveTime(time)}
+    </p>
+  );
+}

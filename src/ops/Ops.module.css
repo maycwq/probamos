@@ -178,6 +178,21 @@
   text-decoration: underline;
 }
 
+.awardExits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  margin-top: var(--space-16);
+}
+
+.undo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  font-weight: 700;
+  color: var(--rose);
+}
+
 .confirm {
   display: flex;
   flex-wrap: wrap;

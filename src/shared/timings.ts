@@ -19,6 +19,8 @@ export interface Timings {
   revealHold: number;
   /** How long the final result stays up when there is no prize to hand out. */
   resultHold: number;
+  /** How long a closed or cancelled round stays on the stage before the next one opens by itself. */
+  nextRoundDelay: number;
   disconnectGrace: number;
   /** Pause before resuming once everyone is back, so nobody restarts mid-reconnect. */
   resumeDelay: number;
@@ -37,6 +39,7 @@ export const DEFAULT_TIMINGS: Timings = {
   cardsFlip: 900,
   revealHold: 6_000,
   resultHold: 60_000,
+  nextRoundDelay: 8_000,
   disconnectGrace: 6_000,
   resumeDelay: 3_000,
 };

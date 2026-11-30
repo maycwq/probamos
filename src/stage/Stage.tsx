@@ -5,7 +5,7 @@ import { preloadImages, useAssetAck } from '../net/preload.ts';
 import { useServerClock, useStation } from '../net/useStation.ts';
 import { ramiroUrl, RAMIRO, type RamiroAct } from '../art/Ramiro.tsx';
 import { KeyGate } from '../ui/KeyGate.tsx';
-import { useStationKey } from '../ui/useStationKey.ts';
+import { useKeepAcceptedKey, useStationKey } from '../ui/useStationKey.ts';
 import { End } from './End.tsx';
 import { Lobby } from './Lobby.tsx';
 import { Match } from './Match.tsx';
@@ -19,6 +19,7 @@ export function Stage() {
   const [key, setKey] = useStationKey();
   const station = useStation('stage', () => ({ stationKey: key }));
   const view = station.view;
+  useKeepAcceptedKey(key, view ? !!view.denied : undefined);
   const session = view?.session ?? null;
   const now = useServerClock(station.serverNow, 100);
 

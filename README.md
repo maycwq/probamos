@@ -58,7 +58,7 @@ npm run build      # typecheck + client build into dist/
 npm start          # production: serves dist/ and the WebSocket on one port
 ```
 
-In development the station key is `dev`. Open `/stage?key=dev` on the notebook and `/ops?key=dev` on a staff phone; the key is kept on the device after the first visit. Without `PUBLIC_URL`, the QR code points to the address the stage page was opened from, so for phones on the same network open the stage with the notebook's network address (Vite listens on all interfaces). To test with phones on another network, put the app behind a public https tunnel and set `PUBLIC_URL` to it.
+In development the station key is `dev`. Open `/stage#key=dev` on the notebook and `/ops#key=dev` on a staff phone, or type the key when asked. The key travels in the fragment (`#`), which browsers never send to a server or a log, and is kept on the device only after the server accepts it. Without `PUBLIC_URL`, the QR code points to the address the stage page was opened from, so for phones on the same network open the stage with the notebook's network address (Vite listens on all interfaces). To test with phones on another network, put the app behind a public https tunnel and set `PUBLIC_URL` to it.
 
 `npm install` uses `legacy-peer-deps` (see `.npmrc`): npm 10.9 crashes while resolving vitest's optional peers.
 
@@ -75,7 +75,7 @@ In development the station key is `dev`. Open `/stage?key=dev` on the notebook a
 | `ALLOW_DEVELOPMENT_CONTENT` | on outside production | `1` lets unapproved challenges run in production |
 | `CARDS_COUNT` | 5 | regular cards per match |
 | `STAGE_LANG` | `pt` | language of the stage at boot: `pt`, `es`, `en` or `fr` (the team can change it between rounds) |
-| `TIMINGS` | see `src/shared/timings.ts` | JSON with any of `voteWindow`, `readyTimeout`, `preloadTimeout`, `leadIn`, `eyesObserve`, `eyesChange`, `eyesAnswer`, `bancadaAssemble`, `cardsGuess`, `cardsFlip`, `revealHold`, `resultHold`, `disconnectGrace`, `resumeDelay`, in milliseconds |
+| `TIMINGS` | see `src/shared/timings.ts` | JSON with any of `voteWindow`, `readyTimeout`, `preloadTimeout`, `leadIn`, `eyesObserve`, `eyesChange`, `eyesAnswer`, `bancadaAssemble`, `cardsGuess`, `cardsFlip`, `revealHold`, `resultHold`, `nextRoundDelay`, `disconnectGrace`, `resumeDelay`, in milliseconds |
 
 None of the default durations comes from a test with visitors.
 

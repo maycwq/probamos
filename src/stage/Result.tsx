@@ -177,9 +177,8 @@ export function Result({ session }: { session: SessionView }) {
         {winner && award?.status === 'pending' && (
           <div className={styles.award}>
             <p className={styles.awardTitle}>{r.award(winner.nickname)}</p>
-            <p className={styles.awardText}>
-              {r.check(award.checkCode)[0]} <strong>{award.checkCode}</strong> {r.check(award.checkCode)[2]}
-            </p>
+            {/* The check code stays off the public screen: only the winner's phone and the staff see it. */}
+            <p className={styles.awardText}>{r.showPhone}</p>
           </div>
         )}
         {winner && session.prize.mode === 'unprized' && <p className={styles.note}>{r.unprized}</p>}

@@ -4,6 +4,11 @@
   font-size: 18px;
 }
 
+.hint {
+  font: var(--type-small);
+  color: var(--plum);
+}
+
 /* The bench, as the same pastry station as the stage, edge to edge: a strip of
    wall with a shelf, the worktop (cream top seen from above, dishes standing on
    it, the pieces tray in front) and the cabinet front. Only the worktop's
@@ -192,6 +197,21 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-8);
+}
+
+.flowActions {
+  display: grid;
+  gap: var(--space-8);
+  padding: var(--space-8) 0 calc(var(--space-16) + env(safe-area-inset-bottom));
+}
+
+/* On short phones the wall strip and the cabinet front, both drawings, give their
+   height to the dishes and the tray. */
+@media (max-height: 760px) {
+  .wall,
+  .front {
+    display: none;
+  }
 }
 
 .ghost {

@@ -189,6 +189,8 @@ export function BancadaControl({ session, you, now, send }: { session: SessionVi
         <div className={bancada.top}>
           <h1 className={styles.titleSmall}>{t.bancada.title}</h1>
           <TimeLeft now={now} endsAt={challenge.deadlineAt!} total={session.timings.bancadaAssemble} label={t.bancada.time} />
+          {/* The tap alternative to dragging, where it can't be covered; it follows the step the person is on. */}
+          <p className={bancada.hint}>{selected ? t.bancada.hintSelected : t.bancada.hint}</p>
         </div>
       )}
 
@@ -268,7 +270,7 @@ export function BancadaControl({ session, you, now, send }: { session: SessionVi
           seed={challenge.number}
         />
       ) : committed ? (
-        <Committed title={t.bancada.committed} receipt={you.receipt} detail={t.bancada.committedText} />
+        <Committed title={t.bancada.committed} detail={t.bancada.committedText} />
       ) : (
         <>
           <div className={bancada.tools}>
@@ -289,8 +291,9 @@ export function BancadaControl({ session, you, now, send }: { session: SessionVi
               </button>
             )}
           </div>
-          <p className={styles.quiet}>{t.bancada.instructions}</p>
-          <div className={styles.actions}>
+          {/* In the flow, not floating: a floating bar would cover the tray on short phones.
+              The last arrangement counts when time runs out, so reaching the button is never required. */}
+          <div className={bancada.flowActions}>
             {error && <p className={styles.error} role="alert">{error}</p>}
             <button type="button" className={styles.primary} disabled={!editable} onClick={() => (emptySlots ? setConfirming(true) : confirm())}>
               {busy ? t.common.sending : t.bancada.confirm}

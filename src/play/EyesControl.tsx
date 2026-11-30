@@ -65,7 +65,6 @@ export function EyesControl({ session, you, now, send }: { session: SessionView;
         {header}
         <Committed
           title={t.eyes.committed(committed.position + 1)}
-          receipt={you.receipt}
           detail={t.eyes.locked}
         />
       </main>

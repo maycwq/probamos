@@ -59,7 +59,7 @@ export function CardsControl({ session, you, now, send }: { session: SessionView
       <main className={styles.screen}>
         {header}
         <div className={cards.verbSmall} lang="es">{data.card.lemmaEs}</div>
-        <Committed title={t.cards.committed} receipt={you.receipt} detail={t.cards.secret}>
+        <Committed title={t.cards.committed} detail={t.cards.secret}>
           <p className={cards.yourGuess}>“{committed.guess}”</p>
         </Committed>
       </main>

@@ -40,7 +40,9 @@ export function Join({
           onSubmit={(e) => {
             e.preventDefault();
             const clean = code.trim().toUpperCase();
-            if (clean) onCode(clean);
+            // A round code has 5 characters; a device-swap code from the staff has 6.
+            if (clean.length === 6) location.assign(`/play?h=${clean}`);
+            else if (clean) onCode(clean);
           }}
         >
           <h1 className={styles.title}>{t.join.codeTitle}</h1>
@@ -51,7 +53,7 @@ export function Join({
               id="code"
               className={`${styles.input} ${join.code}`}
               value={code}
-              onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5))}
+              onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))}
               autoComplete="off"
               autoCapitalize="characters"
               spellCheck={false}

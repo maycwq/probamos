@@ -71,6 +71,7 @@ export class Station {
   private readonly sessions = new Map<string, Session>();
   private current: Session | null = null;
   private handover?: Handover;
+  private nextRoundTimer?: unknown;
   private lang: StageLang;
 
   constructor(options: StationOptions) {
@@ -103,13 +104,29 @@ export class Station {
       random: this.o.random ?? Math.random,
       isStageConnected: () => this.stageConnected(),
       notify: () => this.broadcast(),
+      ended: () => this.scheduleNextRound(session),
       revoke: (participantId, reason, ended) => this.revoke(sessionId, participantId, reason, ended),
     });
     this.sessions.set(sessionId, session);
     this.current = session;
     this.handover = undefined;
+    if (this.nextRoundTimer !== undefined) this.o.clock.clearTimeout(this.nextRoundTimer);
+    this.nextRoundTimer = undefined;
     this.broadcast();
     return session;
+  }
+
+  /**
+   * Once the current round has ended (delivered, closed without a prize, cancelled),
+   * the next one opens by itself after a short pause, so the stage always invites
+   * the next group. The staff can still open it earlier.
+   */
+  private scheduleNextRound(session: Session): void {
+    if (session !== this.current || !session.isTerminal() || this.nextRoundTimer !== undefined) return;
+    this.nextRoundTimer = this.o.clock.setTimeout(() => {
+      this.nextRoundTimer = undefined;
+      if (this.current === session) this.openSession();
+    }, this.o.timings.nextRoundDelay);
   }
 
   private uniqueJoinCode(): string {

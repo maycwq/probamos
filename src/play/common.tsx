@@ -2,7 +2,6 @@ import { useLang, useT } from '../i18n/lang.tsx';
 import { ramiroLine } from '../i18n/ramiro.ts';
 import { PhoneLine } from '../ui/Speech.tsx';
 import type { ReactNode } from 'react';
-import type { Receipt } from '../shared/protocol.ts';
 import { TimeLeft } from '../ui/TimeLeft.tsx';
 import styles from './phone.module.css';
 import common from './common.module.css';
@@ -27,8 +26,7 @@ export function Waiting({
  * Sent and accepted are different things: this only appears once the server's
  * receipt is back. It never says whether the answer is right.
  */
-export function Committed({ title, receipt, detail, children }: { title: string; receipt?: Receipt; detail: string; children?: ReactNode }) {
-  const t = useT();
+export function Committed({ title, detail, children }: { title: string; detail: string; children?: ReactNode }) {
   const lang = useLang();
   return (
     <div className={styles.receipt} role="status">
@@ -36,7 +34,6 @@ export function Committed({ title, receipt, detail, children }: { title: string;
       {children}
       <p className={styles.receiptMeta}>{detail}</p>
       <PhoneLine act="wait" line={ramiroLine(lang, 'waiting')} />
-      {receipt && <p className={styles.receiptMeta}>{t.common.receipt(receipt.receiptId.slice(0, 6).toUpperCase())}</p>}
     </div>
   );
 }

@@ -45,5 +45,5 @@ export const phoneStorage = {
 
 export const staffStorage = {
   key: () => read<string>(localStorage, 'stationKey'),
-  setKey: (key: string) => write(localStorage, 'stationKey', key),
+  setKey: (key: string | undefined) => write(localStorage, 'stationKey', key),
 };

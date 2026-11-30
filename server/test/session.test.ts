@@ -833,3 +833,58 @@ describe('storage and restarts', () => {
     expect(after.stage.view().session!.phase).toBe('lobby');
   });
 });
+
+describe('next round', () => {
+  function winEyes(env: Env, phones: TestClient[]) {
+    env.startGame(phones, 'eyes');
+    for (let i = 0; i < 6; i++) playEyesRound(env, phones, phones.map((_, j) => j === 0));
+  }
+
+  it('opens by itself a few seconds after a delivery, with a new code', () => {
+    const env = setup({ stock: 2 });
+    const phones = [env.phone('Ana'), env.phone('Bruno')];
+    winEyes(env, phones);
+    expectOk(env.ops.send({ c: 'deliver', resultId: env.stage.view().session!.award!.resultId }));
+    const ended = env.station.session!;
+    expect(ended.phase).toBe('closed');
+    env.clock.advance(T.nextRoundDelay - 1);
+    expect(env.station.session).toBe(ended);
+    env.clock.advance(1);
+    const next = env.station.session!;
+    expect(next).not.toBe(ended);
+    expect(next.phase).toBe('lobby');
+    expect(next.joinCode).not.toBe(ended.joinCode);
+    expect(env.stage.view().joinCode).toBe(next.joinCode);
+  });
+
+  it('opens by itself after a cancelled round and after a result without a prize', () => {
+    const cancelled = setup();
+    cancelled.phone('Ana');
+    cancelled.phone('Bruno');
+    expectOk(cancelled.ops.send({ c: 'cancel' }));
+    const first = cancelled.station.session;
+    cancelled.clock.advance(T.nextRoundDelay);
+    expect(cancelled.station.session).not.toBe(first);
+    expect(cancelled.station.session!.phase).toBe('lobby');
+
+    const unprized = setup({ prize: false });
+    const phones = [unprized.phone('Ana'), unprized.phone('Bruno')];
+    winEyes(unprized, phones);
+    expect(unprized.phase()).toBe('result');
+    const done = unprized.station.session;
+    unprized.clock.advance(T.resultHold + T.nextRoundDelay);
+    expect(unprized.station.session).not.toBe(done);
+    expect(unprized.station.session!.phase).toBe('lobby');
+  });
+
+  it('opens only once when the staff opens it early', () => {
+    const env = setup();
+    env.phone('Ana');
+    env.phone('Bruno');
+    expectOk(env.ops.send({ c: 'cancel' }));
+    expectOk(env.ops.send({ c: 'open-session' }));
+    const opened = env.station.session;
+    env.clock.advance(T.nextRoundDelay * 2);
+    expect(env.station.session).toBe(opened);
+  });
+});

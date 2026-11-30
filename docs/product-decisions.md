@@ -77,6 +77,18 @@ When an open point is decided, move it to the decided list. When a decision chan
 - **Ramiro is decorative for assistive technology.** No instruction depends on him, as the spec requires.
 - **The QR can be pointed at another origin** with `?origin=` on the stage, for setups where the notebook opens the app through `localhost`.
 
+### after the UX review (phase 1)
+
+The [UX review](https://claude.ai/artifact/Rd58qoZ8QT9bwB55g4GeB8) found friction we had been normalizing; these are the changes that take hours.
+
+- **The next round opens by itself** `nextRoundDelay` (8 s) after a round ends: delivered, closed without a prize, not collected or cancelled. The stage's "the next round opens in a moment" is now true, and the staff only acts on exceptions. Opening it earlier from `/ops` still works and never opens two.
+- **The check code is no longer on the public stage.** Only the winner's phone and `/ops` show it. On the phone it sits beside a running clock, so the staff checks a live screen: a screenshot or a photo of another phone shows a frozen time.
+- **Removing someone waits 5 s with an undo**, and the seat stays theirs until then; closing the group waits for it. "Not collected" asks first with buttons that say what happens ("Encerrar sem entregar" / "Voltar"), and sits apart from "alfajor entregue". Cancelling a round asks with "Cancelar rodada" / "Continuar rodada" and says whether a prize goes back to stock.
+- **No receipt ids on players' screens.** "Position 2 registered" already says the answer arrived; the id was system noise.
+- **The bancada hint is above the board**, where the confirm button can't cover it, and changes to "now tap the plate where it goes" once a sweet is picked: the tap alternative to dragging is visible.
+- **The station key field is a password field** a password manager can fill and save, with a show/hide toggle. The key is stored on the device only after the server accepts it, and may arrive in the address fragment (`#key=`), never in the query string.
+- **A device-swap code is typed in the same field as a round code** at `/play` (6 characters against 5), and the staff screen says "open www.probamos.fun/play and type the code" instead of a path.
+
 ## open
 
 - Approved derived variants for ojos: at least six regular challenges, extras and reserves, with legibility tested at the stand's real distance.

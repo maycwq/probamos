@@ -33,6 +33,8 @@ export interface SessionOptions {
   isStageConnected: () => boolean;
   notify: () => void;
   revoke: (participantId: string, reason: Reset['reason'], ended?: SessionView['endedReason']) => void;
+  /** Told once, synchronously, when the round has ended for good (closed or cancelled). */
+  ended?: () => void;
 }
 
 interface Participant {
@@ -873,6 +875,7 @@ export class Session {
     this.endedReason = reason;
     this.revokeAll();
     this.touch();
+    this.o.ended?.();
   }
 
   /** Ends the session for good: credentials die, borrowed phones are free again. */
@@ -883,6 +886,7 @@ export class Session {
     this.endedReason = 'closed';
     this.revokeAll();
     this.touch();
+    this.o.ended?.();
   }
 
   private revokeAll(): void {

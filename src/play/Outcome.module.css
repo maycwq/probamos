@@ -36,6 +36,31 @@
   letter-spacing: 0.14em;
 }
 
+.clock {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  font: 700 20px/1 var(--font);
+  font-variant-numeric: tabular-nums;
+}
+
+.clockDot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--rose);
+  animation: clock-beat 1s steps(2, jump-none) infinite;
+}
+
+@keyframes clock-beat {
+  from { opacity: 1; }
+  to { opacity: 0.25; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clockDot { animation: none; }
+}
+
 .scores {
   margin: 0;
   padding: var(--space-16) 0 0;

@@ -30,6 +30,36 @@
   font: var(--type-lead);
 }
 
+/* The field and its show/hide toggle, side by side, the toggle inside the border. */
+.field {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* An input's natural width plus room for the toggle would push the page sideways on a phone. */
+.field .input {
+  width: 100%;
+  min-width: 0;
+  padding-right: 96px;
+}
+
+.show {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  min-height: 40px;
+  min-width: 80px;
+  padding: 0 var(--space-12);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-16);
+  background: var(--cream);
+  color: var(--ink);
+  font: var(--type-small);
+  font-weight: 700;
+}
+
 .error {
   font: var(--type-small);
   color: var(--rose);
