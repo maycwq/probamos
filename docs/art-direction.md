@@ -35,7 +35,7 @@ Scene tones (`--scene-*` in `src/styles/tokens.css`) are tonal passes of the ten
 | **la bancada** (phone) | the same construction, edge to edge: a strip of wall with the window, the back counter with a jar, plates and a plant on its wooden top, then the worktop, a terracotta tray with the waiting pieces, the slab and the cabinet with a towel. | wall and front are drawings with no pointer events; the worktop content keeps the slot hitboxes, selection, drag, tap, undo and confirm. At 390 × 844 the undo button stays above the confirm bar. |
 | **cartas** | a butter kitchen: tiled backsplash, an arched window, a shelf with jars and a plant, a counter with a plum cabinet, a bowl of dough, a utensil pot and a pile of recipe cards. The card stands on a wooden easel and casts its shadow on the tiles. | the card is still HTML so it can turn; the easel lip is drawn in a layer in front of it. Ramiro rises from behind the counter only after the card lands. |
 | **result** | Ramiro's stage: an arched proscenium with a valance and pennants, a round platform with steps, a spotlight on the backdrop; Ramiro celebrates on the platform with the maicena on its stand beside him. | a technical draw shows Ramiro in doubt and the stand empty: the alfajor stays at the stand. The winner, scores and check code stay on the plain ink half. |
-| **entry, nickname, reconnection, staff** | plain interface | a scene would add nothing to typing a code or confirming a delivery |
+| **entry, nickname, reconnection, station key** | plain interface | a scene would add nothing to typing a code |
 
 ## provisional complements
 
@@ -44,8 +44,8 @@ Nothing below exists in the Figma library. Each piece is built from flat shapes 
 | complement | file | where |
 | --- | --- | --- |
 | dish | `src/art/Dish.tsx` | bancada slots, stage and phone |
-| cake stand | `src/art/scene/Pedestal.tsx` | ojos niches, result prize |
-| low display stand, sweet contact shadow | `src/art/scene/DisplayStand.tsx` | bancada composition on the stage, result prize |
+| cake stand | `src/art/scene/Pedestal.tsx` | ojos niches |
+| low display stand, sweet contact shadow | `src/art/scene/DisplayStand.tsx` | bancada composition on the stage |
 | cake cover | `src/art/scene/Cloche.tsx` | ojos covers (steep sides so it hides any sweet's whole box) |
 | awning, wall shelf, jar, plant, rolling pin, towel, cabinet front | `src/art/scene/parts.tsx` | all scenes |
 | tiles, arched window, pendant lamp, glass dome, side table, doily, plate stack, utensil pot, trailing plant, bowl, card pile, contact shadow | `src/art/scene/room.tsx` | all scenes |

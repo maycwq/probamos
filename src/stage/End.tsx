@@ -15,19 +15,18 @@ export function End({ session }: { session: SessionView }) {
       <section className={styles.end} data-tone="calm" aria-label={e.cancelledAria}>
         <div className={styles.copy} role="status">
           <h1 className={styles.title}>{e.cancelled}</h1>
-          <p className={styles.text}>{t.ended[session.endedReason ?? 'operator']}</p>
+          <p className={styles.text}>{t.ended[session.endedReason ?? 'gone']}</p>
           <p className={styles.next}>{e.nextSoon}</p>
         </div>
         <Ramiro act="wait" className={styles.ramiro} />
       </section>
     );
   }
-  const delivered = session.award?.status === 'delivered';
   return (
     <section className={styles.end} aria-label={e.endedAria}>
       <Wordmark className={styles.mark} />
       <div className={styles.copy} role="status">
-        <h1 className={styles.title}>{delivered ? e.delivered : e.thanks}</h1>
+        <h1 className={styles.title}>{e.thanks}</h1>
         <p className={styles.line} aria-hidden="true"><SpeechText line={ramiroLine(lang, 'closing-group')} /></p>
         <p className={styles.next}>{e.next}</p>
       </div>

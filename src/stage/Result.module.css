@@ -30,11 +30,6 @@
   animation: rise 700ms var(--ease-out) 250ms both;
 }
 
-.prize {
-  transform-box: fill-box;
-  animation: rise 600ms var(--ease-out) 600ms both;
-}
-
 @keyframes rise {
   from {
     transform: translateY(12%);
@@ -43,8 +38,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .host,
-  .prize {
+  .host {
     animation: none;
   }
 }
@@ -182,35 +176,6 @@
 .points small {
   font-size: 0.55em;
   font-weight: 700;
-}
-
-.award {
-  margin-top: calc(var(--u) * 3);
-  padding: calc(var(--u) * 1.8) calc(var(--u) * 2.2);
-  border-radius: calc(var(--u) * 1.6);
-  background: var(--butter);
-  color: var(--ink);
-  max-width: calc(var(--u) * 48);
-}
-
-.awardTitle {
-  font: 900 calc(var(--u) * 2.4) / 1.15 var(--font);
-}
-
-.awardText {
-  margin-top: calc(var(--u) * 0.6);
-  font: 400 calc(var(--u) * 1.6) / 1.35 var(--font);
-}
-
-.awardText strong {
-  font-weight: 900;
-  letter-spacing: 0.08em;
-}
-
-.note {
-  margin-top: calc(var(--u) * 2.4);
-  font: 700 calc(var(--u) * 1.5) / 1.3 var(--font);
-  opacity: 0.85;
 }
 
 /* Ramiro's line, set in the column with its tail toward the stage he dances on. */

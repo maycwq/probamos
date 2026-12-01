@@ -6,12 +6,12 @@ When an open point is decided, move it to the decided list. When a decision chan
 
 ## differs from the spec
 
-- **The prize unit is reserved when the group closes, not when the first challenge starts.** The spec says the server reserves "ao iniciar a disputa" and also that a no-prize round must be announced before the vote. Reserving at the lock is the only moment that guarantees what the group was told before voting still holds at the start. If the group goes back to the lobby, is cancelled, ends in a technical draw or the prize is declined or not collected, the unit is released.
-- **A visitor who confirms "desistir" on the phone cancels the match at once.** The spec has the operator cancel when someone abandons. The phone asks for confirmation and states the consequence (no winner, no prize for anyone), so an explicit declaration ends the match the same way the operator would. Someone who just walks away is still a disconnection, handled by pause and the operator.
+- **The app has no prize, stock or delivery.** The spec reserves a unit of stock for each round, has the winner show a check code and the staff confirm the delivery. Here the alfajor is entirely the stand's business: the people running it hand one to the winner they see on the stage while there are any, and stop when they run out. Nothing in the app announces, reserves, counts or confirms a prize. That is also what lets the game run with nobody operating it, and later open to anyone on the internet.
+- **Nobody operates a round, and there is no staff screen.** The spec has an operator close the group, remove someone, pause, resume, cancel, move a seat to another phone and confirm the prize. Each of those now happens by itself or doesn't exist: three seats start the round and two start it from a phone; a lobby seat whose phone stays away for `lobbyGrace` (45 s) is freed; pauses resume by themselves when everyone is back, and one nobody resolves in `abandonAfter` (60 s) ends the match without a winner; every result closes itself after `resultHold`; the next round opens `nextRoundDelay` after that. There is no device handover: a phone that dies mid-match is a disconnection like any other.
+- **A visitor who confirms "desistir" on the phone cancels the match at once.** The spec has the operator cancel when someone abandons. The phone asks for confirmation and states the consequence (no winner for anyone). Someone who just walks away is a disconnection: the pause waits `abandonAfter` and then ends the match the same way.
 - **A preparation that times out pauses without using a replacement.** No clock had started, so nothing was unfair yet; resuming retries the same challenge. Only invalidated challenges count toward the two replacements.
 - **There is no readiness check.** After the vote the stage and the phones explain the chosen game for `introHold` (8 s) and the match starts by itself. The spec asks everyone to confirm they are ready; in practice that was one more wait in a 3-minute round, and anyone who doesn't want to play can still leave from the phone.
 - **What a phone has marked counts when time runs out, in all three games.** The spec says so for la bancada; ojos and the cards now work the same way. "terminei" is optional: it locks the answer and lets the stage move on before the deadline.
-- **The table can start a round without the staff.** With three seats taken the vote opens by itself; with two, any phone can tap "começar com 2". The staff turns this off on `/ops` ("a mesa começa sozinha") and then only "fechar grupo e abrir votação" starts a round, as in the spec.
 
 ## decided
 
@@ -19,7 +19,7 @@ When an open point is decided, move it to the decided list. When a decision chan
 
 - **"Lost the effective window" means offline longer than `disconnectGrace`** while a challenge is open and the person still had something to do. A reload or a screen lock shorter than that changes nothing. Someone who had already locked an answer with "terminei" can drop without invalidating the challenge; someone with only a marked answer could still change it, so they count as still playing.
 - **The stage counts as a participant for fairness.** If it drops during an open challenge for longer than the grace period, everyone pauses and the challenge is replaced: in ojos and bancada the stage is what people look at.
-- **Pauses caused by connections resume by themselves** once everyone in play and the stage are back, after `resumeDelay`. A pause started by the staff waits for the staff.
+- **Pauses resume by themselves** once everyone in play and the stage are back, after `resumeDelay`. The stage and the phones say how long the pause still waits before giving up.
 - **After a pause during the vote or the intro, the window starts over** with its full duration. Votes already given are kept.
 - **Games without enough approved content are shown as "em preparação" and cannot be voted.** In production that is all three until content is approved, unless `ALLOW_DEVELOPMENT_CONTENT=1`.
 - **The `rev` a command carries is informational.** Validity is decided by session, seat, challenge id, phase and deadline; another player's answer bumping the revision must not reject yours.
@@ -29,16 +29,13 @@ When an open point is decided, move it to the decided list. When a decision chan
 
 - **Markers:** A is a guava circle, B a butter square, C a lilac triangle, each with an ink outline, the letter, and a cream rim outside it. The spec asks for letter + shape + color and never color alone but doesn't draw them. The rim keeps a marker visibly filled on a surface of its own color (A on the guava lobby, B on the butter cards table).
 - **Each phone's identity bar takes its marker color.** The same letter, shape, color and nickname appear on the stage and on the phone.
-- **Nickname filter:** a short list of obvious offensive words in Portuguese, Spanish and English, compared without accents or spacing. It catches the obvious; the staff still watches the stage.
+- **Nickname filter:** a short list of obvious offensive words in Portuguese, Spanish and English, compared without accents or spacing. It catches the obvious; whoever is at the stand still sees the stage.
 - **Phones join through one canonical address, https://www.probamos.fun (`PUBLIC_URL` in `.env.production`), never through the notebook's.** The game server builds one join link from that address and the round's code; the QR code, the address printed on stage and the typed code all lead to it, so they can't disagree. The www form is the canonical one because `probamos.fun` redirects to it, and a QR should not cost a phone an extra hop. Production refuses to start without it, or with `http`, `localhost` or a private network address. The temporary round code stays as the alternative to the camera. In development the link falls back to the stage page's own address.
-- **Hosting costs nothing: Vercel Hobby for the pages, Render Free for the game server, Neon Free for the data.** Render + Neon keeps the referee exactly as it is; Cloudflare Durable Objects would be a stronger fit but needs a rewrite of transport and storage. Details and limits in [hosting.md](hosting.md).
-- **A delivery is confirmed to the staff only once the database has it.** Stock, reservations, deliveries and rounds are written behind the referee to Postgres; staff replies wait for the write. If it doesn't land in 8 s the staff is told to hold the prize, a red band stays on the staff screen while the database is unreachable, and confirming again is safe.
-- **A restart ends the round in progress without a winner.** Its clocks lived in the process; resuming after an unknown gap would not be fair. The round is recorded as interrupted, its unit goes back to stock, and phones that reconnect are told why. The stage opens a new round by itself.
+- **Hosting costs nothing: Vercel Hobby for the pages, Render Free for the game server, and nothing stored.** Render keeps the referee exactly as it is; Cloudflare Durable Objects would be a stronger fit but needs a rewrite of the transport. Details and limits in [hosting.md](hosting.md).
+- **A restart ends the round in progress without a winner.** Its clocks lived in the process; resuming after an unknown gap would not be fair. Phones that reconnect are told the round is over, and the stage opens a new round by itself.
 - **The pages are on Vercel; the game server is a separate long-running process.** Vercel WebSocket connections end after a few minutes and can land on different instances, and the referee is one process with the round in memory and its own clocks. The pages find the server through `VITE_GAME_SERVER`; the production build on Vercel stops if it is missing.
-- **The station key protects `/stage` and `/ops`.** Without it a visitor's phone could pose as the stage or the staff. In development the key is `dev`.
-- **The team gets in with one link, with nothing to type.** `www.probamos.fun/equipe#…` opens the staff screen on a phone and the stage on a notebook, so nobody chooses; it can be sent to the team's group chat ahead of time, or read as a QR on the screen of someone already in. Each device that opens it gets a credential of its own (the server keeps only a hash) and is listed on `/ops` as "celular 1", "notebook 1"…, removable one by one; removing one closes its screen at once. The link never expires, because an expired link with the organizer away would lock the team out on the day; if it leaks, "trocar link" stops it and keeps everyone already in. Its code is derived from the station key and a counter, so no new secret is stored, and a new station key also makes a new link. The station key still works. This replaces the two-minute single-use pairing QR of phase 2: one way in instead of two.
-- **Round codes are five letters, swap codes eight digits.** Letters exclude I, L, O and U (no 1/0 confusion, fewer accidental words) and a short blocked-word list is checked; digits can't be mistaken for a round code, so both are typed in the same field. A phone that types five wrong swap codes is refused for the rest of its connection.
-- **Device handover** uses a single-use code shown on `/ops` as a QR, valid for two minutes, and only while the match is paused. The old phone is told its seat moved and keeps nothing.
+- **The station key protects `/stage`.** The stage shows the round's code; without the key anyone who opened `/stage` from anywhere could read it and take a seat. The notebook gets in once through a link that carries the key (`/stage#key=…`) and keeps it. In development the key is `dev`. An open internet version needs rooms instead: each stage with its own round and code, and no key.
+- **Round codes are five letters**, without I, L, O and U (no 1/0 confusion, fewer accidental words), and a short blocked-word list is checked.
 - **What a phone keeps:** the credential in local storage, unconfirmed text and arrangements in session storage, all under one prefix that is wiped when the seat ends.
 
 ### ojos de confitero
@@ -67,12 +64,10 @@ When an open point is decided, move it to the decided list. When a decision chan
 - **The back of the card only exists after the window closes,** so the flip cannot show it early. The illustration area says "em produção" until a real illustration exists. Once a card has an approved illustration, the stage receives its reference during preparation and decodes it before ACKing; phones never receive it before the flip.
 - **The guess field and the confirm button sit in the upper half of the phone** so the virtual keyboard never covers them. Autocorrect and spell check are off: they would change Portuguese words on their own.
 
-### result and prize
+### result
 
-- **The winner's phone shows a four-character check code** that also appears on `/ops`. The staff checks it on the device, not on a screenshot.
-- **A result without a prize closes itself after `resultHold`** so borrowed phones are freed; the staff can open the next round sooner. An award waits for the staff with no automatic expiry, as the spec asks.
-- **Declining a prize asks for a short reason** from a fixed list (already received one today, event policy, other). The result stays, the unit goes back, nobody else gets it.
-- **Pending awards survive a server restart.** Their reservation is kept and `/ops` lists them so the staff can deliver or close them by hand.
+- **Every result closes itself after `resultHold`** (60 s) so borrowed phones are freed, and the next round opens `nextRoundDelay` (8 s) later. The winner's name is on the stage for the whole time, which is what the stand needs to hand anything over.
+- **Ramiro never promises a prize.** His lines talk about the game and the curiosity; the result stage has no alfajor on a pedestal. Whatever the stand gives is the stand's call.
 
 ### visual system
 
@@ -85,23 +80,22 @@ When an open point is decided, move it to the decided list. When a decision chan
 
 The [UX review](https://claude.ai/artifact/Rd58qoZ8QT9bwB55g4GeB8) found friction we had been normalizing; these are the changes that take hours.
 
-- **The next round opens by itself** `nextRoundDelay` (8 s) after a round ends: delivered, closed without a prize, not collected or cancelled. The stage's "the next round opens in a moment" is now true, and the staff only acts on exceptions. Opening it earlier from `/ops` still works and never opens two.
-- **The check code is no longer on the public stage.** Only the winner's phone and `/ops` show it. On the phone it sits beside a running clock, so the staff checks a live screen: a screenshot or a photo of another phone shows a frozen time.
-- **Removing someone waits 5 s with an undo**, and the seat stays theirs until then; closing the group waits for it. "Not collected" asks first with buttons that say what happens ("Encerrar sem entregar" / "Voltar"), and sits apart from "alfajor entregue". Cancelling a round asks with "Cancelar rodada" / "Continuar rodada" and says whether a prize goes back to stock.
+- **The next round opens by itself** `nextRoundDelay` (8 s) after a round ends. The stage's "the next round opens in a moment" is true.
 - **No receipt ids on players' screens.** "Position 2 registered" already says the answer arrived; the id was system noise.
 - **The bancada hint is above the board**, where the confirm button can't cover it, and changes to "now tap the plate where it goes" once a sweet is picked: the tap alternative to dragging is visible.
 - **The station key field is a password field** a password manager can fill and save, with a show/hide toggle. The key is stored on the device only after the server accepts it, and may arrive in the address fragment (`#key=`), never in the query string.
-- **A device-swap code is typed in the same field as a round code** at `/play` (8 digits against 5 letters), and the staff screen says "open www.probamos.fun/play and type the code" instead of a path. A complete code goes on by itself; a short one says how long it should be.
+- **A complete round code goes on by itself** at `/play`; a short one says how long it should be.
 
 ### after the UX review (phase 2)
 
-The changes that take days: one rule for answering, fewer waits before playing, and getting the staff's devices in without the key.
+The changes that take days: one rule for answering and fewer waits before playing.
 
 - **One rule for answering in every game:** what is marked when time runs out counts; "terminei" locks it early. Ojos sends each tap as a draft, the cards send the guess as it is typed (debounced), la bancada already did. A phone that reloads gets its marked answer back.
-- **No readiness check, no staff gate to start.** See "differs from the spec": the vote opens when the table fills (or when two people tap "começar com 2") and the match starts after an 8 s intro. The staff can turn self-start off for a supervised setup.
-- **The team comes in through one link** (phones and the stage notebook), and devices can be removed one by one; see "entry and identity".
-- **Stock is adjusted with −1 and +1** for the common case of one alfajor in or out, with "contei na barraca" for a full recount. The count field says when it holds a number that hasn't been saved.
-- **Switches on `/ops` move when tapped** and go back if the server refuses, instead of waiting a round trip.
+- **No readiness check, no gate to start.** See "differs from the spec": the vote opens when the table fills (or when two people tap "começar com 2") and the match starts after an 8 s intro.
+
+### without an operator (phase 3)
+
+Taken further, the review's direction leaves nobody to operate the game at all: the alfajor stays at the stand, outside the app. See "differs from the spec". What went away: the staff screen (`/ops`), stock and reservations, the check code and delivery, device handover and its swap codes, staff pairing and the team link, and the Postgres store that only existed for stock and deliveries. What came in: a lobby seat freed when its phone stays away, a pause that gives up after `abandonAfter` and says so on screen, and the stage's language chosen on the stage's own lobby.
 
 ## open
 
@@ -109,8 +103,7 @@ The changes that take days: one rule for answering, fewer waits before playing, 
 - Two validated bancada compositions plus extras, tested on 320 to 390 px phones.
 - Verb selection, Portuguese meanings and synonyms, and action illustrations for every card; at least five regular cards, three extras and reserves.
 - Real durations for every parameter in `TIMINGS`, measured with visitors.
-- Initial stock, who confirms deliveries, and whether there is a one-prize-per-person policy.
-- Creating the Neon and Render services with the team's accounts, and the first deploy of both parts (`docs/hosting.md`).
+- Rooms for an open internet version: each stage with its own round and join code, no station key.
 - Whether the project is non-commercial in the sense of Vercel's Hobby terms (see `docs/hosting.md`).
 - The stand's connection for the notebook (Wi-Fi or hotspot); the phones use their own data or any network.
 - iOS Safari and Android Chrome on real devices, joining by QR on the final domain.
@@ -118,7 +111,7 @@ The changes that take days: one rule for answering, fewer waits before playing, 
 
 ## languages and Ramiro's voice
 
-- **Each phone chooses its language; the stage has one language per round.** The team sets it between rounds; the server refuses a change during a match. See [languages.md](languages.md).
+- **Each phone chooses its language; the stage has one language per round.** It is chosen at the bottom of the stage's lobby, between rounds; the server refuses a change during a match. See [languages.md](languages.md).
 - **The cards rule is unchanged:** Spanish verbs, Portuguese guesses, checked against the approved Portuguese answers. Every language now says so explicitly. Accepting other answer languages needs approved keys per language, normalization per language and a fairness decision; the requirements are in [languages.md](languages.md).
 - **Ramiro speaks in short optional lines tied to real states,** kept apart from functional text. Silent during the challenge and during technical problems; never mocking a miss. French lines need native review.
 - **Information that belongs to the place is drawn into it:** in la bancada the counts and the scoring rule are an order ticket clipped to the kitchen wall, and the attempts hang as order tickets at the reveal. Timers, phase labels and the participant rail stay stable interface.

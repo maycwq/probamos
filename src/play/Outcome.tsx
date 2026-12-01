@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react';
 import { Marker } from '../art/Marker.tsx';
 import { Wordmark } from '../art/Wordmark.tsx';
-import { LANG_TAG, listNames, useLang, useT, type Lang } from '../i18n/lang.tsx';
+import { listNames, useLang, useT, type Lang } from '../i18n/lang.tsx';
 import { ramiroLine } from '../i18n/ramiro.ts';
 import { PhoneLine } from '../ui/Speech.tsx';
 import { LangChoice } from './LangChoice.tsx';
@@ -35,50 +34,14 @@ export function Paused({ session, now }: { session: SessionView; now: number }) 
 
 export function Result({ session, you }: { session: SessionView; you: YouView }) {
   const result = session.result!;
-  const award = session.award;
   const iWon = result.winnerSeat === you.seat;
   const winner = session.seats.find((s) => s.seat === result.winnerSeat);
   const myScore = result.scores[you.seat as SeatIndex] ?? 0;
   const t = useT();
   const lang = useLang();
 
-  if (iWon && award?.status === 'pending') {
-    return (
-      <main className={styles.screen}>
-        <p className={styles.kicker}>{t.games[result.game].name}</p>
-        <h1 className={styles.title}>{t.outcome.won}</h1>
-        <section className={out.claim} aria-labelledby="claim-title">
-          <h2 id="claim-title" className={out.claimTitle}>{t.outcome.showStaff}</h2>
-          <div className={out.claimId}>
-            <Marker seat={you.seat} size={56} />
-            <span className={out.claimName}>{you.nickname}</span>
-          </div>
-          <p className={out.claimLabel}>{t.outcome.checkCode}</p>
-          <p className={out.code} aria-label={award.checkCode.split('').join(' ')}>{award.checkCode}</p>
-          <LiveClock />
-          <p className={styles.quiet}>{t.outcome.sameCode}</p>
-        </section>
-        <PhoneLine act="victory" line={ramiroLine(lang, 'you-won')} />
-      </main>
-    );
-  }
-
-  let title: string;
-  let detail: string;
-  if (result.technicalDraw) {
-    title = t.outcome.draw;
-    detail = t.outcome.drawText;
-  } else if (iWon) {
-    title = t.outcome.won;
-    detail =
-      award?.status === 'delivered' ? t.outcome.delivered
-      : award?.status === 'declined' ? t.outcome.declined
-      : session.prize.mode === 'unprized' ? t.outcome.unprized
-      : t.outcome.kept;
-  } else {
-    title = t.outcome.someoneWon(winner?.nickname ?? '');
-    detail = t.outcome.youScored(myScore);
-  }
+  const title = result.technicalDraw ? t.outcome.draw : iWon ? t.outcome.won : t.outcome.someoneWon(winner?.nickname ?? '');
+  const detail = result.technicalDraw ? t.outcome.drawText : t.outcome.youScored(myScore);
 
   return (
     <main className={styles.screen}>
@@ -106,11 +69,7 @@ export function Ended({ ending, onAgain, lang, onLang }: { ending: { reason: Res
   let title = t.outcome.thanks;
   let detail = t.outcome.free;
   let thanked = true;
-  if (ending.reason === 'replaced') {
-    title = t.outcome.replaced;
-    detail = t.outcome.replacedText;
-    thanked = false;
-  } else if (ending.ended && ending.ended !== 'closed') {
+  if (ending.ended && ending.ended !== 'closed') {
     title = t.outcome.endedTitle;
     detail = t.outcome.endedText(t.ended[ending.ended] ?? '');
     thanked = false;
@@ -140,24 +99,3 @@ export function Ended({ ending, onAgain, lang, onLang }: { ending: { reason: Res
   );
 }
 
-
-/**
- * A clock that keeps running beside the check code. The staff sees it move on the
- * phone itself, which a screenshot or a photo of the screen can't do.
- */
-function LiveClock() {
-  const t = useT();
-  const lang = useLang();
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(new Date()), 1000);
-    return () => window.clearInterval(id);
-  }, []);
-  const time = now.toLocaleTimeString(LANG_TAG[lang], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-  return (
-    <p className={out.clock}>
-      <span className={out.clockDot} aria-hidden="true" />
-      {t.outcome.liveTime(time)}
-    </p>
-  );
-}

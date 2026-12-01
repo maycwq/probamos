@@ -77,32 +77,26 @@ export function Lobby({ session, you, send }: { session: SessionView; you: YouVi
           </ul>
         )}
       </section>
-      {session.selfStart ? (
-        session.seats.length >= MIN_PLAYERS ? (
-          <div className={styles.actions}>
-            <p className={styles.quiet} role="status">{t.lobby.selfTwo}</p>
-            {startError && <p className={styles.error} role="alert">{startError}</p>}
-            <button
-              type="button"
-              className={styles.primary}
-              disabled={starting}
-              onClick={async () => {
-                setStarting(true);
-                const reply = await send({ c: 'start' });
-                setStarting(false);
-                setStartError(reply.ok ? '' : (reply.code && t.reject[reply.code]) || '');
-              }}
-            >
-              {t.lobby.startWith(session.seats.length)}
-            </button>
-          </div>
-        ) : (
-          <p className={styles.quiet} role="status">{t.lobby.selfOne}</p>
-        )
+      {session.seats.length >= MIN_PLAYERS ? (
+        <div className={styles.actions}>
+          <p className={styles.quiet} role="status">{t.lobby.selfTwo}</p>
+          {startError && <p className={styles.error} role="alert">{startError}</p>}
+          <button
+            type="button"
+            className={styles.primary}
+            disabled={starting}
+            onClick={async () => {
+              setStarting(true);
+              const reply = await send({ c: 'start' });
+              setStarting(false);
+              setStartError(reply.ok ? '' : (reply.code && t.reject[reply.code]) || '');
+            }}
+          >
+            {t.lobby.startWith(session.seats.length)}
+          </button>
+        </div>
       ) : (
-        <p className={styles.quiet} role="status">
-          {t.lobby.status}
-        </p>
+        <p className={styles.quiet} role="status">{t.lobby.selfOne}</p>
       )}
     </main>
   );

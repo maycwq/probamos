@@ -25,7 +25,6 @@ interface Ending {
 export function Play() {
   const params = new URLSearchParams(location.search);
   const [joinCode, setJoinCode] = useState(() => params.get('c')?.toUpperCase() ?? '');
-  const handoverCode = params.get('h');
   const [ending, setEnding] = useState<Ending | null>(null);
   const [leaving, setLeaving] = useState(false);
   // Each phone speaks its own language; nobody else's screen changes with it.
@@ -42,7 +41,7 @@ export function Play() {
         phoneStorage.setResume(resume);
         setEnding(null);
       },
-      // The seat is over (or moved to another phone): forget everything this phone kept.
+      // The seat is over: forget everything this phone kept.
       onReset: (reason, ended) => {
         phoneStorage.wipe();
         setEnding({ reason, ended, last: lastSession.current ?? undefined });
@@ -56,14 +55,6 @@ export function Play() {
 
   const me = session?.seats.find((s) => s.participantId === view?.you?.participantId);
   useAssetAck(session, 'play', !!me?.loading, station.send);
-
-  // Handover links (?h=CODE) claim a seat on this phone once the socket is up.
-  const claimed = useRef(false);
-  useEffect(() => {
-    if (!handoverCode || claimed.current || station.status !== 'open' || view?.you) return;
-    claimed.current = true;
-    station.send({ c: 'claim-handover', code: handoverCode });
-  }, [handoverCode, station, view?.you]);
 
   useEffect(() => {
     document.title = '¿probamos?';
@@ -131,7 +122,6 @@ export function Play() {
       screen = <Paused session={session} now={now} />;
       break;
     case 'result':
-    case 'award':
       screen = <Result session={session} you={you} />;
       break;
     default:
@@ -148,7 +138,7 @@ export function Play() {
             {t.shell.youAre(marker.letter, marker.shape)}
           </span>
         </div>
-        {session.phase !== 'result' && session.phase !== 'award' && (
+        {session.phase !== 'result' && (
           <button type="button" className={styles.headerAction} onClick={() => setLeaving(true)}>
             {t.shell.leave}
           </button>

@@ -1,24 +1,24 @@
-// One competition round on the stand: from the QR on the stage to the alfajor.
+// One competition round: from the QR on the stage to the winner.
 // The session is the referee. Clients send intentions; only this file decides
-// phases, deadlines, which answers count, scores, results and awards.
+// phases, deadlines, which answers count, scores and results. Nobody operates it:
+// every wait ends by itself (a seat left empty, a pause nobody resolves).
 
 import { randomBytes, randomUUID } from 'node:crypto';
 import { checkNickname, containsBlocked } from '../src/shared/nickname.ts';
 import type {
-  AnswerPayload, AwardView, ChallengeMode, ChallengeView, Command, ContentStatus,
+  AnswerPayload, ChallengeMode, ChallengeView, Command, ContentStatus,
   PauseView, Receipt, RejectCode, Reply, Reset, ResultView, SessionPhase, SessionView, YouView,
 } from '../src/shared/protocol.ts';
 import {
   GAME_IDS, MAX_PLAYERS, MAX_REPLACEMENTS, MAX_TIEBREAKS, MIN_PLAYERS, regularRoundCount, type GameId,
 } from '../src/shared/rules.ts';
-import { fallbackNickname, MARKERS, SEATS, type SeatIndex } from '../src/shared/seats.ts';
+import { fallbackNickname, SEATS, type SeatIndex } from '../src/shared/seats.ts';
 import type { Timings } from '../src/shared/timings.ts';
 import type { Clock } from './clock.ts';
 import type { Pool } from './content/types.ts';
 import type { Audience, ChallengeRun, GameEngine } from './games/types.ts';
-import type { Ledger } from './ledger.ts';
 
-export type Actor = { role: 'play'; participantId: string } | { role: 'stage' } | { role: 'ops' };
+export type Actor = { role: 'play'; participantId: string } | { role: 'stage' };
 
 export interface SessionOptions {
   sessionId: string;
@@ -28,15 +28,12 @@ export interface SessionOptions {
   engines: Record<GameId, GameEngine>;
   allowedContent: ReadonlySet<ContentStatus>;
   clock: Clock;
-  ledger: Ledger;
   random: () => number;
   isStageConnected: () => boolean;
   notify: () => void;
   revoke: (participantId: string, reason: Reset['reason'], ended?: SessionView['endedReason']) => void;
   /** Told once, synchronously, when the round has ended for good (closed or cancelled). */
   ended?: () => void;
-  /** Whether the table may start the round itself; the staff can turn it off. Default on. */
-  selfStart?: () => boolean;
 }
 
 interface Participant {
@@ -47,7 +44,6 @@ interface Participant {
   nicknameNotice?: 'duplicate' | 'invalid';
   token: string;
   connected: boolean;
-  ready: boolean;
   vote?: GameId;
   score: number;
   tiebreakScore: number;
@@ -65,7 +61,6 @@ interface VoteState {
 
 interface PauseState extends PauseView {
   from: SessionPhase;
-  byOperator: boolean;
 }
 
 const MATCH_PHASES: ReadonlySet<SessionPhase> = new Set(['preparing', 'active', 'reveal']);
@@ -75,19 +70,13 @@ const STAGE = 'stage';
 // Round codes are read off a screen and typed by hand: letters only, without the ones
 // that pass for each other or for digits (I/L/1, O/0, U/V), and never an offensive word.
 const LETTERS = 'ABCDEFGHJKMNPQRSTVWXYZ';
-// Device-swap codes are digits, so the same field tells the two apart.
-const DIGITS = '0123456789';
 
-function shortCode(length: number, alphabet = LETTERS): string {
+function shortCode(length: number): string {
   for (;;) {
     const bytes = randomBytes(length);
-    const code = Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
+    const code = Array.from(bytes, (b) => LETTERS[b % LETTERS.length]).join('');
     if (!containsBlocked(code)) return code;
   }
-}
-
-export function swapCode(): string {
-  return shortCode(8, DIGITS);
 }
 
 export class Session {
@@ -101,8 +90,6 @@ export class Session {
   private vote?: VoteState;
   private readyDeadlineAt?: number;
   private game?: GameId;
-  private prize: SessionView['prize'];
-  private reserved = false;
 
   private stageOfRounds: 'regular' | 'tiebreak' = 'regular';
   private regularDone = 0;
@@ -116,13 +103,15 @@ export class Session {
   private failures = 0;
   private pause?: PauseState;
   private result?: ResultView;
-  private award?: AwardView;
   private endedReason?: SessionView['endedReason'];
 
   private timer: unknown;
   private boundaryTimer: unknown;
   private resumeTimer: unknown;
+  private giveUpTimer: unknown;
   private graceTimers = new Map<string, unknown>();
+  /** Lobby seats whose phone went away: freed if it doesn't come back in time. */
+  private lobbyTimers = new Map<string, unknown>();
   private replies = new Map<string, Reply>();
   private notifyQueued = false;
 
@@ -130,8 +119,6 @@ export class Session {
     this.o = options;
     this.sessionId = options.sessionId;
     this.joinCode = options.joinCode;
-    const prospect = options.ledger.prospect();
-    this.prize = prospect.prized ? { mode: 'prized' } : { mode: 'unprized', reason: prospect.reason };
   }
 
   // ---------- reading ----------
@@ -160,12 +147,6 @@ export class Session {
   seatOf = (participantId: string): SeatIndex | undefined => this.participant(participantId)?.seat;
 
   view(audience: Audience, participantId?: string): { session: SessionView; you?: YouView } {
-    // Before the roster is locked the prize condition follows stock and settings live,
-    // so the lobby always announces what would happen if the group started now.
-    if (this.phase === 'lobby') {
-      const prospect = this.o.ledger.prospect();
-      this.prize = prospect.prized ? { mode: 'prized' } : { mode: 'unprized', reason: prospect.reason };
-    }
     const run = this.challenge;
     const session: SessionView = {
       sessionId: this.sessionId,
@@ -178,7 +159,6 @@ export class Session {
         participantId: p.participantId,
         nickname: p.nickname,
         connected: p.connected,
-        ready: p.ready,
         voted: p.vote !== undefined,
         inPlay: run ? run.inPlay.includes(p.participantId) : true,
         committed: run ? run.answers.has(p.participantId) : false,
@@ -187,8 +167,6 @@ export class Session {
         tiebreakScore: p.tiebreakScore,
       })),
       stageLoading: this.phase === 'preparing' && this.pendingAcks.has(STAGE),
-      prize: this.prize,
-      selfStart: this.selfStart(),
       contentStatus: this.o.allowedContent.has('development') ? 'development' : 'approved',
       timings: this.o.timings,
       game: this.game,
@@ -196,7 +174,6 @@ export class Session {
       revealUntil: this.phase === 'reveal' ? this.revealUntil : undefined,
       readyDeadlineAt: this.phase === 'ready' ? this.readyDeadlineAt : undefined,
       result: this.result,
-      award: this.award,
       endedReason: this.endedReason,
     };
     if (this.vote) {
@@ -206,7 +183,7 @@ export class Session {
     }
     if (run && !run.invalidated) session.challenge = this.challengeView(run, audience);
     if (this.pause) {
-      const { from: _from, byOperator: _by, ...pause } = this.pause;
+      const { from: _from, ...pause } = this.pause;
       session.pause = pause;
     }
     let you: YouView | undefined;
@@ -259,7 +236,6 @@ export class Session {
       ...named,
       token: randomBytes(24).toString('base64url'),
       connected: true,
-      ready: false,
       score: 0,
       tiebreakScore: 0,
     };
@@ -278,16 +254,6 @@ export class Session {
     return { nickname: fallback, nicknameKey: checkNickname(fallback).key, nicknameNotice: check.ok ? ('duplicate' as const) : ('invalid' as const) };
   }
 
-  /** Device handover: the seat keeps everything, the old credential stops working. */
-  rotateCredential(participantId: string): string | undefined {
-    const p = this.participant(participantId);
-    if (!p || this.isTerminal()) return undefined;
-    p.token = randomBytes(24).toString('base64url');
-    this.o.revoke(participantId, 'replaced');
-    this.touch();
-    return p.token;
-  }
-
   // ---------- connections ----------
 
   participantConnection(participantId: string, connected: boolean): void {
@@ -296,6 +262,7 @@ export class Session {
     p.connected = connected;
     if (connected) this.clearGrace(participantId);
     else this.startGraceIfAffected(participantId);
+    this.holdLobbySeat(p);
     this.reconsiderResume();
     // A full table whose last person comes back starts by itself.
     if (connected) this.maybeAutoStart();
@@ -323,8 +290,28 @@ export class Session {
     this.graceTimers.set(key, this.o.clock.setTimeout(() => {
       this.graceTimers.delete(key);
       const seat = key === STAGE ? undefined : this.participant(key)?.seat;
-      this.pauseMatch(key === STAGE ? 'stage' : 'connection', seat === undefined ? [] : [seat], false);
+      this.pauseMatch(key === STAGE ? 'stage' : 'connection', seat === undefined ? [] : [seat]);
     }, this.o.timings.disconnectGrace));
+  }
+
+  /**
+   * In the lobby a seat is only a promise: one whose phone stays away longer than
+   * lobbyGrace is freed, so nobody who walked off can hold the table. A screen lock
+   * or a reload shorter than that keeps it.
+   */
+  private holdLobbySeat(p: Participant): void {
+    const handle = this.lobbyTimers.get(p.participantId);
+    if (handle !== undefined) this.o.clock.clearTimeout(handle);
+    this.lobbyTimers.delete(p.participantId);
+    if (p.connected || this.phase !== 'lobby') return;
+    this.lobbyTimers.set(p.participantId, this.o.clock.setTimeout(() => {
+      this.lobbyTimers.delete(p.participantId);
+      if (this.phase !== 'lobby' || p.connected || !this.participant(p.participantId)) return;
+      this.removeParticipant(p, 'removed');
+      // The ones still here may now be a full table, or enough to start.
+      this.maybeAutoStart();
+      this.touch();
+    }, this.o.timings.lobbyGrace));
   }
 
   private clearGrace(key: string): void {
@@ -349,9 +336,7 @@ export class Session {
     const ok = (receipt?: Receipt): Reply => ({ t: 'reply', eventId, ok: true, receipt });
     const no = (code: RejectCode, message: string): Reply => ({ t: 'reply', eventId, ok: false, code, message });
 
-    if (this.isTerminal() && cmd.c !== 'deliver' && cmd.c !== 'decline' && cmd.c !== 'not-collected') {
-      return no('session-ended', 'Esta rodada já terminou.');
-    }
+    if (this.isTerminal()) return no('session-ended', 'Esta rodada já terminou.');
 
     if (actor.role === 'play') {
       const p = this.participant(actor.participantId);
@@ -377,15 +362,7 @@ export class Session {
           this.touch();
           return ok();
         }
-        case 'ready': {
-          // Older phones still send it; the introduction runs on its own clock.
-          if (this.phase !== 'ready') return no('wrong-phase', 'Não é hora de confirmar.');
-          p.ready = true;
-          this.touch();
-          return ok();
-        }
         case 'start':
-          if (!this.selfStart()) return no('wrong-phase', 'A equipe começa esta rodada.');
           return this.lock(eventId);
         case 'ack':
           return this.ack(p.participantId, cmd.challengeId) ? ok() : no('stale-challenge', 'Esse desafio não está sendo preparado.');
@@ -398,41 +375,8 @@ export class Session {
       }
     }
 
-    if (actor.role === 'stage') {
-      if (cmd.c !== 'ack') return no('bad-request', 'Comando desconhecido.');
-      return this.ack(STAGE, cmd.challengeId) ? ok() : no('stale-challenge', 'Esse desafio não está sendo preparado.');
-    }
-
-    switch (cmd.c) {
-      case 'lock':
-        return this.lock(eventId);
-      case 'remove': {
-        const p = this.participants.find((o) => o.seat === cmd.seat);
-        if (!p) return no('bad-request', 'Essa vaga está vazia.');
-        if (!['lobby', 'voting', 'ready'].includes(this.phase)) return no('wrong-phase', 'Durante a disputa, cancele a partida.');
-        this.leave(p, 'removed');
-        return ok();
-      }
-      case 'pause':
-        if (!['voting', 'ready', 'preparing', 'active', 'reveal'].includes(this.phase)) return no('wrong-phase', 'Não há o que suspender agora.');
-        this.pauseMatch('operator', [], true);
-        return ok();
-      case 'resume':
-        if (this.phase !== 'paused') return no('wrong-phase', 'A partida não está suspensa.');
-        if (!this.everyoneConnected()) return no('not-connected', 'Ainda falta alguém conectar.');
-        this.resume();
-        return ok();
-      case 'cancel':
-        this.cancel('operator');
-        return ok();
-      case 'deliver':
-        return this.deliver(eventId);
-      case 'decline':
-      case 'not-collected':
-        return this.closeAward(eventId, cmd.c === 'decline' ? 'declined' : 'not-collected', cmd.c === 'decline' ? cmd.reason : 'não retirado');
-      default:
-        return no('bad-request', 'Comando desconhecido.');
-    }
+    if (cmd.c !== 'ack') return no('bad-request', 'Comando desconhecido.');
+    return this.ack(STAGE, cmd.challengeId) ? ok() : no('stale-challenge', 'Esse desafio não está sendo preparado.');
   }
 
   private leave(p: Participant, reason: Reset['reason'] = 'session-ended'): void {
@@ -451,6 +395,9 @@ export class Session {
   private removeParticipant(p: Participant, reason: Reset['reason']): void {
     this.participants = this.participants.filter((o) => o !== p);
     this.clearGrace(p.participantId);
+    const handle = this.lobbyTimers.get(p.participantId);
+    if (handle !== undefined) this.o.clock.clearTimeout(handle);
+    this.lobbyTimers.delete(p.participantId);
     this.o.revoke(p.participantId, reason);
   }
 
@@ -463,15 +410,8 @@ export class Session {
     if (!this.participants.every((p) => p.connected)) return no('not-connected', 'Alguém da mesa está desconectado.');
     const eligible = this.eligibleGames();
     if (!eligible.length) return no('not-eligible', 'Nenhum jogo tem conteúdo liberado.');
-    // The reservation is taken when the group closes, the moment the prize condition
-    // is announced to them, so what they were told before voting still holds at the start.
-    const prospect = this.o.ledger.prospect();
-    this.prize = prospect.prized ? { mode: 'prized' } : { mode: 'unprized', reason: prospect.reason };
-    if (this.prize.mode === 'prized') {
-      this.reserved = this.o.ledger.reserve(this.sessionId);
-      if (!this.reserved) this.prize = { mode: 'unprized', reason: 'no-stock' };
-    }
-    this.o.ledger.roundOpened(this.sessionId, this.participants.length, this.prize.mode === 'prized');
+    for (const handle of this.lobbyTimers.values()) this.o.clock.clearTimeout(handle);
+    this.lobbyTimers.clear();
     this.phase = 'voting';
     this.vote = { eligible, deadlineAt: this.o.clock.now() + this.o.timings.voteWindow, closed: false };
     this.setTimer(this.o.timings.voteWindow, () => this.closeVote());
@@ -515,32 +455,23 @@ export class Session {
     });
   }
 
-  private selfStart(): boolean {
-    return this.o.selfStart?.() ?? true;
-  }
-
-  /** A full table starts by itself when the staff lets the table start. */
+  /** A full table starts by itself. */
   maybeAutoStart(): void {
-    if (this.phase !== 'lobby' || !this.selfStart()) return;
+    if (this.phase !== 'lobby') return;
     if (this.participants.length < MAX_PLAYERS || !this.participants.every((p) => p.connected)) return;
     this.lock(randomUUID());
   }
 
-  /** Someone left or didn't confirm before the start: reopen seats, clear votes and readiness. */
+  /** Someone left before the start: reopen seats and clear the votes. */
   private backToLobby(): void {
     this.clearTimer();
-    this.o.ledger.roundClosed(this.sessionId, 'back-to-lobby');
     this.phase = 'lobby';
     this.vote = undefined;
     this.game = undefined;
     this.readyDeadlineAt = undefined;
     for (const p of this.participants) {
       p.vote = undefined;
-      p.ready = false;
-    }
-    if (this.reserved) {
-      this.o.ledger.release(this.sessionId);
-      this.reserved = false;
+      this.holdLobbySeat(p);
     }
   }
 
@@ -602,7 +533,7 @@ export class Session {
     this.pendingAcks = new Set([...run.inPlay, STAGE]);
     this.setTimer(this.o.timings.preloadTimeout, () => {
       const missing = [...this.pendingAcks].filter((k) => k !== STAGE).map((pid) => this.participant(pid)?.seat).filter((s): s is SeatIndex => s !== undefined);
-      this.pauseMatch('assets', missing, false);
+      this.pauseMatch('assets', missing);
     });
     this.touch();
   }
@@ -747,7 +678,7 @@ export class Session {
     return scored.filter((s) => s.v === max).map((s) => s.id);
   }
 
-  // ---------- result and award ----------
+  // ---------- result ----------
 
   private finalize(winnerId: string | null): void {
     this.clearTimer();
@@ -769,58 +700,16 @@ export class Session {
       tiebreakScores,
       finalizedAt: now,
     };
-    this.o.ledger.roundClosed(this.sessionId, winner ? 'winner' : 'technical-draw', { game: this.game });
-    if (winner && this.reserved) {
-      const checkCode = shortCode(4);
-      this.o.ledger.recordAward({
-        resultId: this.result.resultId,
-        sessionId: this.sessionId,
-        game: this.game!,
-        winnerLabel: `${MARKERS[winner.seat].letter} · ${winner.nickname}`,
-        checkCode,
-        finalizedAt: now,
-      });
-      this.award = { resultId: this.result.resultId, status: 'pending', checkCode };
-      this.phase = 'award';
-    } else {
-      // A technical draw or an unprized match never creates a right to a prize.
-      if (this.reserved) this.o.ledger.release(this.sessionId);
-      this.reserved = false;
-      this.award = { resultId: this.result.resultId, status: 'none', checkCode: '' };
-      this.phase = 'result';
-      this.setTimer(this.o.timings.resultHold, () => this.close());
-    }
+    // The winner is celebrated on the stage and the phones; then the round closes
+    // and the next one opens by itself.
+    this.phase = 'result';
+    this.setTimer(this.o.timings.resultHold, () => this.close());
     this.touch();
-  }
-
-  private deliver(eventId: string): Reply {
-    if (!this.award || this.award.status === 'none') return { t: 'reply', eventId, ok: false, code: 'unknown-result', message: 'Esta rodada não tem prêmio.' };
-    const outcome = this.o.ledger.deliver(this.award.resultId);
-    if (!outcome.ok) return { t: 'reply', eventId, ok: false, code: 'unknown-result', message: 'Este prêmio não está pendente.' };
-    this.award = { ...this.award, status: 'delivered', deliveredAt: outcome.deliveredAt };
-    this.reserved = false;
-    if (!this.isTerminal()) this.close();
-    this.touch();
-    // A repeated confirmation gets the first delivery back, never a second one.
-    const receipt: Receipt = { receiptId: outcome.deliveryId, challengeId: this.award.resultId, receivedAt: outcome.deliveredAt };
-    return { t: 'reply', eventId, ok: true, receipt };
-  }
-
-  private closeAward(eventId: string, status: 'declined' | 'not-collected', reason: string): Reply {
-    if (!this.award || this.award.status === 'none') return { t: 'reply', eventId, ok: false, code: 'unknown-result', message: 'Esta rodada não tem prêmio.' };
-    if (!this.o.ledger.closeWithoutDelivery(this.award.resultId, status, reason)) {
-      return { t: 'reply', eventId, ok: false, code: 'unknown-result', message: 'Este prêmio não está pendente.' };
-    }
-    this.award = { ...this.award, status, reason };
-    this.reserved = false;
-    if (!this.isTerminal()) this.close();
-    this.touch();
-    return { t: 'reply', eventId, ok: true };
   }
 
   // ---------- pause, resume, cancel ----------
 
-  private pauseMatch(reason: PauseView['reason'], seats: SeatIndex[], byOperator: boolean): void {
+  private pauseMatch(reason: PauseView['reason'], seats: SeatIndex[]): void {
     if (this.phase === 'paused' || this.isTerminal()) return;
     const from = this.phase;
     this.clearTimer();
@@ -833,15 +722,21 @@ export class Session {
       invalidated = true;
       this.failures++;
     }
+    const now = this.o.clock.now();
     this.phase = 'paused';
     this.pause = {
-      from, byOperator, reason, seats, since: this.o.clock.now(), invalidated,
+      from, reason, seats, since: now, invalidated, giveUpAt: now + this.o.timings.abandonAfter,
       replacementsLeft: Math.max(0, MAX_REPLACEMENTS - this.failures),
     };
     if (this.failures > MAX_REPLACEMENTS) {
       this.cancel('failures');
       return;
     }
+    // Nobody operates the stand: whoever doesn't come back in time ends the match for everyone.
+    this.giveUpTimer = this.o.clock.setTimeout(() => {
+      this.giveUpTimer = undefined;
+      if (this.phase === 'paused') this.cancel('gone');
+    }, this.o.timings.abandonAfter);
     this.reconsiderResume();
     this.touch();
   }
@@ -853,13 +748,13 @@ export class Session {
     return needed.every((pid) => this.participant(pid)?.connected) && this.o.isStageConnected();
   }
 
-  /** Automatic resume once everyone is back; an operator pause waits for the operator. */
+  /** Automatic resume once everyone is back. */
   private reconsiderResume(): void {
     if (this.phase !== 'paused' || !this.pause) return;
     if (this.resumeTimer !== undefined) this.o.clock.clearTimeout(this.resumeTimer);
     this.resumeTimer = undefined;
     this.pause.resumeAt = undefined;
-    if (this.pause.byOperator || !this.everyoneConnected()) return;
+    if (!this.everyoneConnected()) return;
     this.pause.resumeAt = this.o.clock.now() + this.o.timings.resumeDelay;
     this.resumeTimer = this.o.clock.setTimeout(() => {
       this.resumeTimer = undefined;
@@ -872,6 +767,8 @@ export class Session {
     this.pause = undefined;
     if (this.resumeTimer !== undefined) this.o.clock.clearTimeout(this.resumeTimer);
     this.resumeTimer = undefined;
+    if (this.giveUpTimer !== undefined) this.o.clock.clearTimeout(this.giveUpTimer);
+    this.giveUpTimer = undefined;
     switch (pause.from) {
       case 'voting':
         this.phase = 'voting';
@@ -907,22 +804,11 @@ export class Session {
   cancel(reason: NonNullable<SessionView['endedReason']>): void {
     if (this.isTerminal()) return;
     this.clearAllTimers();
-    // A result already recorded stays; anything still running ends here without a winner.
-    this.o.ledger.roundClosed(this.sessionId, 'cancelled', { game: this.game, reason });
-    if (this.phase === 'award' && this.award?.status === 'pending') {
-      // The result was already final: keep it, record the prize as not handed out.
-      this.o.ledger.closeWithoutDelivery(this.award.resultId, 'not-collected', 'rodada encerrada pela equipe');
-      this.award = { ...this.award, status: 'not-collected', reason: 'rodada encerrada pela equipe' };
-      this.reserved = false;
-      this.close();
-      return;
-    }
+    // A result already reached stays; anything still running ends here without a winner.
     if (this.phase === 'result') {
       this.close();
       return;
     }
-    if (this.reserved) this.o.ledger.release(this.sessionId);
-    this.reserved = false;
     this.phase = 'cancelled';
     this.endedReason = reason;
     this.revokeAll();
@@ -970,7 +856,11 @@ export class Session {
     this.clearBoundary();
     if (this.resumeTimer !== undefined) this.o.clock.clearTimeout(this.resumeTimer);
     this.resumeTimer = undefined;
+    if (this.giveUpTimer !== undefined) this.o.clock.clearTimeout(this.giveUpTimer);
+    this.giveUpTimer = undefined;
     for (const key of [...this.graceTimers.keys()]) this.clearGrace(key);
+    for (const handle of this.lobbyTimers.values()) this.o.clock.clearTimeout(handle);
+    this.lobbyTimers.clear();
   }
 
   /** Every state change bumps the revision once; broadcasts are coalesced per tick. */
@@ -982,11 +872,6 @@ export class Session {
       this.notifyQueued = false;
       this.o.notify();
     });
-  }
-
-  /** Pending ACK keys, for the ops screen. */
-  pendingAckSeats(): SeatIndex[] {
-    return [...this.pendingAcks].filter((k) => k !== STAGE).map((pid) => this.participant(pid)?.seat).filter((s): s is SeatIndex => s !== undefined);
   }
 
   stagePending(): boolean {

@@ -20,8 +20,7 @@ export function Join({
   const [codeHint, setCodeHint] = useState('');
   // A round code is 5 letters; a device-swap code from the staff is 8 digits.
   const go = (value: string) => {
-    if (/^[0-9]{8}$/.test(value)) location.assign(`/play?h=${value}`);
-    else if (/^[A-Z]{5}$/.test(value)) onCode(value);
+    if (/^[A-Z]{5}$/.test(value)) onCode(value);
     else setCodeHint(t.join.codeShort);
   };
   const joinStatus = view?.join?.status ?? 'unknown';
@@ -58,11 +57,11 @@ export function Join({
               className={`${styles.input} ${join.code}`}
               value={code}
               onChange={(e) => {
-                const next = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+                const next = e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5);
                 setCode(next);
                 setCodeHint('');
                 // A complete code goes on by itself, as one-time codes do.
-                if (/^[A-Z]{5}$/.test(next) || /^[0-9]{8}$/.test(next)) go(next);
+                if (next.length === 5) go(next);
               }}
               autoComplete="off"
               autoCapitalize="characters"
@@ -99,7 +98,6 @@ export function Join({
     );
   }
 
-  const prize = view?.session?.prize;
   const taken = view?.session?.seats.length ?? 0;
 
   return (
@@ -145,11 +143,6 @@ export function Join({
             </p>
           )}
         </div>
-        {prize && (
-          <p className={join.prize}>
-            {prize.mode === 'prized' ? t.join.prized : t.join.unprized}
-          </p>
-        )}
         <div className={styles.actions}>
           {serverError && (
             <p className={styles.error} role="alert">

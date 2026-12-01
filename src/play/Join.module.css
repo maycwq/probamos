@@ -15,9 +15,3 @@
   text-transform: uppercase;
 }
 
-.prize {
-  padding: var(--space-12) var(--space-16);
-  border-radius: var(--radius-16);
-  background: var(--butter);
-  font: 700 16px/1.35 var(--font);
-}

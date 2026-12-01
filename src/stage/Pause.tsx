@@ -13,12 +13,10 @@ export function pauseCopy(session: SessionView, now: number, t: Dict) {
   let next: string;
   if (pause.resumeAt) {
     next = t.pause.resuming(Math.max(1, Math.ceil((pause.resumeAt - now) / 1000)));
-  } else if (pause.reason === 'operator') {
-    next = t.pause.staff;
   } else {
-    next = pause.invalidated
-      ? t.pause.invalidated
-      : t.pause.same;
+    // Nobody runs the stand: the pause says how long it waits before giving up.
+    const left = Math.max(1, Math.ceil((pause.giveUpAt - now) / 1000));
+    next = `${pause.invalidated ? t.pause.invalidated : t.pause.same} ${t.pause.giveUp(left)}`;
   }
   return { reason, kept, next };
 }

@@ -30,7 +30,7 @@ export type Moment =
 type Lines = Record<Moment, string[]>;
 
 const es: Lines = {
-  reception: ['Pasad, pasad. Hay alfajores y una curiosidad que no me deja en paz.'],
+  reception: ['Pasad, pasad. Tengo una curiosidad que no me deja en paz.'],
   'chosen-eyes': ['Ojos de confitero. Aquí los detalles cambian sin avisar.'],
   'chosen-bancada': ['La bancada. Cada dulce tiene su sitio, y yo tengo opiniones.'],
   'chosen-cards': ['Cada carta es un verbo de cocina. Mi favorito, por supuesto, es probar.'],
@@ -42,7 +42,7 @@ const es: Lines = {
   'you-right': ['Exacto. Todo en su sitio.', '¡Anda! Lo has visto a la primera.'],
   'you-miss': ['Uy, casi. En la próxima, el ojo ya viene entrenado.'],
   victory: ['¡Pero bueno! Que alguien traiga la bandeja de plata para {name}.'],
-  draw: ['Empatados hasta el final. El alfajor se queda en el puesto, esperando la revancha.'],
+  draw: ['Empatados hasta el final. Esto pide revancha.'],
   'you-won': ['¡Pero bueno! Una victoria con cobertura y todo.'],
   'you-lost': ['Hoy no, pero ese ojo ya está más afinado.'],
   'closing-group': ['Si os lleváis una palabra nueva, me doy por satisfecho.'],
@@ -50,7 +50,7 @@ const es: Lines = {
 };
 
 const pt: Lines = {
-  reception: ['Tem alfajor e uma curiosidade que eu me recuso a guardar só pra mim.'],
+  reception: ['Tenho uma curiosidade que eu me recuso a guardar só pra mim.'],
   'chosen-eyes': ['Ojos de confitero: olho de confeiteiro. Aqui os detalhes mudam sem avisar.'],
   'chosen-bancada': ['La bancada, a bancada. Cada doce tem seu lugar, e eu tenho opiniões.'],
   'chosen-cards': ['Cada carta é um verbo de cozinha em espanhol. O meu favorito é *probar*: provar.'],
@@ -62,7 +62,7 @@ const pt: Lines = {
   'you-right': ['*¡Exacto!* Tudo no seu lugar.', 'Achou de primeira. E eu aqui quase mandando buscar a bandeja de prata.'],
   'you-miss': ['Quase. Na próxima, o olho já vem treinado.'],
   victory: ['*¡Pero bueno!* Alguém traga a bandeja de prata para {name}.'],
-  draw: ['Empatados até o fim. O alfajor fica na barraca, esperando a revanche.'],
+  draw: ['Empatados até o fim. Isso pede revanche.'],
   'you-won': ['*¡Pero bueno!* Vitória com cobertura e tudo.'],
   'you-lost': ['Hoje não, mas esse olho já está mais afiado.'],
   'closing-group': ['Se uma palavra nova ficou com vocês, eu já tô satisfeito.'],
@@ -70,7 +70,7 @@ const pt: Lines = {
 };
 
 const en: Lines = {
-  reception: ["There are alfajores and a tiny discovery I'm being terribly dramatic about."],
+  reception: ["I have a tiny discovery I'm being terribly dramatic about."],
   'chosen-eyes': ["Ojos de confitero: a pastry chef's eye. Details here change without warning."],
   'chosen-bancada': ['La bancada, the counter. Every sweet has its place, and I have opinions.'],
   'chosen-cards': ['Each card is a Spanish kitchen verb. My favourite is *probar*: to taste.'],
@@ -82,7 +82,7 @@ const en: Lines = {
   'you-right': ['*¡Exacto!* Everything in its place.', 'First look, and there it was. I nearly sent for the silver tray.'],
   'you-miss': ['Nearly. Next time, the eye comes trained.'],
   victory: ['*¡Pero bueno!* Someone fetch the silver tray for {name}.'],
-  draw: ['Tied to the very end. The alfajor stays at the stand, waiting for a rematch.'],
+  draw: ['Tied to the very end. That calls for a rematch.'],
   'you-won': ['*¡Pero bueno!* A win with frosting on top.'],
   'you-lost': ['Not today, but that eye is sharper already.'],
   'closing-group': ["If one new word stays with you, I'll call that a lovely afternoon."],
@@ -90,7 +90,7 @@ const en: Lines = {
 };
 
 const fr: Lines = {
-  reception: ['Il y a des alfajores et une petite découverte dont je fais tout un plat.'],
+  reception: ['J’ai une petite découverte dont je fais tout un plat.'],
   'chosen-eyes': ["Ojos de confitero, l'œil du pâtissier. Ici, les détails changent sans prévenir."],
   'chosen-bancada': ["La bancada, le comptoir. Chaque douceur a sa place, et moi, j'ai des avis."],
   'chosen-cards': ['Chaque carte est un verbe de cuisine espagnol. Mon préféré : *probar*, goûter.'],
@@ -102,7 +102,7 @@ const fr: Lines = {
   'you-right': ['*¡Exacto!* Tout est à sa place.', "Du premier coup d'œil. J'allais presque chercher le plateau d'argent."],
   'you-miss': ["Presque. La prochaine fois, l'œil sera entraîné."],
   victory: ["*¡Pero bueno!* Qu'on apporte le plateau d'argent pour {name}."],
-  draw: ["À égalité jusqu'au bout. L'alfajor reste au stand, en attendant la revanche."],
+  draw: ["À égalité jusqu'au bout. Ça mérite une revanche."],
   'you-won': ['*¡Pero bueno!* Une victoire avec le glaçage.'],
   'you-lost': ["Pas aujourd'hui, mais l'œil est déjà plus affûté."],
   'closing-group': ['Si un mot nouveau reste avec vous, je suis *satisfecho*. Satisfait, pardon.'],

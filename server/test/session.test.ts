@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { BancadaPublic, CardsPublic, EyesPublic, LedgerStorage, Reset } from '../../src/shared/protocol.ts';
+import type { BancadaPublic, CardsPublic, EyesPublic } from '../../src/shared/protocol.ts';
 import { CARDS_CATALOG } from '../content/cards.ts';
-import { Ledger, type LedgerData, type LedgerStore } from '../ledger.ts';
 import { expectOk, setup, T, TestClient } from './harness.ts';
 
 type Env = ReturnType<typeof setup>;
@@ -64,40 +63,50 @@ describe('entry and lobby', () => {
     expect(env.stage.view().session!.seats[0]!.connected).toBe(true);
   });
 
-  it('refuses a fourth phone and any join after the group is locked', () => {
+  it('refuses a fourth phone and any join after the group is closed', () => {
+    // Three seats start the round, which closes the group.
     const env = setup();
     env.phone('Ana');
     env.phone('Bruno');
     env.phone('Caio');
-    expect(() => env.phone('Duda')).toThrow(/full/);
-    const env2 = setup();
-    env2.phone('Ana');
-    env2.phone('Bruno');
-    expectOk(env2.ops.send({ c: 'lock' }));
-    expect(() => env2.phone('Caio')).toThrow(/join-closed/);
+    expect(() => env.phone('Duda')).toThrow(/join-closed/);
+    // A full lobby that can't start yet (a phone briefly away) is still full.
+    const waiting = setup();
+    waiting.phone('Ana');
+    waiting.phone('Bruno').disconnect();
+    waiting.phone('Caio');
+    expect(waiting.phase()).toBe('lobby');
+    expect(() => waiting.phone('Duda')).toThrow(/full/);
+    const two = setup();
+    two.phone('Ana');
+    two.phone('Bruno');
+    expectOk(two.lock());
+    expect(() => two.phone('Caio')).toThrow(/join-closed/);
   });
 
   it('needs at least two people to lock the group', () => {
     const env = setup();
     env.phone('Ana');
-    expect(env.ops.send({ c: 'lock' }).code).toBe('need-players');
+    expect(env.lock().code).toBe('need-players');
   });
 
-  it('rejects stage and ops connections without the station key', () => {
+  it('rejects a stage without the station key, and never shows it the round code', () => {
     const env = setup();
     const intruder = env.station.connect(() => {});
-    env.station.receive(intruder, { t: 'hello', role: 'ops', stationKey: 'nope' });
-    expect(env.station.viewFor(intruder).denied).toBe(true);
-    env.station.receive(intruder, { t: 'cmd', eventId: 'x', cmd: { c: 'lock' } });
-    expect(env.phase()).toBe('lobby');
+    env.station.receive(intruder, { t: 'hello', role: 'stage', stationKey: 'nope' });
+    const view = env.station.viewFor(intruder);
+    expect(view.denied).toBe(true);
+    expect(view.joinCode).toBeUndefined();
+    env.station.receive(intruder, { t: 'cmd', eventId: 'x', cmd: { c: 'set-lang', lang: 'fr' } });
+    expect(env.stage.view().lang).toBe('pt');
   });
 });
 
-describe('vote and readiness', () => {
+describe('vote and introduction', () => {
   it('keeps votes private until the vote closes, then picks the most voted game', () => {
     const env = setup();
     const [a, b, c] = [env.phone('Ana'), env.phone('Bruno'), env.phone('Caio')];
-    expectOk(env.ops.send({ c: 'lock' }));
+    expectOk(env.lock());
     expectOk(a.send({ c: 'vote', gameId: 'cards' }));
     expectOk(a.send({ c: 'vote', gameId: 'bancada' }));
     expectOk(b.send({ c: 'vote', gameId: 'bancada' }));
@@ -113,7 +122,7 @@ describe('vote and readiness', () => {
     for (let seed = 1; seed < 30; seed++) {
       const env = setup({ seed });
       const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
-      expectOk(env.ops.send({ c: 'lock' }));
+      expectOk(env.lock());
       a.send({ c: 'vote', gameId: 'eyes' });
       b.send({ c: 'vote', gameId: 'cards' });
       const vote = env.stage.view().session!.vote!;
@@ -125,23 +134,22 @@ describe('vote and readiness', () => {
       const env = setup({ seed });
       env.phone('Ana');
       env.phone('Bruno');
-      expectOk(env.ops.send({ c: 'lock' }));
+      expectOk(env.lock());
       env.clock.advance(T.voteWindow);
       seen.add(env.stage.view().session!.vote!.selected!);
     }
     expect([...seen].sort()).toEqual(['bancada', 'cards', 'eyes']);
   });
 
-  it('returns to the lobby, clearing votes and readiness, when someone leaves before the start', () => {
+  it('returns to the lobby, clearing votes, when someone leaves before the start', () => {
     const env = setup();
     const [a, b, c] = [env.phone('Ana'), env.phone('Bruno'), env.phone('Caio')];
-    expectOk(env.ops.send({ c: 'lock' }));
+    expectOk(env.lock());
     for (const p of [a, b, c]) p.send({ c: 'vote', gameId: 'eyes' });
-    a.send({ c: 'ready' });
     expectOk(c.send({ c: 'leave' }));
     const view = env.stage.view().session!;
     expect(view.phase).toBe('lobby');
-    expect(view.seats.map((s) => [s.nickname, s.voted, s.ready])).toEqual([['Ana', false, false], ['Bruno', false, false]]);
+    expect(view.seats.map((s) => [s.nickname, s.voted])).toEqual([['Ana', false], ['Bruno', false]]);
     expect(view.joinOpen).toBe(true);
     expect(c.resets()).toContain('session-ended');
   });
@@ -149,7 +157,7 @@ describe('vote and readiness', () => {
   it('shows how to play after the vote and starts by itself, with nobody tapping "ready"', () => {
     const env = setup();
     const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
-    expectOk(env.ops.send({ c: 'lock' }));
+    expectOk(env.lock());
     a.send({ c: 'vote', gameId: 'eyes' });
     b.send({ c: 'vote', gameId: 'eyes' });
     expect(env.phase()).toBe('ready');
@@ -171,7 +179,7 @@ describe('ojos de confitero', () => {
     expect(scores(env)).toEqual([6, 3]);
     const result = env.stage.view().session!.result!;
     expect(result).toMatchObject({ winnerSeat: 0, technicalDraw: false, tiebreaksUsed: 0 });
-    expect(env.phase()).toBe('award');
+    expect(env.phase()).toBe('result');
   });
 
   it('does not open the clock until every phone and the stage confirm the assets', () => {
@@ -246,7 +254,6 @@ describe('ojos de confitero', () => {
     const result = env.stage.view().session!.result!;
     expect(result).toMatchObject({ winnerSeat: null, technicalDraw: true, tiebreaksUsed: 3 });
     expect(env.phase()).toBe('result');
-    expect(env.ledger.stock().reserved).toBe(0);
   });
 
   it('resolves a tie with the first extra that separates the leaders', () => {
@@ -515,7 +522,6 @@ describe('connection failures', () => {
     expect(env.phase()).toBe('cancelled');
     expect(env.stage.view().session!.endedReason).toBe('failures');
     expect(env.stage.view().session!.result).toBeUndefined();
-    expect(env.ledger.stock().reserved).toBe(0);
   });
 
   it('pauses when the stage drops during a challenge', () => {
@@ -527,34 +533,7 @@ describe('connection failures', () => {
     env.stage.disconnect();
     env.clock.advance(T.disconnectGrace);
     expect(env.phase()).toBe('paused');
-    expect(env.ops.view().session!.pause!.reason).toBe('stage');
-  });
-
-  it('moves a seat to another phone during a pause: old credential dies, seat and points stay', () => {
-    const env = setup();
-    const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
-    env.startGame([a, b], 'eyes');
-    playEyesRound(env, [a, b], [false, true]);
-    env.ackAll([a, b]);
-    expect(env.ops.send({ c: 'handover', seat: 1 }).code).toBe('wrong-phase');
-    expectOk(env.ops.send({ c: 'pause' }));
-    expectOk(env.ops.send({ c: 'handover', seat: 1 }));
-    const code = env.ops.view().ops!.handover!.code;
-    const oldResume = b.resume!;
-    const borrowed = env.station.connect(() => {});
-    env.station.receive(borrowed, { t: 'hello', role: 'play' });
-    env.station.receive(borrowed, { t: 'cmd', eventId: 'h1', cmd: { c: 'claim-handover', code } });
-    const view = env.station.viewFor(borrowed);
-    expect(view.you).toMatchObject({ seat: 1, nickname: 'Bruno' });
-    expect(view.session!.seats[1]!.score).toBe(1);
-    expect(b.resets()).toContain('replaced');
-    const stale = env.station.connect(() => {});
-    const messages: string[] = [];
-    const probe = env.station.connect((m) => messages.push(m.t === 'reset' ? m.reason : m.t));
-    env.station.receive(probe, { t: 'hello', role: 'play', resume: oldResume });
-    expect(messages).toContain('replaced');
-    void stale;
-    expect(env.stage.view().session!.seats).toHaveLength(2);
+    expect(env.stage.view().session!.pause!.reason).toBe('stage');
   });
 
   it('cancels the whole match without a winner when someone abandons it', () => {
@@ -565,96 +544,55 @@ describe('connection failures', () => {
     expectOk(b.send({ c: 'leave' }));
     expect(env.phase()).toBe('cancelled');
     expect(env.stage.view().session!.result).toBeUndefined();
-    expect(env.ledger.stock()).toMatchObject({ physical: 5, reserved: 0 });
   });
 });
 
-describe('result and prize', () => {
+describe('result', () => {
   function winEyes(env: Env, phones: TestClient[]) {
     env.startGame(phones, 'eyes');
     for (let i = 0; i < 6; i++) playEyesRound(env, phones, phones.map((_, j) => j === 0));
   }
 
-  it('announces an unprized round before voting when there is no stock', () => {
-    const env = setup({ stock: 0 });
-    env.phone('Ana');
-    env.phone('Bruno');
-    expect(env.stage.view().session!.prize).toEqual({ mode: 'unprized', reason: 'no-stock' });
-    expectOk(env.ops.send({ c: 'lock' }));
-    expect(env.ledger.stock().reserved).toBe(0);
-  });
-
-  it('reserves one unit for a prized group and delivers it exactly once', () => {
-    const env = setup({ stock: 2 });
+  it('celebrates the winner, then closes and frees the phones by itself: nobody confirms anything', () => {
+    const env = setup();
     const phones = [env.phone('Ana'), env.phone('Bruno')];
-    expectOk(env.ops.send({ c: 'lock' }));
-    expect(env.ledger.stock()).toMatchObject({ physical: 2, reserved: 1, available: 1 });
-    for (const p of phones) p.send({ c: 'vote', gameId: 'eyes' });
-    env.clock.advance(T.introHold);
-    for (let i = 0; i < 6; i++) playEyesRound(env, phones, [true, false]);
-    const award = env.stage.view().session!.award!;
-    expect(award.status).toBe('pending');
-    expect(phones[0]!.view().session!.award!.checkCode).toBe(award.checkCode);
-    const first = expectOk(env.ops.send({ c: 'deliver', resultId: award.resultId }));
-    const second = expectOk(env.ops.send({ c: 'deliver', resultId: award.resultId }));
-    expect(second.receipt!.receiptId).toBe(first.receipt!.receiptId);
-    expect(env.ledger.stock()).toMatchObject({ physical: 1, reserved: 0, available: 1 });
+    winEyes(env, phones);
+    expect(env.phase()).toBe('result');
+    const view = env.stage.view().session!;
+    expect(view.result!.winnerSeat).toBe(0);
+    // The app knows nothing about prizes: no code to check, nothing to hand over.
+    expect(JSON.stringify(view)).not.toMatch(/prize|award|checkCode/);
+    env.clock.advance(T.resultHold - 1);
+    expect(env.phase()).toBe('result');
+    env.clock.advance(1);
     expect(env.phase()).toBe('closed');
     expect(phones[0]!.resets()).toContain('session-ended');
   });
 
-  it('keeps the result of an ineligible winner and never passes the prize to the runner-up', () => {
-    const env = setup({ stock: 1 });
+  it('rejects old credentials and commands after the session ends', () => {
+    const env = setup();
     const phones = [env.phone('Ana'), env.phone('Bruno')];
     winEyes(env, phones);
-    const award = env.stage.view().session!.award!;
-    expectOk(env.ops.send({ c: 'decline', resultId: award.resultId, reason: 'já recebeu hoje' }));
-    const view = env.stage.view().session!;
-    expect(view.result!.winnerSeat).toBe(0);
-    expect(view.award).toMatchObject({ status: 'declined' });
-    expect(env.ledger.stock()).toMatchObject({ physical: 1, reserved: 0 });
-    expect(env.ops.send({ c: 'deliver', resultId: award.resultId }).ok).toBe(false);
-  });
-
-  it('rejects old credentials and commands after the session ends, leaving score and stock intact', () => {
-    const env = setup({ stock: 3 });
-    const phones = [env.phone('Ana'), env.phone('Bruno')];
-    winEyes(env, phones);
-    const award = env.stage.view().session!.award!;
-    expectOk(env.ops.send({ c: 'deliver', resultId: award.resultId }));
+    env.clock.advance(T.resultHold);
     const resume = { ...phones[1]!.inbox.find((m) => m.t === 'credentials')! as { resume: { sessionId: string; participantId: string; token: string } } }.resume;
     const messages: string[] = [];
     const late = env.station.connect((m) => messages.push(m.t === 'reset' ? `reset:${m.reason}` : m.t));
     env.station.receive(late, { t: 'hello', role: 'play', resume });
     expect(messages).toContain('reset:session-ended');
-    const stock = env.ledger.stock();
     expect(phones[1]!.send({ c: 'commit', challengeId: 'old', payload: { position: 0 } }).ok).toBe(false);
-    expect(env.ledger.stock()).toEqual(stock);
   });
 
   it('lets a borrowed phone join the next round with a new nickname', () => {
     const env = setup();
     const phones = [env.phone('Ana'), env.phone('Bruno')];
     winEyes(env, phones);
-    expectOk(env.ops.send({ c: 'not-collected', resultId: env.stage.view().session!.award!.resultId }));
-    expectOk(env.ops.send({ c: 'open-session' }));
+    env.clock.advance(T.resultHold + T.nextRoundDelay);
     const next = env.station.session!;
+    expect(next.sessionId).not.toBe(env.session.sessionId);
     const borrowed = phones[1]!;
     const reply = borrowed.send({ c: 'join', joinCode: next.joinCode, nickname: 'Carla' });
     expectOk(reply);
     expect(borrowed.view().you).toMatchObject({ nickname: 'Carla', seat: 0 });
-  });
-
-  it('keeps an operator cancel after a final result as "not delivered", never as a new winner', () => {
-    const env = setup({ stock: 1 });
-    const phones = [env.phone('Ana'), env.phone('Bruno')];
-    winEyes(env, phones);
-    expectOk(env.ops.send({ c: 'cancel' }));
-    const view = env.stage.view().session!;
-    expect(view.phase).toBe('closed');
-    expect(view.result!.winnerSeat).toBe(0);
-    expect(view.award!.status).toBe('not-collected');
-    expect(env.ledger.stock()).toMatchObject({ physical: 1, reserved: 0 });
   });
 });
 
@@ -670,26 +608,29 @@ describe('robustness', () => {
       { t: 'cmd', eventId: 'z', cmd: { c: 'vote', gameId: '__proto__' } }, { t: 'cmd', eventId: 'w', cmd: { c: 'join', joinCode: {}, nickname: [] } },
       { t: 'cmd', eventId: 'v', cmd: { c: 'draft', challengeId: 'nope', placements: { a: 1 } } },
     ];
-    for (const conn of [a.conn, env.stage.conn, env.ops.conn, env.station.connect(() => {})]) {
+    for (const conn of [a.conn, env.stage.conn, env.station.connect(() => {})]) {
       for (const message of junk) expect(() => env.station.receive(conn, message)).not.toThrow();
     }
-    expect(() => env.ops.send({ c: 'set-stock', physical: Number.NaN })).not.toThrow();
-    expect(() => env.ops.send({ c: 'remove', seat: 7 as never })).not.toThrow();
+    // Commands from a role that no longer exists, or meant for another role, change nothing.
+    for (const cmd of [{ c: 'lock' }, { c: 'cancel' }, { c: 'set-stock', physical: Number.NaN }, { c: 'deliver', resultId: 'x' }]) {
+      expect(() => a.send(cmd as never)).not.toThrow();
+      expect(() => env.stage.send(cmd as never)).not.toThrow();
+    }
     expect(JSON.stringify(env.stage.view().session!.seats)).toBe(before);
     expect(env.phase()).toBe('preparing');
   });
 });
 
 describe('stage language', () => {
-  it('lets the team change the stage language in the lobby but never during a match', () => {
+  it('lets the stage change its language in the lobby but never during a match', () => {
     const env = setup();
     expect(env.stage.view().lang).toBe('pt');
-    expectOk(env.ops.send({ c: 'set-lang', lang: 'fr' }));
+    expectOk(env.stage.send({ c: 'set-lang', lang: 'fr' }));
     expect(env.stage.view().lang).toBe('fr');
     const a = env.phone('Ana');
     const b = env.phone('Bia');
     env.startGame([a, b], 'eyes');
-    const refused = env.ops.send({ c: 'set-lang', lang: 'es' });
+    const refused = env.stage.send({ c: 'set-lang', lang: 'es' });
     expect(refused.ok).toBe(false);
     expect(refused.code).toBe('wrong-phase');
     expect(env.stage.view().lang).toBe('fr');
@@ -699,141 +640,13 @@ describe('stage language', () => {
 
   it('refuses an unknown language', () => {
     const env = setup();
-    const reply = env.ops.send({ c: 'set-lang', lang: 'de' as never });
+    const reply = env.stage.send({ c: 'set-lang', lang: 'de' as never });
+    // A phone can't change the shared screen.
+    const phone = env.phone('Ana');
+    expect(phone.send({ c: 'set-lang', lang: 'fr' } as never).ok).toBe(false);
+    expect(env.stage.view().lang).toBe('pt');
     expect(reply.ok).toBe(false);
     expect(reply.code).toBe('bad-request');
-  });
-});
-
-/** A store that only becomes durable when the test says so, like a remote database. */
-class SlowStore implements LedgerStore {
-  state: LedgerStorage = 'saved';
-  onState?: (state: LedgerStorage) => void;
-  durable: LedgerData | null = null;
-  /** Commit at once, like a healthy database, until a test holds the writes. */
-  auto = true;
-  private latest: LedgerData | null = null;
-  private waiters: (() => void)[] = [];
-
-  save(data: LedgerData): void {
-    this.latest = structuredClone(data);
-    if (this.auto) return this.commit();
-    if (this.state === 'saved') this.set('saving');
-  }
-
-  settled(): Promise<void> | null {
-    return this.state === 'saved' ? null : new Promise((resolve) => this.waiters.push(resolve));
-  }
-
-  /** The database answers: everything so far is durable. */
-  commit(): void {
-    this.durable = structuredClone(this.latest);
-    this.set('saved');
-    for (const resolve of this.waiters.splice(0)) resolve();
-  }
-
-  /** The database stops answering. */
-  fail(): void {
-    this.set('retrying');
-  }
-
-  private set(state: LedgerStorage): void {
-    this.state = state;
-    this.onState?.(state);
-  }
-}
-
-const microtasks = () => new Promise((resolve) => setTimeout(resolve, 0));
-
-describe('storage and restarts', () => {
-  function winEyes(env: Env, phones: TestClient[]) {
-    env.startGame(phones, 'eyes');
-    for (let i = 0; i < 6; i++) playEyesRound(env, phones, phones.map((_, j) => j === 0));
-  }
-
-  function slowEnv() {
-    const store = new SlowStore();
-    const env = setup({ stock: 3, ledger: new Ledger(store) });
-    return { env, store };
-  }
-
-  it('confirms a delivery to the staff only once it is stored', async () => {
-    const { env, store } = slowEnv();
-    const phones = [env.phone('Ana'), env.phone('Bruno')];
-    winEyes(env, phones);
-    const award = env.stage.view().session!.award!;
-    store.auto = false;
-    const reply = env.ops.post({ c: 'deliver', resultId: award.resultId });
-    await microtasks();
-    expect(reply()).toBeUndefined();
-    store.commit();
-    await microtasks();
-    expect(reply()).toMatchObject({ ok: true });
-    expect(store.durable!.awards[award.resultId]!.status).toBe('delivered');
-    expect(store.durable!.physical).toBe(2);
-  });
-
-  it('tells the staff to hold the prize while the database does not answer, and confirming again is safe', async () => {
-    const { env, store } = slowEnv();
-    const phones = [env.phone('Ana'), env.phone('Bruno')];
-    winEyes(env, phones);
-    const award = env.stage.view().session!.award!;
-    store.auto = false;
-    const first = env.ops.post({ c: 'deliver', resultId: award.resultId });
-    store.fail();
-    expect(env.ops.view().ops!.storage).toBe('retrying');
-    env.clock.advance(8_000);
-    expect(first()).toMatchObject({ ok: false, code: 'storage' });
-    // The write keeps being retried; once it lands, a second confirmation answers at once.
-    store.auto = true;
-    store.commit();
-    expect(env.ops.view().ops!.storage).toBe('saved');
-    await microtasks();
-    expect(expectOk(env.ops.send({ c: 'deliver', resultId: award.resultId })).receipt).toBeDefined();
-    expect(env.ledger.stock().physical).toBe(2);
-    expect(store.durable!.physical).toBe(2);
-  });
-
-  it('records each round with its game and outcome', () => {
-    const env = setup({ stock: 2 });
-    const phones = [env.phone('Ana'), env.phone('Bruno')];
-    const sessionId = env.session.sessionId;
-    winEyes(env, phones);
-    expect(env.ledger.round(sessionId)).toMatchObject({ players: 2, prized: true, game: 'eyes', outcome: 'winner' });
-    // A later cancel does not rewrite a result.
-    env.station.session!.cancel('operator');
-    expect(env.ledger.round(sessionId)!.outcome).toBe('winner');
-  });
-
-  it('records a cancelled round without a winner', () => {
-    const env = setup();
-    const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
-    env.startGame([a, b], 'eyes');
-    expectOk(b.send({ c: 'leave' }));
-    expect(env.ledger.round(env.session.sessionId)).toMatchObject({ outcome: 'cancelled', reason: 'participant-left' });
-  });
-
-  it('after a restart, closes the running round without a winner, frees its unit and tells the phones why', () => {
-    const store = new SlowStore();
-    const before = setup({ stock: 2, ledger: new Ledger(store) });
-    const phones = [before.phone('Ana'), before.phone('Bruno')];
-    before.startGame(phones, 'eyes');
-    playEyesRound(before, phones, [true, false]);
-    const resume = phones[0]!.resume!;
-    expect(store.durable!.reservations[before.session.sessionId]).toBeDefined();
-
-    // The process stops; a new one boots from what was stored.
-    const ledger = new Ledger(store, structuredClone(store.durable));
-    expect(ledger.interruptOpenRounds()).toEqual([before.session.sessionId]);
-    ledger.releaseOrphanReservations();
-    expect(ledger.stock()).toMatchObject({ physical: 2, reserved: 0 });
-    expect(ledger.round(before.session.sessionId)).toMatchObject({ outcome: 'interrupted', reason: 'restart' });
-
-    const after = setup({ ledger });
-    const phone = new TestClient(after.station, 'play').hello({ resume });
-    const reset = phone.inbox.find((m): m is Reset => m.t === 'reset');
-    expect(reset).toMatchObject({ reason: 'session-ended', ended: 'restart' });
-    expect(after.stage.view().session!.phase).toBe('lobby');
   });
 });
 
@@ -843,11 +656,11 @@ describe('next round', () => {
     for (let i = 0; i < 6; i++) playEyesRound(env, phones, phones.map((_, j) => j === 0));
   }
 
-  it('opens by itself a few seconds after a delivery, with a new code', () => {
-    const env = setup({ stock: 2 });
+  it('opens by itself a few seconds after the result, with a new code', () => {
+    const env = setup();
     const phones = [env.phone('Ana'), env.phone('Bruno')];
     winEyes(env, phones);
-    expectOk(env.ops.send({ c: 'deliver', resultId: env.stage.view().session!.award!.resultId }));
+    env.clock.advance(T.resultHold);
     const ended = env.station.session!;
     expect(ended.phase).toBe('closed');
     env.clock.advance(T.nextRoundDelay - 1);
@@ -860,68 +673,126 @@ describe('next round', () => {
     expect(env.stage.view().joinCode).toBe(next.joinCode);
   });
 
-  it('opens by itself after a cancelled round and after a result without a prize', () => {
-    const cancelled = setup();
-    cancelled.phone('Ana');
-    cancelled.phone('Bruno');
-    expectOk(cancelled.ops.send({ c: 'cancel' }));
-    const first = cancelled.station.session;
-    cancelled.clock.advance(T.nextRoundDelay);
-    expect(cancelled.station.session).not.toBe(first);
-    expect(cancelled.station.session!.phase).toBe('lobby');
-
-    const unprized = setup({ prize: false });
-    const phones = [unprized.phone('Ana'), unprized.phone('Bruno')];
-    winEyes(unprized, phones);
-    expect(unprized.phase()).toBe('result');
-    const done = unprized.station.session;
-    unprized.clock.advance(T.resultHold + T.nextRoundDelay);
-    expect(unprized.station.session).not.toBe(done);
-    expect(unprized.station.session!.phase).toBe('lobby');
-  });
-
-  it('opens only once when the staff opens it early', () => {
+  it('opens by itself after a match someone abandoned', () => {
     const env = setup();
-    env.phone('Ana');
-    env.phone('Bruno');
-    expectOk(env.ops.send({ c: 'cancel' }));
-    expectOk(env.ops.send({ c: 'open-session' }));
-    const opened = env.station.session;
-    env.clock.advance(T.nextRoundDelay * 2);
-    expect(env.station.session).toBe(opened);
+    const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
+    env.startGame([a, b], 'eyes');
+    expectOk(b.send({ c: 'leave' }));
+    const first = env.station.session;
+    expect(first!.phase).toBe('cancelled');
+    env.clock.advance(T.nextRoundDelay);
+    expect(env.station.session).not.toBe(first);
+    expect(env.station.session!.phase).toBe('lobby');
   });
 });
 
 describe('the table starts itself', () => {
   it('starts when the third person sits down', () => {
-    const env = setup({ selfStart: true, stock: 2 });
+    const env = setup();
     env.phone('Ana');
     env.phone('Bruno');
     expect(env.phase()).toBe('lobby');
     env.phone('Ceci');
     expect(env.phase()).toBe('voting');
-    expect(env.ledger.stock().reserved).toBe(1);
   });
 
   it('lets any seated phone start with two', () => {
-    const env = setup({ selfStart: true });
+    const env = setup();
     const a = env.phone('Ana');
     expect(a.send({ c: 'start' }).code).toBe('need-players');
     env.phone('Bruno');
-    expect(a.view().session!.selfStart).toBe(true);
     expectOk(a.send({ c: 'start' }));
     expect(env.phase()).toBe('voting');
   });
+});
 
-  it('leaves the start to the staff when they turn it off, and starts a full table when turned back on', () => {
-    const env = setup({ selfStart: true });
-    expectOk(env.ops.send({ c: 'set-self-start', enabled: false }));
-    const [a] = [env.phone('Ana'), env.phone('Bruno'), env.phone('Ceci')];
+describe('nobody has to run the stand', () => {
+  it('frees a lobby seat whose phone stays away, but keeps it through a short screen lock', () => {
+    const env = setup();
+    const a = env.phone('Ana');
+    const b = env.phone('Bruno');
+    // A screen lock: back before the grace ends, the seat is still there.
+    const resume = b.resume!;
+    b.disconnect();
+    expect(a.send({ c: 'start' }).code).toBe('not-connected');
+    env.clock.advance(T.lobbyGrace - 1);
+    const back = new TestClient(env.station, 'play');
+    env.station.receive(back.conn, { t: 'hello', role: 'play', resume });
+    expect(back.view().you?.nickname).toBe('Bruno');
+    env.clock.advance(T.lobbyGrace);
+    expect(env.stage.view().session!.seats).toHaveLength(2);
+    // Walking away for good: the seat opens for someone else.
+    back.disconnect();
+    env.clock.advance(T.lobbyGrace);
+    expect(env.stage.view().session!.seats.map((s) => s.nickname)).toEqual(['Ana']);
+    const messages: string[] = [];
+    const late = env.station.connect((m) => messages.push(m.t === 'reset' ? `reset:${m.reason}` : m.t));
+    env.station.receive(late, { t: 'hello', role: 'play', resume });
+    expect(messages).toContain('reset:removed');
+  });
+
+  it('starts a full table as soon as the seat of someone who left is taken again', () => {
+    const env = setup();
+    env.phone('Ana');
+    const b = env.phone('Bruno');
+    b.disconnect();
+    env.clock.advance(T.lobbyGrace);
+    env.phone('Caio');
     expect(env.phase()).toBe('lobby');
-    expect(a.send({ c: 'start' }).code).toBe('wrong-phase');
-    expect(a.view().session!.selfStart).toBe(false);
-    expectOk(env.ops.send({ c: 'set-self-start', enabled: true }));
+    env.phone('Duda');
     expect(env.phase()).toBe('voting');
+  });
+
+  it('ends a match without a winner when someone does not come back, and the next round opens', () => {
+    const env = setup();
+    const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
+    env.startGame([a, b], 'eyes');
+    env.ackAll([a, b]);
+    env.clock.advance(T.leadIn);
+    b.disconnect();
+    env.clock.advance(T.disconnectGrace);
+    expect(env.phase()).toBe('paused');
+    const pause = env.stage.view().session!.pause!;
+    expect(pause.giveUpAt).toBe(env.clock.now() + T.abandonAfter);
+    env.clock.advance(T.abandonAfter - 1);
+    expect(env.phase()).toBe('paused');
+    env.clock.advance(1);
+    expect(env.phase()).toBe('cancelled');
+    expect(env.stage.view().session!.endedReason).toBe('gone');
+    expect(a.resets()).toContain('session-ended');
+    const gone = env.station.session;
+    env.clock.advance(T.nextRoundDelay);
+    expect(env.station.session).not.toBe(gone);
+    expect(env.station.session!.phase).toBe('lobby');
+  });
+
+  it('gives up the same way when the stage itself does not come back', () => {
+    const env = setup();
+    const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
+    env.startGame([a, b], 'cards');
+    env.ackAll([a, b]);
+    env.clock.advance(T.leadIn);
+    env.stage.disconnect();
+    env.clock.advance(T.disconnectGrace + T.abandonAfter);
+    expect(env.phase()).toBe('cancelled');
+    expect(env.station.session!.view('stage').session.endedReason).toBe('gone');
+  });
+
+  it('resumes, and does not give up, when everyone is back in time', () => {
+    const env = setup();
+    const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
+    env.startGame([a, b], 'eyes');
+    env.ackAll([a, b]);
+    env.clock.advance(T.leadIn);
+    const resume = b.resume!;
+    b.disconnect();
+    env.clock.advance(T.disconnectGrace);
+    const back = new TestClient(env.station, 'play');
+    env.station.receive(back.conn, { t: 'hello', role: 'play', resume });
+    env.clock.advance(T.resumeDelay);
+    expect(env.phase()).toBe('preparing');
+    env.clock.advance(T.abandonAfter);
+    expect(env.phase()).not.toBe('cancelled');
   });
 });
 
@@ -962,89 +833,10 @@ describe('what stands when time runs out counts', () => {
 });
 
 describe('codes', () => {
-  it('uses letters only for round codes, without I, L, O or U, and digits for device swaps', () => {
-    const env = setup();
-    const codes = new Set<string>();
+  it('uses letters only for round codes, without I, L, O or U', () => {
     for (let i = 0; i < 40; i++) {
-      codes.add(env.station.openSession().joinCode);
+      const code = setup({ seed: i }).session.joinCode;
+      expect(code).toMatch(/^[A-HJKMNP-TV-Z]{5}$/);
     }
-    for (const code of codes) expect(code).toMatch(/^[ABCDEFGHJKMNPQRSTVWXYZ]{5}$/);
-    const swap = setup();
-    const [a, b] = [swap.phone('Ana'), swap.phone('Bruno')];
-    swap.startGame([a, b], 'eyes');
-    expectOk(swap.ops.send({ c: 'pause' }));
-    expectOk(swap.ops.send({ c: 'handover', seat: 0 }));
-    expect(swap.ops.view().ops!.handover!.code).toMatch(/^[0-9]{8}$/);
-  });
-});
-
-describe('team link', () => {
-  const tokenOf = (c: TestClient) => (c.inbox.find((m) => m.t === 'device') as { token: string } | undefined)?.token;
-  const open = (env: ReturnType<typeof setup>, role: 'ops' | 'stage', extra: Record<string, unknown>) =>
-    new TestClient(env.station, role).hello({ stationKey: undefined, ...extra });
-
-  it('brings phones and the stage notebook in with one link, each with its own credential', () => {
-    const env = setup();
-    const code = env.ops.view().ops!.teamCode;
-    expect(code.length).toBeGreaterThanOrEqual(20);
-    // Only staff screens carry it.
-    expect(JSON.stringify(env.stage.view())).not.toContain(code);
-    expect(JSON.stringify(env.phone('Ana').view())).not.toContain(code);
-
-    const phone = open(env, 'ops', { teamCode: code });
-    expect(phone.view().denied).toBeUndefined();
-    const notebook = open(env, 'stage', { teamCode: code });
-    expect(notebook.view().denied).toBeUndefined();
-    const second = open(env, 'ops', { teamCode: code });
-    expect(tokenOf(second)).toBeTruthy();
-    expect(tokenOf(second)).not.toBe(tokenOf(phone));
-    expect(env.ops.view().ops!.devices.map((d) => d.label)).toEqual(['celular 1', 'notebook 1', 'celular 2']);
-
-    // A device already in that opens the link again stays itself.
-    const again = open(env, 'ops', { deviceToken: tokenOf(phone), teamCode: code });
-    expect(again.view().ops!.devices.filter((d) => d.current).map((d) => d.label)).toEqual(['celular 1']);
-    expect(env.ops.view().ops!.devices).toHaveLength(3);
-
-    // The credential opens both screens, until the device is removed.
-    const back = open(env, 'stage', { deviceToken: tokenOf(notebook) });
-    expect(back.view().denied).toBeUndefined();
-    const notebookId = env.ops.view().ops!.devices.find((d) => d.label === 'notebook 1')!.deviceId;
-    expectOk(env.ops.send({ c: 'revoke-device', deviceId: notebookId }));
-    expect(back.view().denied).toBe(true);
-    expect(notebook.view().denied).toBe(true);
-    expect(open(env, 'stage', { deviceToken: tokenOf(notebook) }).view().denied).toBe(true);
-  });
-
-  it('never expires; replacing it stops the old link and keeps the devices already in', () => {
-    const env = setup();
-    const old = env.ops.view().ops!.teamCode;
-    const phone = open(env, 'ops', { teamCode: old });
-    env.clock.advance(90 * 86_400_000);
-    expect(open(env, 'ops', { teamCode: old }).view().denied).toBeUndefined();
-
-    expectOk(env.ops.send({ c: 'replace-team-link' }));
-    const fresh = env.ops.view().ops!.teamCode;
-    expect(fresh).not.toBe(old);
-    expect(open(env, 'ops', { teamCode: old }).view()).toMatchObject({ denied: true, linkFailed: true });
-    expect(open(env, 'ops', { teamCode: fresh }).view().denied).toBeUndefined();
-    expect(open(env, 'ops', { deviceToken: tokenOf(phone) }).view().denied).toBeUndefined();
-    expect(open(env, 'ops', { teamCode: 'not-the-link' }).view()).toMatchObject({ denied: true, linkFailed: true });
-  });
-
-});
-
-describe('device swap codes', () => {
-  it('refuses device-swap codes after five wrong tries from one phone', () => {
-    const env = setup();
-    const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
-    env.startGame([a, b], 'eyes');
-    expectOk(env.ops.send({ c: 'pause' }));
-    expectOk(env.ops.send({ c: 'handover', seat: 1 }));
-    const right = env.ops.view().ops!.handover!.code;
-    const guesser = new TestClient(env.station, 'play').hello();
-    for (let i = 0; i < 5; i++) expect(guesser.send({ c: 'claim-handover', code: '00000000' }).ok).toBe(false);
-    expect(guesser.send({ c: 'claim-handover', code: right }).ok).toBe(false);
-    const honest = new TestClient(env.station, 'play').hello();
-    expectOk(honest.send({ c: 'claim-handover', code: right }));
   });
 });

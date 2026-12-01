@@ -6,9 +6,7 @@
   "trailingSlash": false,
   "rewrites": [
     { "source": "/stage", "destination": "/index.html" },
-    { "source": "/play", "destination": "/index.html" },
-    { "source": "/ops", "destination": "/index.html" },
-    { "source": "/equipe", "destination": "/index.html" }
+    { "source": "/play", "destination": "/index.html" }
   ],
   "headers": [
     {

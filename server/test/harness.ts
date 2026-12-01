@@ -5,7 +5,6 @@ import { ManualClock } from '../clock.ts';
 import { BANCADA_CATALOG } from '../content/bancada.ts';
 import { CARDS_CATALOG } from '../content/cards.ts';
 import { EYES_CATALOG } from '../content/eyes.ts';
-import { Ledger } from '../ledger.ts';
 import { Station, type Connection } from '../station.ts';
 import type {
   AnswerPayload, Command, Reply, Resume, Role, ServerMessage, StationView,
@@ -79,38 +78,41 @@ export class TestClient {
   }
 }
 
-export function setup(options: { stock?: number; cardsCount?: number; seed?: number; prize?: boolean; publicUrl?: string | null; stageOrigin?: string; ledger?: Ledger; selfStart?: boolean } = {}) {
+export function setup(options: { cardsCount?: number; seed?: number; publicUrl?: string | null; stageOrigin?: string } = {}) {
   const clock = new ManualClock();
-  const ledger = options.ledger ?? new Ledger();
-  ledger.setPhysical(options.stock ?? 5);
-  if (options.prize === false) ledger.setPrizeEnabled(false);
   const station = new Station({
     timings: T,
     cardsCount: options.cardsCount ?? 5,
     catalog: { eyes: EYES_CATALOG, bancada: BANCADA_CATALOG, cards: CARDS_CATALOG },
     allowedContent: new Set(['approved', 'development']),
     clock,
-    ledger,
     stationKey: KEY,
     random: seeded(options.seed),
     publicUrl: options.publicUrl,
-    // Most tests drive the round from the staff screen; the table starting itself has its own tests.
-    selfStart: options.selfStart ?? false,
   });
   const session = station.openSession();
   const stage = new TestClient(station, 'stage', options.stageOrigin).hello();
-  const ops = new TestClient(station, 'ops').hello();
 
+  const seated: TestClient[] = [];
   const phone = (nickname: string) => {
     const client = new TestClient(station, 'play').hello({ joinCode: session.joinCode });
     const reply = client.send({ c: 'join', joinCode: session.joinCode, nickname });
     if (!reply.ok) throw new Error(`join failed: ${reply.code}`);
+    seated.push(client);
     return client;
   };
 
-  /** Lock, vote unanimously for a game and let the introduction run. */
+  /** Closes the group the way the table does: a full table already started; otherwise a seated phone taps "start". */
+  const lock = (): Reply => {
+    if (station.session!.phase !== 'lobby') return { t: 'reply', eventId: 'auto-start', ok: true };
+    const someone = seated.find((c) => c.view().you) ?? seated[0];
+    if (!someone) throw new Error('nobody is seated');
+    return someone.send({ c: 'start' });
+  };
+
+  /** Starts the round, votes unanimously for a game and lets the introduction run. */
   const startGame = (phones: TestClient[], game: GameId) => {
-    expectOk(ops.send({ c: 'lock' }));
+    expectOk(lock());
     for (const p of phones) expectOk(p.send({ c: 'vote', gameId: game }));
     clock.advance(T.introHold);
   };
@@ -125,7 +127,7 @@ export function setup(options: { stock?: number; cardsCount?: number; seed?: num
 
   const phase = () => station.session!.phase;
 
-  return { clock, ledger, station, session, stage, ops, phone, startGame, ackAll, phase };
+  return { clock, station, session, stage, phone, lock, startGame, ackAll, phase };
 }
 
 export function expectOk(reply: Reply): Reply {

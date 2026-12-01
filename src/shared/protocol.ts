@@ -7,11 +7,11 @@ import type { SeatIndex } from './seats.ts';
 import type { SweetId } from './sweets.ts';
 import type { Timings } from './timings.ts';
 
-export type Role = 'stage' | 'play' | 'ops';
+export type Role = 'stage' | 'play';
 
 export type SessionPhase =
   | 'lobby' | 'voting' | 'ready' | 'preparing' | 'active' | 'reveal'
-  | 'result' | 'award' | 'paused' | 'closed' | 'cancelled';
+  | 'result' | 'paused' | 'closed' | 'cancelled';
 
 export type ChallengeMode = 'regular' | 'tiebreak' | 'replacement';
 export type ContentStatus = 'approved' | 'development';
@@ -27,11 +27,8 @@ export interface Resume {
 export interface Hello {
   t: 'hello';
   role: Role;
+  /** The stage only: the key that opens the shared screen. */
   stationKey?: string;
-  /** A staff device's own credential (from the team link) instead of the station key. */
-  deviceToken?: string;
-  /** The code from the team link: brings this device into the staff, with its own credential. */
-  teamCode?: string;
   resume?: Resume;
   /** Phones that haven't joined yet: the code from the QR, to learn whether that room is open. */
   joinCode?: string;
@@ -44,11 +41,9 @@ export type AnswerPayload = EyesAnswer | BancadaAnswer | CardsAnswer;
 
 export type PlayCommand =
   | { c: 'join'; joinCode: string; nickname: string }
-  | { c: 'claim-handover'; code: string }
   | { c: 'rename'; nickname: string }
   | { c: 'leave' }
   | { c: 'vote'; gameId: GameId }
-  | { c: 'ready' }
   | { c: 'ack'; challengeId: string }
   | { c: 'commit'; challengeId: string; payload: AnswerPayload }
   /** The answer as it stands, sent on every change: it counts if time runs out before "done". */
@@ -56,33 +51,13 @@ export type PlayCommand =
   /** In the lobby, any seated phone may start the round once enough people are in. */
   | { c: 'start' };
 
-export type StageCommand = { c: 'ack'; challengeId: string };
-
-/** Language of the shared screen, set by the team between rounds. Phones choose their own. */
+/** Language of the shared screen, chosen on the stage between rounds. Phones choose their own. */
 export type StageLang = 'pt' | 'es' | 'en' | 'fr';
 export const STAGE_LANGS: readonly StageLang[] = ['pt', 'es', 'en', 'fr'];
 
-export type OpsCommand =
-  | { c: 'open-session' }
-  | { c: 'set-lang'; lang: StageLang }
-  | { c: 'lock' }
-  | { c: 'remove'; seat: SeatIndex }
-  | { c: 'pause' }
-  | { c: 'resume' }
-  | { c: 'cancel' }
-  | { c: 'handover'; seat: SeatIndex }
-  | { c: 'set-stock'; physical: number }
-  | { c: 'set-prize'; enabled: boolean }
-  /** Whether the table may start a round by itself (full table, or "start" on a phone). */
-  | { c: 'set-self-start'; enabled: boolean }
-  /** Show a single-use QR on this staff screen to pair another phone. */
-  | { c: 'revoke-device'; deviceId: string }
-  | { c: 'replace-team-link' }
-  | { c: 'deliver'; resultId: string }
-  | { c: 'decline'; resultId: string; reason: string }
-  | { c: 'not-collected'; resultId: string };
+export type StageCommand = { c: 'ack'; challengeId: string } | { c: 'set-lang'; lang: StageLang };
 
-export type Command = PlayCommand | StageCommand | OpsCommand;
+export type Command = PlayCommand | StageCommand;
 
 export interface CommandEnvelope {
   t: 'cmd';
@@ -107,7 +82,7 @@ export type RejectCode =
   | 'bad-request' | 'unauthorized' | 'no-session' | 'session-ended' | 'join-closed'
   | 'join-code' | 'full' | 'wrong-phase' | 'not-in-play' | 'stale-challenge'
   | 'deadline' | 'already-committed' | 'invalid-answer' | 'not-eligible'
-  | 'need-players' | 'not-connected' | 'unknown-result' | 'handover' | 'storage';
+  | 'need-players' | 'not-connected';
 
 export interface Receipt {
   receiptId: string;
@@ -138,7 +113,8 @@ export interface Credentials {
 /** The credential is no longer valid; the phone must clear everything it kept. */
 export interface Reset {
   t: 'reset';
-  reason: 'session-ended' | 'removed' | 'replaced' | 'unknown';
+  /** 'removed': the phone was away from the lobby too long and its seat was freed. */
+  reason: 'session-ended' | 'removed' | 'unknown';
   /** Why the session ended, when it did: the phone may never see the final snapshot. */
   ended?: SessionView['endedReason'];
 }
@@ -149,13 +125,7 @@ export interface Snapshot {
   view: StationView;
 }
 
-/** A staff phone was just paired: the credential it keeps from now on. */
-export interface DeviceCredential {
-  t: 'device';
-  token: string;
-}
-
-export type ServerMessage = Reply | Pong | Credentials | Reset | Snapshot | DeviceCredential;
+export type ServerMessage = Reply | Pong | Credentials | Reset | Snapshot;
 
 // ---------- views ----------
 
@@ -164,7 +134,6 @@ export interface SeatView {
   participantId: string;
   nickname: string;
   connected: boolean;
-  ready: boolean;
   voted: boolean;
   /** Part of the current challenge (tiebreaks only include the tied leaders). */
   inPlay: boolean;
@@ -175,11 +144,6 @@ export interface SeatView {
   /** Published score: only changes at a reveal. */
   score: number;
   tiebreakScore: number;
-}
-
-export interface PrizeView {
-  mode: 'prized' | 'unprized';
-  reason?: 'no-stock' | 'disabled';
 }
 
 export interface VoteView {
@@ -270,11 +234,13 @@ export interface ChallengeView {
 }
 
 export interface PauseView {
-  reason: 'connection' | 'stage' | 'assets' | 'operator' | 'server';
+  reason: 'connection' | 'stage' | 'assets';
   seats: SeatIndex[];
   since: number;
   invalidated: boolean;
   resumeAt?: number;
+  /** Without everyone back by then, the match ends without a winner and the next round opens. */
+  giveUpAt: number;
   replacementsLeft: number;
 }
 
@@ -289,17 +255,6 @@ export interface ResultView {
   finalizedAt: number;
 }
 
-export type AwardStatus = 'pending' | 'delivered' | 'declined' | 'not-collected' | 'none';
-
-export interface AwardView {
-  resultId: string;
-  status: AwardStatus;
-  /** Short code the winner's phone and the ops screen both show. */
-  checkCode: string;
-  deliveredAt?: number;
-  reason?: string;
-}
-
 export interface SessionView {
   sessionId: string;
   rev: number;
@@ -310,9 +265,6 @@ export interface SessionView {
   seats: SeatView[];
   /** The stage still has to confirm the assets of the challenge being prepared. */
   stageLoading: boolean;
-  prize: PrizeView;
-  /** The table starts the round itself: by itself when full, or with "start" on a phone. */
-  selfStart: boolean;
   contentStatus: ContentStatus;
   /** The server's current durations, so displays can draw proportions; deadlines still come as timestamps. */
   timings: Timings;
@@ -325,9 +277,8 @@ export interface SessionView {
   revealUntil?: number;
   pause?: PauseView;
   result?: ResultView;
-  award?: AwardView;
-  /** 'restart': the game server restarted while the round was running. */
-  endedReason?: 'closed' | 'participant-left' | 'operator' | 'failures' | 'no-content' | 'restart';
+  /** 'gone': someone (or the stage) didn't come back before the pause gave up. */
+  endedReason?: 'closed' | 'participant-left' | 'gone' | 'failures' | 'no-content';
 }
 
 export interface YouView {
@@ -346,64 +297,19 @@ export interface YouView {
   lastPoints?: number;
 }
 
-export interface StockView {
-  physical: number;
-  reserved: number;
-  available: number;
-  prizeEnabled: boolean;
-}
-
-export interface PendingAwardView {
-  resultId: string;
-  sessionId: string;
-  checkCode: string;
-  winnerLabel: string;
-  status: AwardStatus;
-  finalizedAt: number;
-  fromEarlierRun: boolean;
-}
-
-/** Whether stock and deliveries are durably stored: 'retrying' means the database is not answering. */
-export type LedgerStorage = 'saved' | 'saving' | 'retrying';
-
-export interface StaffDeviceView {
-  deviceId: string;
-  label: string;
-  pairedAt: number;
-  /** This very phone. */
-  current: boolean;
-}
-
-export interface OpsExtras {
-  joinCode?: string;
-  /** Staff devices that came in through the team link; each can be removed on its own. */
-  devices: StaffDeviceView[];
-  /** The team link's code: `/equipe#<code>` brings a phone or the stage notebook in. */
-  teamCode: string;
-  stageConnected: boolean;
-  stock: StockView;
-  storage: LedgerStorage;
-  awards: PendingAwardView[];
-  handover?: { seat: SeatIndex; code: string; expiresAt: number };
-  developmentContent: boolean;
-}
-
 export interface StationView {
   role: Role;
-  /** Stage and ops: no valid key, device credential or team link. */
+  /** Stage: the station key was missing or wrong. */
   denied?: boolean;
-  /** A staff device that came with a team link that has been replaced. */
-  linkFailed?: boolean;
   session: SessionView | null;
   /** Phones before joining: what the scanned code leads to. */
   join?: { status: 'open' | 'full' | 'closed' | 'unknown' };
-  /** Stage and ops only: the public origin phones reach (PUBLIC_URL; the page's own origin only in development). */
+  /** Stage only: the public origin phones reach (PUBLIC_URL; the page's own origin only in development). */
   publicOrigin?: string;
-  /** Stage and ops only: where phones join the open round. The QR code, the link shown and the code all lead here. */
+  /** Stage only: where phones join the open round. The QR code, the link shown and the code all lead here. */
   joinUrl?: string;
   joinCode?: string;
-  /** Stage and ops: the language of the shared screen. */
+  /** Stage: the language of the shared screen. */
   lang?: StageLang;
   you?: YouView;
-  ops?: OpsExtras;
 }

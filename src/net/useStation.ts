@@ -13,7 +13,7 @@ export interface StationHandle {
 export function useStation(
   role: Role,
   hello: () => Omit<Hello, 't' | 'role'>,
-  events: { onCredentials?: (r: Resume) => void; onReset?: (reason: Reset['reason'], ended?: Reset['ended']) => void; onDevice?: (token: string) => void } = {},
+  events: { onCredentials?: (r: Resume) => void; onReset?: (reason: Reset['reason'], ended?: Reset['ended']) => void } = {},
 ): StationHandle {
   const [view, setView] = useState<StationView | null>(null);
   const [status, setStatus] = useState<LinkStatus>('connecting');
@@ -29,7 +29,6 @@ export function useStation(
         status: setStatus,
         credentials: (r) => eventsRef.current.onCredentials?.(r),
         reset: (reason, ended) => eventsRef.current.onReset?.(reason, ended),
-        device: (token) => eventsRef.current.onDevice?.(token),
       }),
     [role],
   );

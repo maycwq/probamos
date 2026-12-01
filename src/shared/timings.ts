@@ -25,6 +25,10 @@ export interface Timings {
   disconnectGrace: number;
   /** Pause before resuming once everyone is back, so nobody restarts mid-reconnect. */
   resumeDelay: number;
+  /** A seat whose phone stays away this long in the lobby is freed for someone else. */
+  lobbyGrace: number;
+  /** A pause nobody resolves in this long ends the match without a winner; the next round opens. */
+  abandonAfter: number;
 }
 
 export const DEFAULT_TIMINGS: Timings = {
@@ -43,4 +47,6 @@ export const DEFAULT_TIMINGS: Timings = {
   nextRoundDelay: 8_000,
   disconnectGrace: 6_000,
   resumeDelay: 3_000,
+  lobbyGrace: 45_000,
+  abandonAfter: 60_000,
 };

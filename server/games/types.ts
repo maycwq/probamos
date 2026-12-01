@@ -6,7 +6,7 @@ import type { SeatIndex } from '../../src/shared/seats.ts';
 import type { Timings } from '../../src/shared/timings.ts';
 import type { Pool } from '../content/types.ts';
 
-export type Audience = 'stage' | 'play' | 'ops';
+export type Audience = 'stage' | 'play';
 
 export interface CommittedAnswer {
   payload: AnswerPayload;

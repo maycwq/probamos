@@ -1,12 +1,12 @@
 import { ramiroLine } from '../i18n/ramiro.ts';
 import { Bubble } from '../ui/Speech.tsx';
-import { useLang, useT } from '../i18n/lang.tsx';
+import { LANG_NAME, LANGS, useLang, useT, type Lang } from '../i18n/lang.tsx';
 import { useEffect, useState, type CSSProperties } from 'react';
 import QRCode from 'qrcode';
 import { EmptySeat, Marker } from '../art/Marker.tsx';
 import { Ramiro } from '../art/Ramiro.tsx';
 import { Wordmark } from '../art/Wordmark.tsx';
-import type { SessionView } from '../shared/protocol.ts';
+import type { Command, Reply, SessionView } from '../shared/protocol.ts';
 import { MAX_PLAYERS } from '../shared/rules.ts';
 import { SEATS } from '../shared/seats.ts';
 import styles from './Lobby.module.css';
@@ -16,7 +16,7 @@ import styles from './Lobby.module.css';
  * builds from the public address (PUBLIC_URL), so they always lead to the same
  * open round. The page's own address is never used here.
  */
-export function Lobby({ session, joinUrl, joinCode }: { session: SessionView; joinUrl?: string; joinCode?: string }) {
+export function Lobby({ session, joinUrl, joinCode, send }: { session: SessionView; joinUrl?: string; joinCode?: string; send: (c: Command) => Promise<Reply> }) {
   const [qr, setQr] = useState<string>('');
   const url = joinUrl ?? '';
 
@@ -60,13 +60,14 @@ export function Lobby({ session, joinUrl, joinCode }: { session: SessionView; jo
         })}
       </ol>
 
-      <p className={styles.prize}>
-        {session.prize.mode === 'prized'
-          ? l.prized
-          : session.prize.reason === 'no-stock'
-            ? l.noStock
-            : l.unprized}
-      </p>
+      {/* The notebook's language, chosen here between rounds; each phone chooses its own. */}
+      <div className={styles.langs} role="radiogroup" aria-label={l.language}>
+        {LANGS.map((code: Lang) => (
+          <button key={code} type="button" role="radio" aria-checked={code === lang} lang={code} className={styles.lang} onClick={() => send({ c: 'set-lang', lang: code })}>
+            {LANG_NAME[code]}
+          </button>
+        ))}
+      </div>
       </div>
 
       <div className={styles.plate} data-full={full ? '' : undefined}>
@@ -88,9 +89,7 @@ export function Lobby({ session, joinUrl, joinCode }: { session: SessionView; jo
       </div>
 
       <p className={styles.status} role="status">
-        {taken < 2
-          ? l.needTwo(taken, MAX_PLAYERS)
-          : session.selfStart ? l.canStartSelf(taken, MAX_PLAYERS) : l.canStart(taken, MAX_PLAYERS)}
+        {taken < 2 ? l.needTwo(taken, MAX_PLAYERS) : l.canStartSelf(taken, MAX_PLAYERS)}
       </p>
     </section>
   );

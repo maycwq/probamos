@@ -5,7 +5,7 @@ import { preloadImages, useAssetAck } from '../net/preload.ts';
 import { useServerClock, useStation } from '../net/useStation.ts';
 import { ramiroUrl, RAMIRO, type RamiroAct } from '../art/Ramiro.tsx';
 import { KeyGate } from '../ui/KeyGate.tsx';
-import { useSettleStaffAccess, useStaffAccess } from '../ui/useStaffAccess.ts';
+import { useKeepAcceptedKey, useStationKey } from '../ui/useStationKey.ts';
 import { End } from './End.tsx';
 import { Lobby } from './Lobby.tsx';
 import { Match } from './Match.tsx';
@@ -16,10 +16,10 @@ import styles from './Stage.module.css';
 import { Vote } from './Vote.tsx';
 
 export function Stage() {
-  const access = useStaffAccess();
-  const station = useStation('stage', access.hello, { onDevice: access.onDevice });
+  const [key, setKey] = useStationKey();
+  const station = useStation('stage', () => ({ stationKey: key }));
   const view = station.view;
-  useSettleStaffAccess(access, view);
+  useKeepAcceptedKey(key, view ? !!view.denied : undefined);
   const session = view?.session ?? null;
   const now = useServerClock(station.serverNow, 100);
 
@@ -34,14 +34,12 @@ export function Stage() {
     document.title = '¿probamos? · palco';
   }, []);
 
-  if (!access.hasWayIn || view?.denied) {
+  if (!key || view?.denied) {
     return (
       <KeyGate
-        surface="palco"
-        denied={!!view?.denied && !!access.key}
-        linkFailed={!!view?.linkFailed}
+        denied={!!view?.denied && !!key}
         onKey={(k) => {
-          access.enterKey(k);
+          setKey(k);
           window.setTimeout(station.rehello, 0);
         }}
       />
@@ -60,7 +58,7 @@ export function Stage() {
   if (session && view) {
     switch (session.phase) {
       case 'lobby':
-        scene = <Lobby session={session} joinUrl={view.joinUrl} joinCode={view.joinCode} />;
+        scene = <Lobby session={session} joinUrl={view.joinUrl} joinCode={view.joinCode} send={station.send} />;
         break;
       case 'voting':
         scene = <Vote session={session} now={now} />;
@@ -77,7 +75,6 @@ export function Stage() {
         scene = <Pause session={session} now={now} />;
         break;
       case 'result':
-      case 'award':
         scene = <Result session={session} />;
         break;
       case 'closed':

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { staffStorage } from '../net/storage.ts';
 
 /**
- * The station key for /stage and /ops. It may arrive once in the address fragment
+ * The station key for /stage. It may arrive once in the address fragment
  * (#key=…, which browsers never send to a server or a log) and is then taken out of
  * the address bar.
  */
