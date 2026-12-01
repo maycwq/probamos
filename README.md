@@ -30,6 +30,8 @@ The Figma file is the source for identity, assets and behavior:
 
 The rules are not repeated here. Decisions taken where the spec is silent, and the places where the implementation differs from it, are in [docs/product-decisions.md](docs/product-decisions.md). The few principles taken from outside references are in [docs/art-direction.md](docs/art-direction.md).
 
+Start with [product and engineering continuity](docs/continuity.md) when picking up development. The [1 December UX audit](docs/ux-audit.md) records the baseline, evidence and open decisions.
+
 ## visual system
 
 - **Color:** the ten primitives and the semantic aliases from the Figma variables, as CSS custom properties in `src/styles/tokens.css`. No other color is used.
