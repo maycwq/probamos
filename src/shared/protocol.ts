@@ -28,10 +28,10 @@ export interface Hello {
   t: 'hello';
   role: Role;
   stationKey?: string;
-  /** Staff phones paired by QR: their own credential instead of the station key. */
+  /** A staff device's own credential (from the team link) instead of the station key. */
   deviceToken?: string;
-  /** The single-use code from a pairing QR, read once to pair this phone. */
-  pairCode?: string;
+  /** The code from the team link: brings this device into the staff, with its own credential. */
+  teamCode?: string;
   resume?: Resume;
   /** Phones that haven't joined yet: the code from the QR, to learn whether that room is open. */
   joinCode?: string;
@@ -76,9 +76,8 @@ export type OpsCommand =
   /** Whether the table may start a round by itself (full table, or "start" on a phone). */
   | { c: 'set-self-start'; enabled: boolean }
   /** Show a single-use QR on this staff screen to pair another phone. */
-  | { c: 'pair-start' }
-  | { c: 'pair-cancel' }
   | { c: 'revoke-device'; deviceId: string }
+  | { c: 'replace-team-link' }
   | { c: 'deliver'; resultId: string }
   | { c: 'decline'; resultId: string; reason: string }
   | { c: 'not-collected'; resultId: string };
@@ -377,10 +376,10 @@ export interface StaffDeviceView {
 
 export interface OpsExtras {
   joinCode?: string;
-  /** Staff phones paired by QR; each can be removed on its own. */
+  /** Staff devices that came in through the team link; each can be removed on its own. */
   devices: StaffDeviceView[];
-  /** Only on the screen that asked for it: the pairing QR's code and when it stops working. */
-  pairing?: { code: string; expiresAt: number };
+  /** The team link's code: `/equipe#<code>` brings a phone or the stage notebook in. */
+  teamCode: string;
   stageConnected: boolean;
   stock: StockView;
   storage: LedgerStorage;
@@ -391,10 +390,10 @@ export interface OpsExtras {
 
 export interface StationView {
   role: Role;
-  /** Stage and ops: the station key was missing or wrong. */
+  /** Stage and ops: no valid key, device credential or team link. */
   denied?: boolean;
-  /** Ops: the pairing QR this phone came from was used or had expired. */
-  pairFailed?: boolean;
+  /** A staff device that came with a team link that has been replaced. */
+  linkFailed?: boolean;
   session: SessionView | null;
   /** Phones before joining: what the scanned code leads to. */
   join?: { status: 'open' | 'full' | 'closed' | 'unknown' };

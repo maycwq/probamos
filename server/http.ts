@@ -32,7 +32,7 @@ function serveStatic(root: string, req: IncomingMessage, res: ServerResponse): v
   const safe = normalize(decoded).replace(/^(\.\.[/\\])+/, '');
   let file = join(root, safe);
   const isFile = existsSync(file) && statSync(file).isFile();
-  // /stage, /play and /ops are client routes of the same page.
+  // /stage, /play, /ops and /equipe are client routes of the same page.
   if (!isFile) file = join(root, 'index.html');
   const ext = extname(file);
   const hashed = safe.startsWith('/assets/');

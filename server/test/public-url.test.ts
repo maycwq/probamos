@@ -82,7 +82,7 @@ describe('production settings', () => {
   it('route every surface of the page on the static host', () => {
     const vercel = JSON.parse(readFileSync(new URL('../../vercel.json', import.meta.url), 'utf8')) as { rewrites: { source: string; destination: string }[] };
     const surfaces = [...readFileSync(new URL('../../src/main.tsx', import.meta.url), 'utf8').matchAll(/path === '(\/[a-z]+)'/g)].map((m) => m[1]);
-    expect(surfaces).toEqual(['/stage', '/play', '/ops']);
+    expect(surfaces).toEqual(['/stage', '/play', '/ops', '/equipe']);
     for (const surface of surfaces) expect(vercel.rewrites).toContainEqual({ source: surface, destination: '/index.html' });
   });
 });

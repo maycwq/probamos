@@ -42,14 +42,18 @@ export interface RoundRecord {
   closedAt?: number;
 }
 
-/** A staff phone paired by QR. Only a hash of its credential is kept. */
+/** A staff device (phone or the stage notebook). Only a hash of its credential is kept. */
 export interface DeviceRecord {
   deviceId: string;
   label: string;
   tokenHash: string;
   pairedAt: number;
   revokedAt?: number;
+  /** 'stage' for a notebook that came in as the stage; phones otherwise. */
+  kind?: DeviceKind;
 }
+
+export type DeviceKind = 'phone' | 'stage';
 
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
@@ -63,10 +67,12 @@ export interface LedgerData {
   awards: Record<string, AwardRecord>;
   rounds?: Record<string, RoundRecord>;
   devices?: Record<string, DeviceRecord>;
+  /** Which team link is valid: replacing the link moves to the next one. */
+  teamLink?: number;
 }
 
 export function emptyLedger(): LedgerData {
-  return { version: 1, physical: 0, prizeEnabled: true, updatedAt: Date.now(), reservations: {}, awards: {}, rounds: {}, devices: {} };
+  return { version: 1, physical: 0, prizeEnabled: true, updatedAt: Date.now(), reservations: {}, awards: {}, rounds: {}, devices: {}, teamLink: 0 };
 }
 
 export interface LedgerStore {
@@ -120,6 +126,7 @@ export class Ledger {
     this.data = data ?? emptyLedger();
     this.data.rounds ??= {};
     this.data.devices ??= {};
+    this.data.teamLink ??= 0;
   }
 
   /** Resolves once every change so far is durable; null when nothing is waiting. */
@@ -255,14 +262,25 @@ export class Ledger {
     return this.data.rounds![sessionId];
   }
 
-  /** Pairs a staff phone: a new credential, returned once and stored only as a hash. */
-  addDevice(): { deviceId: string; token: string; label: string } {
+  /** Adds a staff device: a new credential, returned once and stored only as a hash. */
+  addDevice(kind: DeviceKind = 'phone'): { deviceId: string; token: string; label: string } {
     const token = randomBytes(32).toString('base64url');
     const deviceId = randomUUID();
-    const label = `celular ${Object.keys(this.data.devices!).length + 1}`;
-    this.data.devices![deviceId] = { deviceId, label, tokenHash: hashToken(token), pairedAt: Date.now() };
+    const same = Object.values(this.data.devices!).filter((d) => (d.kind ?? 'phone') === kind).length;
+    const label = `${kind === 'stage' ? 'notebook' : 'celular'} ${same + 1}`;
+    this.data.devices![deviceId] = { deviceId, label, tokenHash: hashToken(token), pairedAt: Date.now(), ...(kind === 'stage' ? { kind } : {}) };
     this.save();
     return { deviceId, token, label };
+  }
+
+  teamLink(): number {
+    return this.data.teamLink!;
+  }
+
+  /** The current team link stops working; devices already in stay. */
+  replaceTeamLink(): void {
+    this.data.teamLink! += 1;
+    this.save();
   }
 
   /** The paired phone a credential belongs to, unless it was removed. */

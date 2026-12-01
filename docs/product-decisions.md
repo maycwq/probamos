@@ -36,7 +36,7 @@ When an open point is decided, move it to the decided list. When a decision chan
 - **A restart ends the round in progress without a winner.** Its clocks lived in the process; resuming after an unknown gap would not be fair. The round is recorded as interrupted, its unit goes back to stock, and phones that reconnect are told why. The stage opens a new round by itself.
 - **The pages are on Vercel; the game server is a separate long-running process.** Vercel WebSocket connections end after a few minutes and can land on different instances, and the referee is one process with the round in memory and its own clocks. The pages find the server through `VITE_GAME_SERVER`; the production build on Vercel stops if it is missing.
 - **The station key protects `/stage` and `/ops`.** Without it a visitor's phone could pose as the stage or the staff. In development the key is `dev`.
-- **Staff phones join by QR, not by passing the key around.** A staff phone that is already in shows a single-use QR (`/ops#pair=…`, two minutes, only on that screen); the new phone reads it with the camera and gets a credential of its own. The server keeps only a hash of each credential, lists the phones as "celular 1", "celular 2"… and any staff phone can remove one, which closes its screen at once. The station key still works and is the way in for the first phone.
+- **The team gets in with one link, with nothing to type.** `www.probamos.fun/equipe#…` opens the staff screen on a phone and the stage on a notebook, so nobody chooses; it can be sent to the team's group chat ahead of time, or read as a QR on the screen of someone already in. Each device that opens it gets a credential of its own (the server keeps only a hash) and is listed on `/ops` as "celular 1", "notebook 1"…, removable one by one; removing one closes its screen at once. The link never expires, because an expired link with the organizer away would lock the team out on the day; if it leaks, "trocar link" stops it and keeps everyone already in. Its code is derived from the station key and a counter, so no new secret is stored, and a new station key also makes a new link. The station key still works. This replaces the two-minute single-use pairing QR of phase 2: one way in instead of two.
 - **Round codes are five letters, swap codes eight digits.** Letters exclude I, L, O and U (no 1/0 confusion, fewer accidental words) and a short blocked-word list is checked; digits can't be mistaken for a round code, so both are typed in the same field. A phone that types five wrong swap codes is refused for the rest of its connection.
 - **Device handover** uses a single-use code shown on `/ops` as a QR, valid for two minutes, and only while the match is paused. The old phone is told its seat moved and keeps nothing.
 - **What a phone keeps:** the credential in local storage, unconfirmed text and arrangements in session storage, all under one prefix that is wiped when the seat ends.
@@ -95,11 +95,11 @@ The [UX review](https://claude.ai/artifact/Rd58qoZ8QT9bwB55g4GeB8) found frictio
 
 ### after the UX review (phase 2)
 
-The changes that take days: one rule for answering, fewer waits before playing, and pairing the staff's phones.
+The changes that take days: one rule for answering, fewer waits before playing, and getting the staff's devices in without the key.
 
 - **One rule for answering in every game:** what is marked when time runs out counts; "terminei" locks it early. Ojos sends each tap as a draft, the cards send the guess as it is typed (debounced), la bancada already did. A phone that reloads gets its marked answer back.
 - **No readiness check, no staff gate to start.** See "differs from the spec": the vote opens when the table fills (or when two people tap "começar com 2") and the match starts after an 8 s intro. The staff can turn self-start off for a supervised setup.
-- **Staff phones pair by QR** and can be removed one by one; see "entry and identity".
+- **The team comes in through one link** (phones and the stage notebook), and devices can be removed one by one; see "entry and identity".
 - **Stock is adjusted with −1 and +1** for the common case of one alfajor in or out, with "contei na barraca" for a full recount. The count field says when it holds a number that hasn't been saved.
 - **Switches on `/ops` move when tapped** and go back if the server refuses, instead of waiting a round trip.
 

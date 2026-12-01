@@ -5,7 +5,7 @@ import { preloadImages, useAssetAck } from '../net/preload.ts';
 import { useServerClock, useStation } from '../net/useStation.ts';
 import { ramiroUrl, RAMIRO, type RamiroAct } from '../art/Ramiro.tsx';
 import { KeyGate } from '../ui/KeyGate.tsx';
-import { useKeepAcceptedKey, useStationKey } from '../ui/useStationKey.ts';
+import { useSettleStaffAccess, useStaffAccess } from '../ui/useStaffAccess.ts';
 import { End } from './End.tsx';
 import { Lobby } from './Lobby.tsx';
 import { Match } from './Match.tsx';
@@ -16,10 +16,10 @@ import styles from './Stage.module.css';
 import { Vote } from './Vote.tsx';
 
 export function Stage() {
-  const [key, setKey] = useStationKey();
-  const station = useStation('stage', () => ({ stationKey: key }));
+  const access = useStaffAccess();
+  const station = useStation('stage', access.hello, { onDevice: access.onDevice });
   const view = station.view;
-  useKeepAcceptedKey(key, view ? !!view.denied : undefined);
+  useSettleStaffAccess(access, view);
   const session = view?.session ?? null;
   const now = useServerClock(station.serverNow, 100);
 
@@ -34,13 +34,14 @@ export function Stage() {
     document.title = '¿probamos? · palco';
   }, []);
 
-  if (!key || view?.denied) {
+  if (!access.hasWayIn || view?.denied) {
     return (
       <KeyGate
         surface="palco"
-        denied={!!view?.denied && !!key}
+        denied={!!view?.denied && !!access.key}
+        linkFailed={!!view?.linkFailed}
         onKey={(k) => {
-          setKey(k);
+          access.enterKey(k);
           window.setTimeout(station.rehello, 0);
         }}
       />

@@ -12,7 +12,7 @@ The notebook is the stage, the phones are the controls, the server is the refere
 
 - **`/stage`** runs on the notebook: QR and lobby, vote, the shared challenge, who has answered (never what), reveals, scores, the winner and the prize check.
 - **`/play`** is the phone: nickname, start with two, vote, the action of each game (what is marked counts at the deadline; "terminei" locks it early), a receipt for every locked answer and personal feedback after each reveal.
-- **`/ops`** is for the staff: close the group or let the table start by itself, add or remove staff phones by QR, remove someone before the start, pause, resume, cancel, move a seat to another phone, set the real stock, enable or suspend prizes, check and confirm a delivery, open the next round.
+- **`/ops`** is for the staff: close the group or let the table start by itself, share the team link and remove team devices, remove someone before the start, pause, resume, cancel, move a seat to another phone, set the real stock, enable or suspend prizes, check and confirm a delivery, open the next round.
 - **the server** owns sessions, credentials, phases, deadlines, challenges, answer keys, scores, results, stock and deliveries. No phone can advance a phase, score itself or declare a winner.
 
 A round follows the state machine of the spec: `lobby → voting → ready → preparing → active → reveal → … → result → award → closed`, plus `paused` and `cancelled`. No clock starts until every phone in play and the stage have loaded the challenge. Each challenge has one shared start and one deadline set by the server; animations only follow those timestamps. What a phone has marked counts when the window closes, unless it locked an answer earlier with "terminei"; retransmissions get the same receipt, late or out-of-phase answers are refused, and nothing scores by speed.
@@ -58,7 +58,7 @@ npm run build      # typecheck + client build into dist/
 npm start          # production: serves dist/ and the WebSocket on one port
 ```
 
-In development the station key is `dev`. Open `/stage#key=dev` on the notebook and `/ops#key=dev` on a staff phone, or type the key when asked; other staff phones then join by reading the QR under "adicionar celular da equipe" on `/ops`. The key travels in the fragment (`#`), which browsers never send to a server or a log, and is kept on the device only after the server accepts it. Without `PUBLIC_URL`, the QR code points to the address the stage page was opened from, so for phones on the same network open the stage with the notebook's network address (Vite listens on all interfaces). To test with phones on another network, put the app behind a public https tunnel and set `PUBLIC_URL` to it.
+In development the station key is `dev`. Open `/stage#key=dev` on the notebook and `/ops#key=dev` on a staff phone, or type the key when asked. Everyone else on the team comes in through the team link on `/ops` ("compartilhar link" or "mostrar QR"): `/equipe#…` opens the staff screen on a phone and the stage on a notebook, with nothing to type. The key travels in the fragment (`#`), which browsers never send to a server or a log, and is kept on the device only after the server accepts it. Without `PUBLIC_URL`, the QR code points to the address the stage page was opened from, so for phones on the same network open the stage with the notebook's network address (Vite listens on all interfaces). To test with phones on another network, put the app behind a public https tunnel and set `PUBLIC_URL` to it.
 
 `npm install` uses `legacy-peer-deps` (see `.npmrc`): npm 10.9 crashes while resolving vitest's optional peers.
 
@@ -94,7 +94,7 @@ The game server cannot run on Vercel: Vercel's WebSocket connections close after
 ```
 server/
   main.ts, http.ts, config.ts   process, static files, WebSocket and heartbeat
-  station.ts                    connections, roles, routing, handover codes, staff pairing
+  station.ts                    connections, roles, routing, handover codes, team link
   session.ts                    the referee: one round, every rule and transition
   ledger.ts                     stock, reservations and deliveries, persisted
   games/                        eyes, bancada and cards engines (timeline, validation, scoring, public view)
@@ -113,7 +113,7 @@ public/
 
 ## testing
 
-`npm test` runs the referee through the same routing the WebSocket uses, with a manual clock. It covers the acceptance scenarios that don't need a device: two and three players, ties and technical draw in the three games, late and duplicate answers, synonym and accent normalization, short and long disconnections, replacement and the third-failure cancel, device handover, swap-code limits, answers marked but not locked, self-start with two and three, staff pairing and removal, abandonment, ineligible winner, repeated delivery, no stock, commands after the end, borrowed phone reuse, and malformed messages.
+`npm test` runs the referee through the same routing the WebSocket uses, with a manual clock. It covers the acceptance scenarios that don't need a device: two and three players, ties and technical draw in the three games, late and duplicate answers, synonym and accent normalization, short and long disconnections, replacement and the third-failure cancel, device handover, swap-code limits, answers marked but not locked, self-start with two and three, the team link (phones, the stage notebook, removal, replacement), abandonment, ineligible winner, repeated delivery, no stock, commands after the end, borrowed phone reuse, and malformed messages.
 
 Entry from outside phones was checked in the production layout, with test names: the pages on a static host that follows `vercel.json` and has no WebSocket, the game server on another https address, the pages built with `VITE_GAME_SERVER` pointing there. The three surfaces, a joining link and the home page answer 200, `/stage/` redirects, an unknown path is a 404, assets are cached for good and the bundle contains no `localhost`. The stage shows only the public address; the QR code read back from the screen's pixels opens `https://<pages>/play?c=<code>`; one emulated iPhone joins from the QR and one Android phone in Spanish from the typed address and code; an unknown code is refused in the phone's language; the QR disappears once the group closes; and all five screens open their socket on the game server, none on the page host. With `PUBLIC_URL=https://www.probamos.fun` and the stage opened on `localhost`, the QR decodes to `https://www.probamos.fun/play?c=<code>` and the address stays on one line from 1024 to 1920 px wide. The server refuses to start in production without `PUBLIC_URL` or with a local address, and the page build refuses a production deploy on Vercel without a public game server.
 

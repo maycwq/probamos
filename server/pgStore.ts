@@ -24,6 +24,7 @@ create table if not exists probamos_state (
 create table if not exists probamos_awards (result_id text primary key, record jsonb not null);
 create table if not exists probamos_rounds (session_id text primary key, record jsonb not null);
 create table if not exists probamos_devices (device_id text primary key, record jsonb not null);
+alter table probamos_state add column if not exists team_link integer not null default 0;
 `;
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -37,7 +38,7 @@ interface Snapshot {
 
 function snapshot(data: LedgerData): Snapshot {
   return {
-    state: JSON.stringify([data.physical, data.prizeEnabled, data.reservations]),
+    state: JSON.stringify([data.physical, data.prizeEnabled, data.reservations, data.teamLink ?? 0]),
     awards: new Map(Object.entries(data.awards).map(([id, a]) => [id, JSON.stringify(a)])),
     rounds: new Map(Object.entries(data.rounds ?? {}).map(([id, r]) => [id, JSON.stringify(r)])),
     devices: new Map(Object.entries(data.devices ?? {}).map(([id, d]) => [id, JSON.stringify(d)])),
@@ -125,12 +126,12 @@ class PgStore implements LedgerStore {
     try {
       await client.query('begin');
       if (next.state !== this.written.state) {
-        const [physical, prizeEnabled, reservations] = JSON.parse(next.state) as [number, boolean, Record<string, number>];
+        const [physical, prizeEnabled, reservations, teamLink] = JSON.parse(next.state) as [number, boolean, Record<string, number>, number];
         await client.query(
-          `insert into probamos_state (id, physical, prize_enabled, reservations, updated_at) values (1, $1, $2, $3, $4)
+          `insert into probamos_state (id, physical, prize_enabled, reservations, updated_at, team_link) values (1, $1, $2, $3, $4, $5)
            on conflict (id) do update set physical = excluded.physical, prize_enabled = excluded.prize_enabled,
-             reservations = excluded.reservations, updated_at = excluded.updated_at`,
-          [physical, prizeEnabled, JSON.stringify(reservations), updatedAt],
+             reservations = excluded.reservations, updated_at = excluded.updated_at, team_link = excluded.team_link`,
+          [physical, prizeEnabled, JSON.stringify(reservations), updatedAt, teamLink],
         );
       }
       if (awardIds.length) {
@@ -167,8 +168,8 @@ class PgStore implements LedgerStore {
 }
 
 async function load(pool: pg.Pool): Promise<LedgerData | null> {
-  const state = await pool.query<{ physical: number; prize_enabled: boolean; reservations: Record<string, number>; updated_at: string }>(
-    'select physical, prize_enabled, reservations, updated_at from probamos_state where id = 1',
+  const state = await pool.query<{ physical: number; prize_enabled: boolean; reservations: Record<string, number>; updated_at: string; team_link: number }>(
+    'select physical, prize_enabled, reservations, updated_at, team_link from probamos_state where id = 1',
   );
   const awards = await pool.query<{ record: AwardRecord }>('select record from probamos_awards');
   const rounds = await pool.query<{ record: RoundRecord }>('select record from probamos_rounds');
@@ -184,6 +185,7 @@ async function load(pool: pg.Pool): Promise<LedgerData | null> {
     awards: Object.fromEntries(awards.rows.map(({ record }) => [record.resultId, record])),
     rounds: Object.fromEntries(rounds.rows.map(({ record }) => [record.sessionId, record])),
     devices: Object.fromEntries(devices.rows.map(({ record }) => [record.deviceId, record])),
+    teamLink: row?.team_link ?? 0,
   };
 }
 

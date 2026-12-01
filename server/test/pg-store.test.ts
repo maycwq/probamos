@@ -37,6 +37,7 @@ describe.skipIf(!url)('postgres ledger store', () => {
     const phone = ledger.addDevice();
     const lost = ledger.addDevice();
     ledger.revokeDevice(lost.deviceId);
+    ledger.replaceTeamLink();
     await ledger.settled();
     expect(first.store.state).toBe('saved');
 
@@ -49,6 +50,8 @@ describe.skipIf(!url)('postgres ledger store', () => {
     expect(after.deviceByToken(phone.token)?.deviceId).toBe(phone.deviceId);
     expect(after.deviceByToken(lost.token)).toBeUndefined();
     expect(after.activeDevices().map((d) => d.label)).toEqual(['celular 1']);
+    // A replaced team link stays replaced.
+    expect(after.teamLink()).toBe(1);
     // s2 was running when the process stopped.
     expect(after.interruptOpenRounds()).toEqual(['s2']);
     expect(after.releaseOrphanReservations()).toEqual(['s2']);

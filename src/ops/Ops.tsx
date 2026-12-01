@@ -9,8 +9,7 @@ import { MIN_PLAYERS } from '../shared/rules.ts';
 import type { SeatIndex } from '../shared/seats.ts';
 import { pauseCopy } from '../stage/Pause.tsx';
 import { KeyGate } from '../ui/KeyGate.tsx';
-import { useKeepAcceptedKey, useStationKey } from '../ui/useStationKey.ts';
-import { staffStorage } from '../net/storage.ts';
+import { teamLink, useSettleStaffAccess, useStaffAccess } from '../ui/useStaffAccess.ts';
 import styles from './Ops.module.css';
 
 const PHASE: Record<SessionPhase, string> = {
@@ -51,30 +50,10 @@ function useAction(send: Send) {
 }
 
 export function Ops() {
-  const [key, setKey] = useStationKey();
-  // A pairing QR opens /ops#pair=…: read once, then out of the address bar.
-  const [pairCode, setPairCode] = useState<string | undefined>(() => {
-    const code = new URLSearchParams(location.hash.slice(1)).get('pair') ?? undefined;
-    if (code) history.replaceState(null, '', location.pathname + location.search);
-    return code;
-  });
-  const [deviceToken, setDeviceToken] = useState<string | undefined>(() => staffStorage.deviceToken());
-  const station = useStation('ops', () => ({ stationKey: key, deviceToken, pairCode }), {
-    onDevice: (token) => {
-      staffStorage.setDeviceToken(token);
-      setDeviceToken(token);
-      setPairCode(undefined);
-    },
-  });
+  const access = useStaffAccess();
+  const station = useStation('ops', access.hello, { onDevice: access.onDevice });
   const view = station.view;
-  useKeepAcceptedKey(key, view ? !!view.denied : undefined);
-  // A removed phone forgets its credential.
-  useEffect(() => {
-    if (view?.denied && deviceToken) {
-      staffStorage.setDeviceToken(undefined);
-      setDeviceToken(undefined);
-    }
-  }, [view?.denied, deviceToken]);
+  useSettleStaffAccess(access, view);
   const now = useServerClock(station.serverNow, 500);
   const action = useAction(station.send);
 
@@ -82,14 +61,13 @@ export function Ops() {
     document.title = '¿probamos? · equipe';
   }, []);
 
-  if ((!key && !deviceToken && !pairCode) || view?.denied) {
+  if (!access.hasWayIn || view?.denied) {
     return (
       <KeyGate
         surface="equipe"
-        denied={!!view?.denied && !!key}
-        pairFailed={!!view?.pairFailed}
-        pairingHint
-        onKey={(k) => { setPairCode(undefined); setKey(k); window.setTimeout(station.rehello, 0); }}
+        denied={!!view?.denied && !!access.key}
+        linkFailed={!!view?.linkFailed}
+        onKey={(k) => { access.enterKey(k); window.setTimeout(station.rehello, 0); }}
       />
     );
   }
@@ -113,7 +91,7 @@ export function Ops() {
       {session ? <Round session={session} ops={ops} now={now} action={action} publicOrigin={view.publicOrigin} /> : <p>Nenhuma rodada aberta.</p>}
 
       <TableStart enabled={session?.selfStart ?? true} action={action} />
-      <StaffDevices ops={ops} now={now} publicOrigin={view.publicOrigin} action={action} />
+      <Team ops={ops} publicOrigin={view.publicOrigin} action={action} />
       <StageLanguage lang={view.lang ?? 'pt'} locked={!!session && !['lobby', 'closed', 'cancelled'].includes(session.phase)} action={action} />
       <Stock ops={ops} action={action} />
       <EarlierAwards awards={ops.awards} currentResultId={session?.award?.resultId} action={action} />
@@ -304,24 +282,60 @@ function AwardCheck({ session, action }: { session: SessionView; action: ReturnT
  * in the team shows a single-use QR (2 minutes) that the new phone reads. Each phone
  * can be removed on its own if it is lost.
  */
-function StaffDevices({ ops, now, publicOrigin, action }: { ops: OpsExtras; now: number; publicOrigin?: string; action: ReturnType<typeof useAction> }) {
+/**
+ * The team: one link brings a phone (to this screen) or the stage notebook in, with
+ * nothing to type. It never expires, so nobody is locked out on the day; if it
+ * leaks, "trocar link" stops it. Each device can be removed on its own.
+ */
+function Team({ ops, publicOrigin, action }: { ops: OpsExtras; publicOrigin?: string; action: ReturnType<typeof useAction> }) {
   const [qr, setQr] = useState('');
+  const [showQr, setShowQr] = useState(false);
+  const [note, setNote] = useState('');
   const [removing, setRemoving] = useState<string | null>(null);
-  const pairing = ops.pairing && ops.pairing.expiresAt > now ? ops.pairing : undefined;
-  const pairUrl = pairing && publicOrigin ? `${publicOrigin}/ops#pair=${pairing.code}` : '';
+  const [replacing, setReplacing] = useState(false);
+  const link = publicOrigin ? teamLink(publicOrigin, ops.teamCode) : '';
+  const canShare = typeof navigator.share === 'function';
   useEffect(() => {
-    if (!pairUrl) return setQr('');
-    QRCode.toString(pairUrl, { type: 'svg', margin: 0, color: { dark: '#351E30', light: '#0000' } }).then(setQr);
-  }, [pairUrl]);
-  const left = pairing ? Math.max(0, Math.ceil((pairing.expiresAt - now) / 1000)) : 0;
+    if (!showQr || !link) return setQr('');
+    QRCode.toString(link, { type: 'svg', margin: 0, color: { dark: '#351E30', light: '#0000' } }).then(setQr);
+  }, [showQr, link]);
+  useEffect(() => {
+    if (!note) return;
+    const id = window.setTimeout(() => setNote(''), 4000);
+    return () => window.clearTimeout(id);
+  }, [note]);
+  const share = async () => {
+    if (canShare) {
+      await navigator.share({ title: '¿probamos? · equipe', text: 'Link da equipe ¿probamos?: no celular abre a tela da equipe, no notebook abre o palco.', url: link }).catch(() => {});
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(link);
+      setNote('Link copiado.');
+    } catch {
+      setNote(link);
+    }
+  };
   return (
-    <section className={styles.block} aria-labelledby="devices-title">
-      <h2 id="devices-title" className={styles.blockTitle}>celulares da equipe</h2>
+    <section className={styles.block} aria-labelledby="team-title">
+      <h2 id="team-title" className={styles.blockTitle}>equipe</h2>
+      <p className={styles.note}>Quem abre o link da equipe entra sem digitar nada: no celular, nesta tela; no notebook, no palco. Mande só para a equipe.</p>
+      <div className={styles.actions}>
+        <button type="button" className={styles.secondary} disabled={!link} onClick={share}>{canShare ? 'compartilhar link' : 'copiar link'}</button>
+        <button type="button" className={styles.secondary} disabled={!link} aria-pressed={showQr} onClick={() => setShowQr((v) => !v)}>{showQr ? 'esconder QR' : 'mostrar QR'}</button>
+      </div>
+      {note && <p className={styles.note} role="status">{note}</p>}
+      {showQr && qr && (
+        <div className={styles.handover}>
+          <div className={styles.handoverQr} role="img" aria-label="QR do link da equipe" dangerouslySetInnerHTML={{ __html: qr }} />
+          <p>Quem é da equipe lê com a câmera do celular e já entra. Esconda depois, para nenhum visitante ler.</p>
+        </div>
+      )}
       {ops.devices.length > 0 && (
         <ul className={styles.list}>
           {ops.devices.map((d) => (
             <li key={d.deviceId}>
-              <span>{d.label}{d.current ? ' · este celular' : ''}</span>
+              <span>{d.label}{d.current ? ' · este aparelho' : ''}</span>
               {removing === d.deviceId ? (
                 <span className={styles.awardActions}>
                   <button type="button" className={styles.danger} onClick={() => { setRemoving(null); action.run({ c: 'revoke-device', deviceId: d.deviceId }, `${d.label} saiu da equipe.`); }}>Remover acesso</button>
@@ -334,17 +348,14 @@ function StaffDevices({ ops, now, publicOrigin, action }: { ops: OpsExtras; now:
           ))}
         </ul>
       )}
-      {pairing ? (
-        <div className={styles.handover}>
-          <div className={styles.handoverQr} role="img" aria-label="QR para conectar outro celular à equipe" dangerouslySetInnerHTML={{ __html: qr }} />
-          <div>
-            <p><strong>Leia este QR com a câmera do celular novo.</strong></p>
-            <p>Ele passa a abrir esta tela sem a chave. Vale uma vez, por mais {left}&nbsp;s. Não mostre a quem não é da equipe.</p>
-            <button type="button" className={styles.small} onClick={() => action.run({ c: 'pair-cancel' })}>cancelar</button>
-          </div>
-        </div>
+      {replacing ? (
+        <span className={styles.confirm}>
+          <span>Trocar o link? O atual para de funcionar; quem já entrou continua.</span>
+          <button type="button" className={styles.danger} onClick={() => { setReplacing(false); action.run({ c: 'replace-team-link' }, 'Link trocado. Mande o novo a quem ainda vai entrar.'); }}>Trocar o link</button>
+          <button type="button" className={styles.small} onClick={() => setReplacing(false)}>Manter</button>
+        </span>
       ) : (
-        <button type="button" className={styles.secondary} disabled={action.busy} onClick={() => action.run({ c: 'pair-start' })}>adicionar celular da equipe</button>
+        <button type="button" className={styles.textButton} onClick={() => setReplacing(true)}>o link vazou? trocar link</button>
       )}
     </section>
   );

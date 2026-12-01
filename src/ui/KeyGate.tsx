@@ -6,7 +6,7 @@ import styles from './KeyGate.module.css';
  * so the field is a password field a password manager can fill and save (with a
  * fixed account name beside it), and it can be shown to check what was pasted.
  */
-export function KeyGate({ surface, onKey, denied, pairFailed, pairingHint }: { surface: string; onKey: (key: string) => void; denied: boolean; pairFailed?: boolean; pairingHint?: boolean }) {
+export function KeyGate({ surface, onKey, denied, linkFailed }: { surface: string; onKey: (key: string) => void; denied: boolean; linkFailed?: boolean }) {
   const [value, setValue] = useState('');
   const [shown, setShown] = useState(false);
   return (
@@ -19,8 +19,12 @@ export function KeyGate({ surface, onKey, denied, pairFailed, pairingHint }: { s
         }}
       >
         <h1 className={styles.title}>{surface}</h1>
-        {pairFailed && <p className={styles.error} role="alert">Esse QR já foi usado ou passou dos 2 minutos. Peça um novo a quem já está na equipe.</p>}
-        {pairingHint && <p className={styles.hint}>Alguém da equipe já está conectado? Peça para tocar em “adicionar celular da equipe” e leia o QR com a câmera. Sem QR, use a chave da estação.</p>}
+        {linkFailed && <p className={styles.error} role="alert">Esse link da equipe foi trocado. Peça o link novo a alguém da equipe.</p>}
+        <p className={styles.hint}>
+          {surface === 'palco'
+            ? 'Abra o link da equipe neste notebook. Sem link, use a chave da estação.'
+            : 'Abra o link da equipe neste celular, ou leia com a câmera o QR da equipe no celular de quem já entrou. Sem link, use a chave da estação.'}
+        </p>
         {/* Password managers file a saved key under this name. */}
         <input className="visually-hidden" type="text" name="username" autoComplete="username" value="equipe ¿probamos?" readOnly tabIndex={-1} aria-hidden="true" />
         <label className={styles.label} htmlFor="station-key">chave da estação</label>

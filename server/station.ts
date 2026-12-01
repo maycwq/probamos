@@ -2,7 +2,7 @@ import { checkPublicUrl, joinUrl } from '../src/shared/publicUrl.ts';
 // The stand has one notebook, so one station runs one session at a time.
 // The station owns connections and routes messages; the session owns the rules.
 
-import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import type {
   ClientMessage, Command, CommandEnvelope, ContentStatus, OpsCommand, Reply, Reset, Role,
   ServerMessage, SessionView, StageLang, StationView,
@@ -56,22 +56,13 @@ export interface Connection {
   origin?: string;
   /** Staff phones paired by QR. */
   deviceId?: string;
-  /** This phone came with a pairing QR that was used or expired. */
-  pairFailed?: boolean;
+  /** Came with a team link that was replaced. */
+  linkFailed?: boolean;
   /** Wrong device-swap codes tried from this connection. */
   failedClaims?: number;
   send(message: ServerMessage): void;
 }
 
-interface Pairing {
-  code: string;
-  expiresAt: number;
-  /** Only the screen that asked shows the QR. */
-  forConnection: string;
-}
-
-/** How long a pairing QR works, and it works once. */
-const PAIRING_TTL_MS = 120_000;
 /** Wrong device-swap codes a connection may try before it is refused. */
 const MAX_FAILED_CLAIMS = 5;
 
@@ -94,7 +85,6 @@ export class Station {
   private nextRoundTimer?: unknown;
   /** The table may start a round itself (full table, or "start" on a phone). The staff can turn it off. */
   private selfStart: boolean;
-  private pairing?: Pairing;
   private lang: StageLang;
 
   constructor(options: StationOptions) {
@@ -199,39 +189,51 @@ export class Station {
   }
 
   /**
-   * Staff phones without the station key: a pairing code from a QR shown on a staff
-   * screen (once, for two minutes) earns the phone its own credential; that
-   * credential opens it from then on, until the staff removes the phone.
+   * Staff devices without the station key. The team link (sent to the team ahead of
+   * time, or shown as a QR on a staff screen) earns a device its own credential;
+   * that credential opens /ops and /stage from then on, until the staff removes the
+   * device. The link has no expiry, so nobody is locked out on the day; replacing
+   * it is how a leaked link is stopped.
    */
   private authorizeDevice(connection: Connection, hello: Extract<ClientMessage, { t: 'hello' }>): void {
-    const pairing = this.pairing;
-    if (typeof hello.pairCode === 'string' && hello.pairCode) {
-      if (pairing && hello.pairCode === pairing.code && this.o.clock.now() <= pairing.expiresAt) {
-        this.pairing = undefined;
-        const device = this.o.ledger.addDevice();
-        connection.authorized = true;
-        connection.deviceId = device.deviceId;
-        connection.send({ t: 'device', token: device.token });
-        this.broadcastOps();
-        return;
-      }
-      connection.pairFailed = true;
-    }
+    // A device already in the staff stays itself, whatever link it opens again.
     if (typeof hello.deviceToken === 'string' && hello.deviceToken) {
       const device = this.o.ledger.deviceByToken(hello.deviceToken);
       if (device) {
         connection.authorized = true;
         connection.deviceId = device.deviceId;
-        connection.pairFailed = false;
+        return;
       }
+    }
+    if (typeof hello.teamCode === 'string' && hello.teamCode) {
+      if (!this.sameSecret(hello.teamCode, this.teamCode())) {
+        connection.linkFailed = true;
+        return;
+      }
+      const device = this.o.ledger.addDevice(hello.role === 'stage' ? 'stage' : 'phone');
+      connection.authorized = true;
+      connection.deviceId = device.deviceId;
+      connection.send({ t: 'device', token: device.token });
+      this.broadcastOps();
     }
   }
 
-  private keyMatches(candidate: string | undefined): boolean {
-    if (!candidate) return false;
+  /**
+   * The team link's code, derived from the station key and the link's generation:
+   * nothing secret is stored, and a new station key also makes a new link.
+   */
+  private teamCode(): string {
+    return createHmac('sha256', this.o.stationKey).update(`team-link:${this.o.ledger.teamLink()}`).digest('base64url').slice(0, 22);
+  }
+
+  private sameSecret(candidate: string, secret: string): boolean {
     const a = Buffer.from(candidate);
-    const b = Buffer.from(this.o.stationKey);
+    const b = Buffer.from(secret);
     return a.length === b.length && timingSafeEqual(a, b);
+  }
+
+  private keyMatches(candidate: string | undefined): boolean {
+    return !!candidate && this.sameSecret(candidate, this.o.stationKey);
   }
 
   private hello(connection: Connection, hello: Extract<ClientMessage, { t: 'hello' }>): void {
@@ -239,8 +241,8 @@ export class Station {
     connection.role = hello.role;
     if (hello.role === 'stage' || hello.role === 'ops') {
       connection.authorized = this.keyMatches(hello.stationKey);
-      connection.pairFailed = false;
-      if (hello.role === 'ops' && !connection.authorized) this.authorizeDevice(connection, hello);
+      connection.linkFailed = false;
+      if (!connection.authorized) this.authorizeDevice(connection, hello);
       if (hello.role === 'stage' && connection.authorized) this.current?.stageConnection(true);
       this.sendView(connection);
       return;
@@ -273,7 +275,7 @@ export class Station {
 
     if (connection.role === 'ops') {
       if (!connection.authorized) return reply({ ok: false, code: 'unauthorized', message: 'Chave da estação inválida.' });
-      return this.replyWhenStored(connection, this.opsCommand(envelope.eventId, cmd as OpsCommand, connection));
+      return this.replyWhenStored(connection, this.opsCommand(envelope.eventId, cmd as OpsCommand));
     }
 
     if (connection.role === 'stage') {
@@ -356,7 +358,7 @@ export class Station {
     this.broadcast();
   }
 
-  private opsCommand(eventId: string, cmd: OpsCommand, connection: Connection): Reply {
+  private opsCommand(eventId: string, cmd: OpsCommand): Reply {
     const ok: Reply = { t: 'reply', eventId, ok: true };
     const session = this.current;
     switch (cmd.c) {
@@ -387,17 +389,10 @@ export class Station {
         this.o.ledger.setPrizeEnabled(!!cmd.enabled);
         this.broadcast();
         return ok;
-      case 'pair-start':
-        this.pairing = { code: randomBytes(18).toString('base64url'), expiresAt: this.o.clock.now() + PAIRING_TTL_MS, forConnection: connection.id };
-        this.broadcastOps();
-        return ok;
-      case 'pair-cancel':
-        this.pairing = undefined;
-        this.broadcastOps();
-        return ok;
       case 'revoke-device': {
-        if (!this.o.ledger.revokeDevice(cmd.deviceId)) return { t: 'reply', eventId, ok: false, code: 'bad-request', message: 'Esse celular já não estava na equipe.' };
-        // A removed phone loses access at once, wherever it is connected.
+        if (!this.o.ledger.revokeDevice(cmd.deviceId)) return { t: 'reply', eventId, ok: false, code: 'bad-request', message: 'Esse aparelho já não estava na equipe.' };
+        // A removed device loses access at once, wherever it is connected.
+        const stageBefore = this.stageConnected();
         for (const c of this.connections) {
           if (c.deviceId === cmd.deviceId) {
             c.authorized = false;
@@ -405,9 +400,14 @@ export class Station {
             this.sendView(c);
           }
         }
+        if (stageBefore && !this.stageConnected()) this.current?.stageConnection(false);
         this.broadcastOps();
         return ok;
       }
+      case 'replace-team-link':
+        this.o.ledger.replaceTeamLink();
+        this.broadcastOps();
+        return ok;
       case 'set-self-start':
         this.selfStart = !!cmd.enabled;
         // Turning it on with a full table starts the round now.
@@ -462,7 +462,7 @@ export class Station {
 
   viewFor(connection: Connection): StationView {
     const role = connection.role ?? 'play';
-    if ((role === 'stage' || role === 'ops') && !connection.authorized) return { role, denied: true, pairFailed: connection.pairFailed || undefined, session: null };
+    if ((role === 'stage' || role === 'ops') && !connection.authorized) return { role, denied: true, linkFailed: connection.linkFailed || undefined, session: null };
     const session = this.current;
 
     if (role === 'play') {
@@ -497,9 +497,7 @@ export class Station {
         stock: this.o.ledger.stock(),
         storage: this.o.ledger.store.state,
         devices: this.o.ledger.activeDevices().map((d) => ({ deviceId: d.deviceId, label: d.label, pairedAt: d.pairedAt, current: d.deviceId === connection.deviceId })),
-        pairing: this.pairing && this.pairing.forConnection === connection.id && this.o.clock.now() <= this.pairing.expiresAt
-          ? { code: this.pairing.code, expiresAt: this.pairing.expiresAt }
-          : undefined,
+        teamCode: this.teamCode(),
         awards: this.o.ledger.awardsForOps(),
         handover: handover ? { seat: handover.seat, code: handover.code, expiresAt: handover.expiresAt } : undefined,
         developmentContent: this.o.allowedContent.has('development'),

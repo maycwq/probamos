@@ -978,53 +978,62 @@ describe('codes', () => {
   });
 });
 
-describe('pairing staff phones', () => {
+describe('team link', () => {
   const tokenOf = (c: TestClient) => (c.inbox.find((m) => m.t === 'device') as { token: string } | undefined)?.token;
+  const open = (env: ReturnType<typeof setup>, role: 'ops' | 'stage', extra: Record<string, unknown>) =>
+    new TestClient(env.station, role).hello({ stationKey: undefined, ...extra });
 
-  it('pairs a phone from a QR shown on a staff screen: once, and only on that screen', () => {
+  it('brings phones and the stage notebook in with one link, each with its own credential', () => {
     const env = setup();
-    expectOk(env.ops.send({ c: 'pair-start' }));
-    const code = env.ops.view().ops!.pairing!.code;
+    const code = env.ops.view().ops!.teamCode;
     expect(code.length).toBeGreaterThanOrEqual(20);
+    // Only staff screens carry it.
     expect(JSON.stringify(env.stage.view())).not.toContain(code);
-    const other = new TestClient(env.station, 'ops').hello();
-    expect(other.view().ops!.pairing).toBeUndefined();
+    expect(JSON.stringify(env.phone('Ana').view())).not.toContain(code);
 
-    const phone = new TestClient(env.station, 'ops').hello({ stationKey: undefined, pairCode: code });
+    const phone = open(env, 'ops', { teamCode: code });
     expect(phone.view().denied).toBeUndefined();
-    expect(tokenOf(phone)).toBeTruthy();
-    expect(phone.view().ops!.devices).toEqual([expect.objectContaining({ label: 'celular 1', current: true })]);
-    expect(env.ops.view().ops!.pairing).toBeUndefined();
+    const notebook = open(env, 'stage', { teamCode: code });
+    expect(notebook.view().denied).toBeUndefined();
+    const second = open(env, 'ops', { teamCode: code });
+    expect(tokenOf(second)).toBeTruthy();
+    expect(tokenOf(second)).not.toBe(tokenOf(phone));
+    expect(env.ops.view().ops!.devices.map((d) => d.label)).toEqual(['celular 1', 'notebook 1', 'celular 2']);
 
-    const again = new TestClient(env.station, 'ops').hello({ stationKey: undefined, pairCode: code });
-    expect(again.view()).toMatchObject({ denied: true, pairFailed: true });
-  });
+    // A device already in that opens the link again stays itself.
+    const again = open(env, 'ops', { deviceToken: tokenOf(phone), teamCode: code });
+    expect(again.view().ops!.devices.filter((d) => d.current).map((d) => d.label)).toEqual(['celular 1']);
+    expect(env.ops.view().ops!.devices).toHaveLength(3);
 
-  it('refuses an expired QR', () => {
-    const env = setup();
-    expectOk(env.ops.send({ c: 'pair-start' }));
-    const code = env.ops.view().ops!.pairing!.code;
-    env.clock.advance(120_001);
-    const late = new TestClient(env.station, 'ops').hello({ stationKey: undefined, pairCode: code });
-    expect(late.view()).toMatchObject({ denied: true, pairFailed: true });
-  });
-
-  it('opens a paired phone with its own credential, until the staff removes it', () => {
-    const env = setup();
-    expectOk(env.ops.send({ c: 'pair-start' }));
-    const paired = new TestClient(env.station, 'ops').hello({ stationKey: undefined, pairCode: env.ops.view().ops!.pairing!.code });
-    const token = tokenOf(paired)!;
-    const back = new TestClient(env.station, 'ops').hello({ stationKey: undefined, deviceToken: token });
+    // The credential opens both screens, until the device is removed.
+    const back = open(env, 'stage', { deviceToken: tokenOf(notebook) });
     expect(back.view().denied).toBeUndefined();
-    const deviceId = env.ops.view().ops!.devices[0]!.deviceId;
-    expectOk(env.ops.send({ c: 'revoke-device', deviceId }));
+    const notebookId = env.ops.view().ops!.devices.find((d) => d.label === 'notebook 1')!.deviceId;
+    expectOk(env.ops.send({ c: 'revoke-device', deviceId: notebookId }));
     expect(back.view().denied).toBe(true);
-    expect(paired.view().denied).toBe(true);
-    const retry = new TestClient(env.station, 'ops').hello({ stationKey: undefined, deviceToken: token });
-    expect(retry.view().denied).toBe(true);
-    expect(env.ops.view().ops!.devices).toEqual([]);
+    expect(notebook.view().denied).toBe(true);
+    expect(open(env, 'stage', { deviceToken: tokenOf(notebook) }).view().denied).toBe(true);
   });
 
+  it('never expires; replacing it stops the old link and keeps the devices already in', () => {
+    const env = setup();
+    const old = env.ops.view().ops!.teamCode;
+    const phone = open(env, 'ops', { teamCode: old });
+    env.clock.advance(90 * 86_400_000);
+    expect(open(env, 'ops', { teamCode: old }).view().denied).toBeUndefined();
+
+    expectOk(env.ops.send({ c: 'replace-team-link' }));
+    const fresh = env.ops.view().ops!.teamCode;
+    expect(fresh).not.toBe(old);
+    expect(open(env, 'ops', { teamCode: old }).view()).toMatchObject({ denied: true, linkFailed: true });
+    expect(open(env, 'ops', { teamCode: fresh }).view().denied).toBeUndefined();
+    expect(open(env, 'ops', { deviceToken: tokenOf(phone) }).view().denied).toBeUndefined();
+    expect(open(env, 'ops', { teamCode: 'not-the-link' }).view()).toMatchObject({ denied: true, linkFailed: true });
+  });
+
+});
+
+describe('device swap codes', () => {
   it('refuses device-swap codes after five wrong tries from one phone', () => {
     const env = setup();
     const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
