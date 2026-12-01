@@ -34,8 +34,9 @@ export function CardsControl({ session, you, now, send }: { session: SessionView
   }, [acceptsDraft, challenge.challengeId, guess, send]);
 
   const header = (
-    <p className={styles.kicker}>
-      {t.games.cards.name} · {challenge.tiebreak ? t.round.tiebreak(challenge.number) : t.round.of(t.games.cards.unit, challenge.number, challenge.of)}
+    <p className={styles.folio}>
+      <span>{t.games.cards.name}</span>
+      <span>{challenge.tiebreak ? t.round.tiebreak(challenge.number) : t.round.of(t.games.cards.unit, challenge.number, challenge.of)}</span>
     </p>
   );
 
@@ -47,8 +48,11 @@ export function CardsControl({ session, you, now, send }: { session: SessionView
     return (
       <main className={styles.screen}>
         {header}
-        <div className={cards.verbSmall} lang="es">{data.card.lemmaEs}</div>
-        <p className={cards.meaning} lang="pt-BR">{data.reveal.canonicalPt}</p>
+        {/* The card turned: the verb and its meaning, like its back on the stage. */}
+        <div className={cards.turned}>
+          <span className={cards.verbSmall} lang="es">{data.card.lemmaEs}</span>
+          <span className={cards.meaning} lang="pt-BR">{data.reveal.canonicalPt}</span>
+        </div>
         {t.meaningInPt && <p className={styles.quiet}>{t.meaningInPt}</p>}
         <RevealLine
           right={right}
@@ -68,7 +72,7 @@ export function CardsControl({ session, you, now, send }: { session: SessionView
     return (
       <main className={styles.screen}>
         {header}
-        <div className={cards.verbSmall} lang="es">{data.card.lemmaEs}</div>
+        <p className={cards.verbLine} lang="es">{data.card.lemmaEs}</p>
         <Committed title={t.cards.committed} detail={t.cards.secret}>
           <p className={cards.yourGuess}>“{committed.guess}”</p>
         </Committed>
@@ -93,12 +97,17 @@ export function CardsControl({ session, you, now, send }: { session: SessionView
           if (!reply.ok) setError((reply.code && t.reject[reply.code]) || t.cards.notAccepted);
         }}
       >
-        <div className={cards.card}>
-          <span className={cards.question}>¿qué significa?</span>
-          <span className={cards.verb} lang="es">{data.card.lemmaEs}</span>
+        {/* The same card as on the stage, held on its butter table. */}
+        <div className={`${styles.field} ${cards.table}`} data-tone="butter">
+          <div className={cards.card}>
+            <span className={cards.question}>¿qué significa?</span>
+            <span className={cards.verb} lang="es">{data.card.lemmaEs}</span>
+          </div>
         </div>
-        <TimeLeft now={now} endsAt={challenge.deadlineAt!} total={session.timings.cardsGuess} label={t.cards.time} />
-        <div className={styles.field}>
+        <div className={styles.clock}>
+          <TimeLeft now={now} endsAt={challenge.deadlineAt!} total={session.timings.cardsGuess} label={t.cards.time} />
+        </div>
+        <div className={styles.inputGroup}>
           <label className={styles.label} htmlFor="guess">{t.cards.label}</label>
           <input
             id="guess"

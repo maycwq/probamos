@@ -7,7 +7,7 @@ import { EmptySeat, Marker } from '../art/Marker.tsx';
 import { Ramiro } from '../art/Ramiro.tsx';
 import { Wordmark } from '../art/Wordmark.tsx';
 import type { Command, Reply, SessionView } from '../shared/protocol.ts';
-import { MAX_PLAYERS } from '../shared/rules.ts';
+import { GAME_IDS, MAX_PLAYERS } from '../shared/rules.ts';
 import { SEATS } from '../shared/seats.ts';
 import styles from './Lobby.module.css';
 
@@ -60,13 +60,19 @@ export function Lobby({ session, joinUrl, joinCode, send }: { session: SessionVi
         })}
       </ol>
 
-      {/* The notebook's language, chosen here between rounds; each phone chooses its own. */}
-      <div className={styles.langs} role="radiogroup" aria-label={l.language}>
-        {LANGS.map((code: Lang) => (
-          <button key={code} type="button" role="radio" aria-checked={code === lang} lang={code} className={styles.lang} onClick={() => send({ c: 'set-lang', lang: code })}>
-            {LANG_NAME[code]}
-          </button>
-        ))}
+      {/* The poster's footer: a rule, the three games as its middot line, the screen's language. */}
+      <div className={styles.foot}>
+        <p className={styles.games}>
+          {GAME_IDS.map((g) => <span key={g}>{t.games[g].verb}</span>)}
+        </p>
+        {/* The notebook's language, chosen here between rounds; each phone chooses its own. */}
+        <div className={styles.langs} role="radiogroup" aria-label={l.language}>
+          {LANGS.map((code: Lang) => (
+            <button key={code} type="button" role="radio" aria-checked={code === lang} lang={code} className={styles.lang} onClick={() => send({ c: 'set-lang', lang: code })}>
+              {LANG_NAME[code]}
+            </button>
+          ))}
+        </div>
       </div>
       </div>
 
@@ -83,7 +89,10 @@ export function Lobby({ session, joinUrl, joinCode, send }: { session: SessionVi
             <p className={styles.manual}>
               {l.orOpen} <strong style={{ '--chars': typed.length } as CSSProperties}>{typed}</strong> {l.andType}
             </p>
-            <p className={styles.code} aria-label={l.code(joinCode?.split('').join(' ') ?? '')}>{joinCode}</p>
+            {/* The same five cells the phone shows when the code is typed. */}
+            <p className={styles.code} aria-label={l.code(joinCode?.split('').join(' ') ?? '')}>
+              {(joinCode ?? '').split('').map((ch, i) => <span key={i} aria-hidden="true">{ch}</span>)}
+            </p>
           </>
         )}
       </div>

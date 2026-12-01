@@ -1,27 +1,150 @@
+/* Centered a little above the middle: a calm page, the command alone on it. */
 .waiting {
   display: grid;
   gap: var(--space-16);
-  margin-top: var(--space-24);
-  font-size: 22px;
+  margin-block: auto;
+  padding-bottom: 12vh;
 }
 
-.reveal {
+/* Two marks like a glance toward the stage; a quiet, slow blink. */
+.look {
+  width: 46px;
+  height: 18px;
+  background:
+    radial-gradient(circle at 9px 9px, var(--ink) 8px, transparent 8.5px),
+    radial-gradient(circle at 37px 9px, var(--ink) 8px, transparent 8.5px);
+  animation: blink 4.2s var(--ease-in-out) infinite;
+  transform-origin: center;
+}
+
+@keyframes blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.12); }
+}
+
+.waitClock {
+  margin-top: var(--space-8);
+  font-size: 18px;
+}
+
+/* The receipt: a stamp on the paper. It lands, settles, stays tilted. */
+.stamp {
+  position: relative;
   display: grid;
   gap: var(--space-8);
-  padding: var(--space-24) var(--space-16);
-  border: 3px solid var(--ink);
-  border-radius: var(--radius-16);
-  background: var(--cream);
+  padding: var(--space-24) var(--space-24) var(--space-24) calc(var(--space-24) + 56px);
+  margin-inline: var(--space-4);
+  border-radius: var(--radius-28);
+  background: var(--moss);
+  transform: rotate(-1deg);
+  animation: stamp 320ms var(--ease-out) both;
 }
 
-.reveal[data-right] {
+@keyframes stamp {
+  from {
+    transform: rotate(-1deg) scale(1.14);
+    opacity: 0;
+  }
+  60% {
+    transform: rotate(-1deg) scale(0.98);
+    opacity: 1;
+  }
+}
+
+.check {
+  position: absolute;
+  left: var(--space-16);
+  top: var(--space-24);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.check svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: var(--cream);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.stampTitle {
+  font: 900 28px/1.02 var(--font);
+  letter-spacing: -0.015em;
+}
+
+.stampTitle::first-letter {
+  text-transform: lowercase;
+}
+
+.stampMeta {
+  font: 400 15px/1.45 var(--font);
+}
+
+/* The verdict: the field rises from the bottom and the points land in weight. */
+.verdict {
+  display: grid;
+  gap: var(--space-12);
+  padding: var(--space-32) var(--space-24);
+  border-radius: var(--radius-28);
+  background: var(--butter);
+  animation: rise 420ms var(--ease-out) both;
+}
+
+.verdict[data-right] {
   background: var(--moss);
 }
 
-.revealTitle {
-  font: 900 30px/1.05 var(--font);
+@keyframes rise {
+  from {
+    clip-path: inset(100% 0 0 0 round 28px);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 28px);
+  }
+}
+
+.verdictTitle {
+  font: 900 clamp(38px, 11.5vw, 50px) / 0.95 var(--font);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.verdictTitle::first-letter {
+  text-transform: lowercase;
 }
 
 .points {
-  font: 900 22px/1.1 var(--font);
+  font: 900 clamp(48px, 15vw, 64px) / 1 var(--font);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  animation: land 520ms var(--ease-out) 180ms both;
+}
+
+/* No point is said plainly, not shouted. */
+.points[data-zero] {
+  font: 700 20px/1.2 var(--font);
+  letter-spacing: 0;
+}
+
+@keyframes land {
+  from {
+    font-weight: 300;
+    transform: translateY(10px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .look,
+  .stamp,
+  .verdict,
+  .points {
+    animation: none;
+  }
 }

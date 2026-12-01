@@ -32,6 +32,12 @@ export function SeatRail({ session, mode, points }: { session: SessionView; mode
             <Marker seat={seat.seat} size="100%" />
             <span className={styles.name}>{seat.nickname}</span>
             <span className={styles.status} data-done={s.done ? '' : undefined}>
+              {/* Filled or empty, readable from across the stand before the words are. */}
+              {s.text && gained === undefined && (
+                <span className={styles.dot} aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                </span>
+              )}
               {gained !== undefined ? (gained > 0 ? `+${gained}` : t.common.noPoint) : s.text}
             </span>
             {mode === 'match' && (

@@ -12,8 +12,9 @@
 }
 
 .title {
-  font: var(--type-section);
-  margin-bottom: var(--space-12);
+  font: 900 64px/0.92 var(--font);
+  letter-spacing: -0.03em;
+  margin-bottom: var(--space-8);
 }
 
 .label {
@@ -21,13 +22,21 @@
   font-weight: 700;
 }
 
+/* Written on a line, like the phone's fields. */
 .input {
-  min-height: var(--touch-primary);
-  padding: 0 var(--space-16);
-  border: 2px solid var(--ink);
-  border-radius: var(--radius-16);
-  background: var(--cream);
+  min-height: 60px;
+  padding: 0 var(--space-4);
+  border: none;
+  border-bottom: 3px solid var(--ink);
+  border-radius: 0;
+  background: transparent;
   font: var(--type-lead);
+}
+
+.input:focus {
+  outline: none;
+  border-bottom-width: 5px;
+  background: color-mix(in srgb, var(--butter) 55%, transparent);
 }
 
 /* The field and its show/hide toggle, side by side, the toggle inside the border. */
@@ -53,7 +62,7 @@
   min-width: 80px;
   padding: 0 var(--space-12);
   border: 2px solid var(--ink);
-  border-radius: var(--radius-16);
+  border-radius: var(--radius-full);
   background: var(--cream);
   color: var(--ink);
   font: var(--type-small);
@@ -72,11 +81,17 @@
 }
 
 .button {
-  min-height: var(--touch-primary);
+  min-height: 62px;
+  margin-top: var(--space-8);
   border: none;
-  border-radius: var(--radius-16);
+  border-radius: var(--radius-full);
   background: var(--ink);
   color: var(--cream);
-  font: var(--type-card);
-  font-size: 20px;
+  font: 900 21px/1.1 var(--font);
+  box-shadow: 0 5px 0 var(--plum);
+}
+
+.button:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--plum);
 }

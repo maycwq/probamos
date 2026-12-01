@@ -170,8 +170,9 @@ export function BancadaControl({ session, you, now, send }: { session: SessionVi
   };
 
   const header = (
-    <p className={styles.kicker}>
-      {t.games.bancada.name} · {challenge.tiebreak ? t.round.tiebreak(challenge.number) : t.round.of(t.games.bancada.unit, challenge.number, challenge.of)}
+    <p className={styles.folio}>
+      <span>{t.games.bancada.name}</span>
+      <span>{challenge.tiebreak ? t.round.tiebreak(challenge.number) : t.round.of(t.games.bancada.unit, challenge.number, challenge.of)}</span>
     </p>
   );
 
@@ -188,7 +189,9 @@ export function BancadaControl({ session, you, now, send }: { session: SessionVi
       {!reveal && !committed && (
         <div className={bancada.top}>
           <h1 className={styles.titleSmall}>{t.bancada.title}</h1>
-          <TimeLeft now={now} endsAt={challenge.deadlineAt!} total={session.timings.bancadaAssemble} label={t.bancada.time} />
+          <div className={styles.clock}>
+            <TimeLeft now={now} endsAt={challenge.deadlineAt!} total={session.timings.bancadaAssemble} label={t.bancada.time} />
+          </div>
           {/* The tap alternative to dragging, where it can't be covered; it follows the step the person is on. */}
           <p className={bancada.hint}>{selected ? t.bancada.hintSelected : t.bancada.hint}</p>
         </div>

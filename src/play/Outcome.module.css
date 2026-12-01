@@ -1,38 +1,79 @@
 .pause {
-  display: grid;
   gap: var(--space-12);
+  padding: var(--space-32) var(--space-24);
 }
 
-.scores {
-  margin: 0;
-  padding: var(--space-16) 0 0;
-  list-style: none;
-  display: grid;
-  gap: var(--space-8);
-  border-top: 2px solid var(--ink);
-}
-
-.scores li {
-  display: grid;
-  grid-template-columns: 32px 1fr auto;
-  align-items: center;
+/* The result field: a win fills it with your color and lands the words in weight. */
+.result {
   gap: var(--space-12);
+  padding: var(--space-32) var(--space-24) var(--space-24);
 }
 
-.scoreName {
-  font: 700 18px/1.2 var(--font);
+/* Someone else won: no field, the words stand on the paper at the page margin. */
+.result:not([data-won])[data-tone='cream'] {
+  padding-inline: 0;
+}
+
+.result[data-won] {
+  min-height: 240px;
+  align-content: end;
+  animation: flood 560ms var(--ease-out) both;
+}
+
+@keyframes flood {
+  from {
+    clip-path: circle(0% at 50% 100%);
+  }
+  to {
+    clip-path: circle(150% at 50% 100%);
+  }
+}
+
+.resultTitle {
+  font-size: clamp(42px, 13vw, 58px);
+}
+
+.result[data-won] .resultTitle {
+  animation: swell 900ms var(--ease-out) 240ms both;
+}
+
+@keyframes swell {
+  from {
+    font-weight: 300;
+    font-variation-settings: 'ROND' 0;
+  }
+  60% {
+    font-variation-settings: 'ROND' 100;
+  }
+  to {
+    font-weight: 900;
+    font-variation-settings: 'ROND' 50;
+  }
 }
 
 .scorePoints {
-  font: 900 24px/1 var(--font);
+  font: 900 30px/1 var(--font);
+  font-variant-numeric: tabular-nums;
 }
 
+/* The end of a seat opens like the entry: the lettering on its guava field. */
 .brand {
-  padding: calc(var(--space-16) + env(safe-area-inset-top)) var(--space-16) var(--space-16);
+  display: grid;
+  gap: var(--space-16);
+  margin: calc(var(--space-12) + env(safe-area-inset-top)) var(--space-12) 0;
+  padding: var(--space-32) var(--space-16) var(--space-8);
+  border-radius: var(--radius-28);
   background: var(--guava);
-  border-bottom: 3px solid var(--ink);
 }
 
 .mark {
-  width: min(78%, 300px);
+  width: min(92%, 340px);
+  justify-self: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .result[data-won],
+  .result[data-won] .resultTitle {
+    animation: none;
+  }
 }

@@ -1,6 +1,11 @@
-/* Shared phone layout: one column, the action near the thumb, nothing wider than the screen. */
+/*
+ * The phone is a page of the identity, not an app form: paper (cream), a folio and
+ * a rule on top, one command in Allo Black, one field of color for what matters
+ * now, one action near the thumb. Ink outlines only mean focus, choice or feedback.
+ */
 
 .phone {
+  --you: var(--guava);
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
@@ -9,59 +14,63 @@
   background: var(--cream);
 }
 
+.phone[data-color='butter'] {
+  --you: var(--butter);
+}
+
+.phone[data-color='lilac'] {
+  --you: var(--lilac);
+}
+
+/* Masthead: who you are, typeset on the paper above a rule. */
 .identity {
   position: sticky;
   top: 0;
   z-index: 5;
   display: grid;
-  grid-template-columns: 40px 1fr auto;
+  grid-template-columns: 30px 1fr auto;
   align-items: center;
   gap: var(--space-12);
-  padding: calc(var(--space-12) + env(safe-area-inset-top)) var(--space-16) var(--space-12);
-  border-bottom: 3px solid var(--ink);
-}
-
-.identity[data-color='guava'] {
-  background: var(--guava);
-}
-
-.identity[data-color='butter'] {
-  background: var(--butter);
-}
-
-.identity[data-color='lilac'] {
-  background: var(--lilac);
+  padding: calc(var(--space-12) + env(safe-area-inset-top)) var(--space-16) var(--space-8);
+  background: var(--cream);
+  border-bottom: 2px solid var(--ink);
 }
 
 .identity > svg {
-  width: 40px;
-  height: 40px;
+  width: 30px;
+  height: 30px;
 }
 
 .who {
   min-width: 0;
-  display: grid;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-8);
 }
 
 .whoName {
-  font: 900 20px/1.1 var(--font);
+  font: 900 19px/1.1 var(--font);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .whoMeta {
-  font: 700 13px/1.3 var(--font);
+  flex-shrink: 0;
+  font: 700 12px/1.2 var(--font);
+  color: var(--plum);
 }
 
 .headerAction {
   min-height: var(--touch);
   min-width: var(--touch);
-  padding: 0 var(--space-12);
-  border: 2px solid var(--ink);
-  border-radius: var(--radius-full);
-  background: transparent;
+  padding: 0 var(--space-4);
+  border: none;
+  background: none;
   font: 700 15px/1 var(--font);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
 }
 
 .offline {
@@ -75,32 +84,107 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  padding: var(--space-24) var(--space-16) 0;
+  padding: var(--space-16) var(--space-16) 0;
   gap: var(--space-16);
 }
 
-.kicker {
-  font: 700 14px/1.3 var(--font);
+/* Folio: where you are, as on the identity's pages ("02 / cores"). */
+.kicker,
+.folio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.4em;
+  font: 700 13px/1.35 var(--font);
   color: var(--plum);
 }
 
-.title {
-  font: 900 34px/1.05 var(--font);
+.folio > * + *::before,
+.kicker > * + *::before {
+  content: '/';
+  margin-right: 0.4em;
+  font-weight: 400;
+}
+
+/*
+ * The command: one or two lines in Allo Black, lowercase like the poster's voice
+ * ("acércate. hay algo por descubrir."). Names keep their case: only the first
+ * letter of the copy is lowered.
+ */
+.title,
+.command {
+  font: 900 clamp(36px, 10.6vw, 46px) / 0.98 var(--font);
+  letter-spacing: -0.022em;
   text-wrap: balance;
+}
+
+.title::first-letter,
+.command::first-letter,
+.titleSmall::first-letter,
+.primary::first-letter,
+.secondary::first-letter {
+  text-transform: lowercase;
+}
+
+.title[data-keep-case]::first-letter,
+.command[data-keep-case]::first-letter {
+  text-transform: none;
 }
 
 .titleSmall {
-  font: 900 26px/1.1 var(--font);
+  font: 900 30px/1 var(--font);
+  letter-spacing: -0.015em;
   text-wrap: balance;
 }
 
+.lead {
+  font: 400 19px/1.4 var(--font);
+  text-wrap: pretty;
+}
+
 .text {
-  font: var(--type-body);
+  font: 400 17px/1.45 var(--font);
+  text-wrap: pretty;
 }
 
 .quiet {
   font: 400 15px/1.45 var(--font);
   color: var(--plum);
+  text-wrap: pretty;
+}
+
+/* One field of color per screen: the identity's rounded plane, never outlined. */
+.field {
+  display: grid;
+  gap: var(--space-12);
+  padding: var(--space-24) var(--space-16);
+  border-radius: var(--radius-28);
+  background: var(--butter);
+}
+
+.field[data-tone='guava'] {
+  background: var(--guava);
+}
+
+.field[data-tone='lilac'] {
+  background: var(--lilac);
+}
+
+.field[data-tone='moss'] {
+  background: var(--moss);
+}
+
+.field[data-tone='cream'] {
+  background: var(--cream);
+}
+
+.field[data-tone='you'] {
+  background: var(--you);
+}
+
+.field[data-tone='ink'] {
+  background: var(--ink);
+  color: var(--cream);
 }
 
 /* Bottom action area: stays reachable, respects the home indicator. */
@@ -114,72 +198,90 @@
   background: var(--cream);
 }
 
+/* The one action: a tall ink pill that sinks when pressed. */
 .primary {
-  min-height: var(--touch-primary);
+  min-height: 62px;
   padding: 0 var(--space-24);
   border: none;
-  border-radius: var(--radius-16);
+  border-radius: var(--radius-full);
   background: var(--ink);
   color: var(--cream);
-  font: 900 20px/1.1 var(--font);
+  font: 900 21px/1.1 var(--font);
+  letter-spacing: -0.01em;
+  box-shadow: 0 5px 0 var(--plum);
+  transform: translateY(0);
+  transition: transform 90ms var(--ease-out), box-shadow 90ms var(--ease-out);
 }
 
 .primary:active:not(:disabled) {
-  transform: translateY(1px);
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--plum);
 }
 
 .primary:disabled {
-  background: color-mix(in srgb, var(--ink) 28%, var(--cream));
+  background: color-mix(in srgb, var(--ink) 22%, var(--cream));
   color: var(--ink);
+  box-shadow: none;
   cursor: not-allowed;
 }
 
 .secondary {
-  min-height: var(--touch);
-  padding: 0 var(--space-16);
+  min-height: 52px;
+  padding: 0 var(--space-24);
   border: 2px solid var(--ink);
-  border-radius: var(--radius-16);
+  border-radius: var(--radius-full);
   background: transparent;
-  font: 700 17px/1.1 var(--font);
+  font: 700 18px/1.1 var(--font);
+}
+
+.secondary:active {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
 }
 
 .textButton {
   min-height: var(--touch);
-  padding: 0 var(--space-8);
+  padding: 0 var(--space-4);
   border: none;
   background: none;
   font: 700 15px/1.2 var(--font);
   text-decoration: underline;
-  text-underline-offset: 3px;
-  justify-self: center;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  justify-self: start;
 }
 
-.field {
+.inputGroup {
   display: grid;
   gap: var(--space-8);
 }
 
 .label {
-  font: 700 15px/1.2 var(--font);
+  font: 700 14px/1.2 var(--font);
+  color: var(--plum);
 }
 
+/* Inputs are written on a line, like a form on paper, not boxed. */
 .input {
-  min-height: var(--touch-primary);
+  min-height: 60px;
   width: 100%;
-  padding: 0 var(--space-16);
-  border: 3px solid var(--ink);
-  border-radius: var(--radius-16);
-  background: #fff0;
-  font: 700 22px/1.2 var(--font);
+  padding: 0 var(--space-4);
+  border: none;
+  border-bottom: 3px solid var(--ink);
+  border-radius: 0;
+  background: transparent;
+  font: 900 28px/1.2 var(--font);
+  letter-spacing: -0.01em;
+  transition: border-color 120ms linear, background 120ms linear;
 }
 
 .input:focus {
   outline: none;
-  background: var(--butter);
+  border-bottom-width: 5px;
+  background: color-mix(in srgb, var(--butter) 55%, transparent);
 }
 
 .input[aria-invalid='true'] {
-  border-color: var(--rose);
+  border-bottom-color: var(--rose);
 }
 
 .error {
@@ -187,21 +289,37 @@
   color: var(--rose);
 }
 
-.receipt {
+/* Rows typeset like the identity's rule lists: a hairline between items, no boxes. */
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 2px solid var(--ink);
+}
+
+.rows > li {
   display: grid;
-  gap: var(--space-4);
-  padding: var(--space-16);
-  border: 3px solid var(--ink);
-  border-radius: var(--radius-16);
-  background: var(--moss);
+  grid-template-columns: 32px 1fr auto;
+  align-items: center;
+  gap: var(--space-12);
+  min-height: 52px;
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 30%, transparent);
+  font: 900 20px/1.2 var(--font);
 }
 
-.receiptTitle {
-  font: 900 22px/1.15 var(--font);
+.rows > li > svg {
+  width: 32px;
+  height: 32px;
 }
 
-.receiptMeta {
-  font: 400 14px/1.35 var(--font);
+.rows .rowNote {
+  font: 700 13px/1.2 var(--font);
+  color: var(--plum);
+}
+
+.rows .rowFree {
+  font-weight: 400;
+  color: var(--plum);
 }
 
 .sheet {
@@ -221,4 +339,15 @@
   padding: var(--space-24) var(--space-16) calc(var(--space-16) + env(safe-area-inset-bottom));
   border-radius: var(--radius-28) var(--radius-28) 0 0;
   background: var(--cream);
+}
+
+/* Something to read while time runs: the timer sits on the folio's line. */
+.clock {
+  font-size: 17px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primary {
+    transition: none;
+  }
 }

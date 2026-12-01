@@ -1,5 +1,6 @@
 import { ramiroLine } from '../i18n/ramiro.ts';
 import { Bubble } from '../ui/Speech.tsx';
+import type { CSSProperties } from 'react';
 import { useLang, useT } from '../i18n/lang.tsx';
 import type { Dict } from '../i18n/ui.ts';
 import { Ramiro } from '../art/Ramiro.tsx';
@@ -60,15 +61,19 @@ export function Match({ session, now }: { session: SessionView; now: number }) {
 
   return (
     <section className={styles.match} data-surface={GAME_SURFACE[game]} aria-label={copy.name}>
+      {/* Folio and command, as the identity's pages: where we are, small; what to do, large. */}
       <header className={styles.bar}>
         <div className={styles.where}>
-          <span className={styles.game}>{copy.name}</span>
-          <span className={styles.round}>
-            {challenge.tiebreak ? t.round.tiebreakOf(challenge.number, challenge.of) : t.round.of(copy.unit, challenge.number, challenge.of)}
-            {challenge.mode === 'replacement' && t.round.replacement}
-          </span>
+          <p className={styles.folio}>
+            <span>{copy.name}</span>
+            <span>
+              {challenge.tiebreak ? t.round.tiebreakOf(challenge.number, challenge.of) : t.round.of(copy.unit, challenge.number, challenge.of)}
+              {challenge.mode === 'replacement' && t.round.replacement}
+            </span>
+          </p>
+          {/* Never cut: a long command shrinks only as much as it needs to fit, and wraps as a last resort. */}
+          <p key={line.label} className={styles.phase} style={{ '--chars': line.label.length } as CSSProperties} aria-live="polite">{line.label}</p>
         </div>
-        <p className={styles.phase} aria-live="polite">{line.label}</p>
         <div className={styles.time}>
           {line.endsAt && line.total ? <TimeLeft now={now} endsAt={line.endsAt} total={line.total} label={line.label} /> : null}
         </div>

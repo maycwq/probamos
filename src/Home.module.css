@@ -17,24 +17,30 @@
   color: var(--text-quiet);
 }
 
+/* The ways in, typeset as a list under a rule, like the identity's pages. */
 .links {
   display: grid;
-  gap: var(--space-8);
+  border-top: 2px solid var(--ink);
 }
 
 .links a {
   display: flex;
   align-items: center;
-  min-height: var(--touch-primary);
-  padding: 0 var(--space-16);
-  border: 2px solid var(--ink);
-  border-radius: var(--radius-16);
+  justify-content: space-between;
+  min-height: 64px;
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 30%, transparent);
   color: var(--ink);
-  font: var(--type-card);
-  font-size: 20px;
+  font: 900 24px/1.1 var(--font);
+  letter-spacing: -0.015em;
   text-decoration: none;
 }
 
+.links a::after {
+  content: '→';
+  font-weight: 400;
+}
+
 .links a:hover {
-  background: var(--butter);
+  background: color-mix(in srgb, var(--butter) 55%, transparent);
 }

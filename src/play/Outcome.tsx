@@ -22,9 +22,10 @@ export function Paused({ session, now }: { session: SessionView; now: number }) 
   const { reason, kept, next } = pauseCopy(session, now, t);
   return (
     <main className={styles.screen}>
-      <div role="status" className={out.pause}>
-        <h1 className={styles.title}>{t.pause.title}</h1>
-        <p className={styles.text}><strong>{reason}</strong></p>
+      {/* A pause is calm: the page goes dark, says what happened and how long it waits. */}
+      <div role="status" className={`${styles.field} ${out.pause}`} data-tone="ink">
+        <h1 className={styles.command}>{t.pause.title}</h1>
+        <p className={styles.lead}><strong>{reason}</strong></p>
         <p className={styles.text}>{kept}</p>
         <p className={styles.text}>{next}</p>
       </div>
@@ -43,17 +44,21 @@ export function Result({ session, you }: { session: SessionView; you: YouView })
   const title = result.technicalDraw ? t.outcome.draw : iWon ? t.outcome.won : t.outcome.someoneWon(winner?.nickname ?? '');
   const detail = result.technicalDraw ? t.outcome.drawText : t.outcome.youScored(myScore);
 
+  // The biggest moment on the phone: a win floods the page in your color.
+  const tone = result.technicalDraw ? 'butter' : iWon ? 'you' : 'cream';
   return (
     <main className={styles.screen}>
-      <p className={styles.kicker}>{t.games[result.game].name}</p>
-      <h1 className={styles.title}>{title}</h1>
-      <p className={styles.text}>{detail}</p>
+      <p className={styles.folio}><span>{t.games[result.game].name}</span><span>{t.outcome.finalScore}</span></p>
+      <section className={`${styles.field} ${out.result}`} data-tone={tone} data-won={iWon ? '' : undefined}>
+        <h1 className={`${styles.command} ${out.resultTitle}`} data-keep-case={!iWon && !result.technicalDraw ? '' : undefined}>{title}</h1>
+        <p className={styles.lead}>{detail}</p>
+      </section>
       {!result.technicalDraw && <PhoneLine act={iWon ? 'victory' : 'encourage'} line={ramiroLine(lang, iWon ? 'you-won' : 'you-lost')} />}
-      <ol className={out.scores} aria-label={t.outcome.finalScore}>
+      <ol className={styles.rows} aria-label={t.outcome.finalScore}>
         {session.seats.map((s) => (
-          <li key={s.seat}>
+          <li key={s.seat} data-winner={s.seat === result.winnerSeat ? '' : undefined}>
             <Marker seat={s.seat} size={32} />
-            <span className={out.scoreName}>{s.nickname}{s.seat === you.seat ? ` (${t.common.you})` : ''}</span>
+            <span>{s.nickname}{s.seat === you.seat ? <span className={styles.rowNote}> · {t.common.you}</span> : null}</span>
             <span className={out.scorePoints}>{result.scores[s.seat as SeatIndex] ?? 0}</span>
           </li>
         ))}
@@ -85,8 +90,8 @@ export function Ended({ ending, onAgain, lang, onLang }: { ending: { reason: Res
         <LangChoice lang={lang} onLang={onLang} />
       </header>
       <main className={styles.screen}>
-        <h1 className={styles.title}>{title}</h1>
-        <p className={styles.text}>{detail}</p>
+        <h1 className={styles.command}>{title}</h1>
+        <p className={styles.lead}>{detail}</p>
         {thanked && <PhoneLine act="approve" line={ramiroLine(lang, 'closing-you')} />}
         <p className={styles.quiet}>{t.outcome.again}</p>
         <div className={styles.actions}>

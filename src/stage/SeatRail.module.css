@@ -1,3 +1,4 @@
+/* The table as a typeset scoreboard: columns divided by hairlines, under the page's rule. */
 .rail {
   position: absolute;
   left: 0;
@@ -9,9 +10,8 @@
   list-style: none;
   display: flex;
   align-items: center;
-  gap: calc(var(--u) * 3);
   background: var(--cream);
-  border-top: 3px solid var(--ink);
+  border-top: 2px solid var(--ink);
   z-index: 2;
 }
 
@@ -19,20 +19,35 @@
   flex: 1;
   min-width: 0;
   display: grid;
-  grid-template-columns: calc(var(--u) * 5) 1fr auto;
+  grid-template-columns: calc(var(--u) * 4.6) 1fr auto;
   grid-template-rows: auto auto;
   column-gap: calc(var(--u) * 1.2);
+  row-gap: calc(var(--u) * 0.3);
   align-items: center;
+  padding: 0 calc(var(--u) * 2.4);
+}
+
+.seat + .seat {
+  border-left: 1px solid color-mix(in srgb, var(--ink) 28%, transparent);
+}
+
+.seat:first-child {
+  padding-left: 0;
+}
+
+.seat:last-child {
+  padding-right: 0;
 }
 
 .seat > svg {
   grid-row: span 2;
-  width: calc(var(--u) * 5);
-  height: calc(var(--u) * 5);
+  width: calc(var(--u) * 4.6);
+  height: calc(var(--u) * 4.6);
 }
 
 .name {
-  font: 900 calc(var(--u) * 2.4) / 1.05 var(--font);
+  font: 900 calc(var(--u) * 2.4) / 1 var(--font);
+  letter-spacing: -0.015em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -40,6 +55,10 @@
 
 .status {
   grid-column: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--u) * 0.5);
+  min-height: calc(var(--u) * 1.6);
   font: 700 calc(var(--u) * 1.3) / 1.2 var(--font);
   color: var(--plum);
 }
@@ -48,10 +67,51 @@
   color: var(--ink);
 }
 
+/* Empty ring while thinking; it fills with ink and a check once the answer is in. */
+.dot {
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * 1.6);
+  height: calc(var(--u) * 1.6);
+  flex-shrink: 0;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+}
+
+.dot svg {
+  width: 72%;
+  height: 72%;
+  fill: none;
+  stroke: transparent;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.status[data-done] .dot {
+  background: var(--ink);
+  border-color: var(--ink);
+  animation: fill 300ms var(--ease-out);
+}
+
+.status[data-done] .dot svg {
+  stroke: var(--cream);
+}
+
+@keyframes fill {
+  from {
+    transform: scale(0.5);
+  }
+  70% {
+    transform: scale(1.2);
+  }
+}
+
 .score {
   grid-column: 3;
   grid-row: 1 / span 2;
-  font: 900 calc(var(--u) * 4.4) / 1 var(--font);
+  font: 900 calc(var(--u) * 4.8) / 1 var(--font);
+  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -77,7 +137,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bump {
+  .bump,
+  .status[data-done] .dot {
     animation: none;
   }
 }

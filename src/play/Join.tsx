@@ -18,7 +18,7 @@ export function Join({
   const [busy, setBusy] = useState(false);
   const [serverError, setServerError] = useState('');
   const [codeHint, setCodeHint] = useState('');
-  // A round code is 5 letters; a device-swap code from the staff is 8 digits.
+  // A round code is 5 letters.
   const go = (value: string) => {
     if (/^[A-Z]{5}$/.test(value)) onCode(value);
     else setCodeHint(t.join.codeShort);
@@ -48,13 +48,20 @@ export function Join({
             go(code.trim().toUpperCase());
           }}
         >
-          <h1 className={styles.title}>{t.join.codeTitle}</h1>
-          <p className={styles.text}>{t.join.codeText}</p>
-          <div className={styles.field}>
+          <h1 className={styles.command}>{t.join.codeTitle}</h1>
+          <p className={styles.lead}>{t.join.codeText}</p>
+          <div className={styles.inputGroup}>
             <label className={styles.label} htmlFor="code">{t.join.codeLabel}</label>
-            <input
+            {/* Five letter cells drawn over the real field, which keeps typing, pasting and screen readers. */}
+            <div className={join.cells} data-invalid={known || !!codeHint ? '' : undefined}>
+              {Array.from({ length: 5 }, (_, i) => (
+                <span key={i} className={join.cell} data-next={i === code.length ? '' : undefined} aria-hidden="true">
+                  {code[i] ?? ''}
+                </span>
+              ))}
+              <input
               id="code"
-              className={`${styles.input} ${join.code}`}
+              className={join.codeInput}
               value={code}
               onChange={(e) => {
                 const next = e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5);
@@ -70,6 +77,7 @@ export function Join({
               aria-invalid={known || !!codeHint ? true : undefined}
               aria-describedby={known || codeHint ? 'code-error' : undefined}
             />
+            </div>
             {(codeHint || known) && (
               <p id="code-error" className={styles.error} role="alert">
                 {codeHint || t.join.codeUnknown}
@@ -91,8 +99,8 @@ export function Join({
       <div className={styles.phone}>
         {header}
         <main className={styles.screen}>
-          <h1 className={styles.title}>{joinStatus === 'full' ? t.join.full : t.join.closed}</h1>
-          <p className={styles.text}>{t.join.closedText}</p>
+          <h1 className={styles.command}>{joinStatus === 'full' ? t.join.full : t.join.closed}</h1>
+          <p className={styles.lead}>{t.join.closedText}</p>
         </main>
       </div>
     );
@@ -117,12 +125,13 @@ export function Join({
           if (!reply.ok) setServerError((reply.code && t.reject[reply.code]) || t.join.failed);
         }}
       >
-        <p className={styles.kicker}>
-          {t.join.round(joinCode, taken)}
+        <p className={styles.folio}>
+          <span>{t.join.roundCode(joinCode)}</span>
+          <span>{t.join.seatsTaken(taken)}</span>
         </p>
-        <h1 className={styles.title}>{t.join.nickTitle}</h1>
-        <p className={styles.quiet}>{t.join.nickHint}</p>
-        <div className={styles.field}>
+        <h1 className={styles.command}>{t.join.nickTitle}</h1>
+        <p className={styles.lead}>{t.join.nickHint}</p>
+        <div className={styles.inputGroup}>
           <label className={styles.label} htmlFor="nickname">{t.join.nickLabel}</label>
           <input
             id="nickname"

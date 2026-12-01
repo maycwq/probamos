@@ -129,7 +129,8 @@
 
 .verdict {
   margin-top: calc(var(--u) * 1.4);
-  font: 700 calc(var(--u) * 2.6) / 1.25 var(--font);
+  font: 900 calc(var(--u) * 3.2) / 1.1 var(--font);
+  letter-spacing: -0.02em;
   max-width: 30em;
 }
 
@@ -137,22 +138,31 @@
   font-size: calc(var(--u) * 2);
 }
 
+/* The final score set like the table on the other screens: a cream rule, columns, big numbers. */
 .scores {
   margin: calc(var(--u) * 3) 0 0;
   padding: calc(var(--u) * 1.6) 0 0;
   list-style: none;
   display: flex;
-  gap: calc(var(--u) * 3);
-  border-top: 2px solid color-mix(in srgb, var(--cream) 40%, transparent);
+  border-top: 2px solid var(--cream);
 }
 
 .score {
   display: grid;
-  grid-template-columns: calc(var(--u) * 3.2) auto;
+  grid-template-columns: calc(var(--u) * 3.6) auto;
   grid-template-rows: auto auto;
-  column-gap: calc(var(--u) * 1);
+  column-gap: calc(var(--u) * 1.1);
   align-items: center;
+  padding: 0 calc(var(--u) * 2.4);
   opacity: 0.8;
+}
+
+.score:first-child {
+  padding-left: 0;
+}
+
+.score + .score {
+  border-left: 1px solid color-mix(in srgb, var(--cream) 35%, transparent);
 }
 
 .score[data-winner] {
@@ -161,8 +171,8 @@
 
 .score > svg {
   grid-row: span 2;
-  width: calc(var(--u) * 3.2);
-  height: calc(var(--u) * 3.2);
+  width: calc(var(--u) * 3.6);
+  height: calc(var(--u) * 3.6);
 }
 
 .scoreName {
@@ -170,7 +180,9 @@
 }
 
 .points {
-  font: 900 calc(var(--u) * 2.4) / 1 var(--font);
+  font: 900 calc(var(--u) * 3.4) / 1 var(--font);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
 }
 
 .points small {

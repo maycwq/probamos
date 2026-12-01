@@ -21,8 +21,9 @@ export function EyesControl({ session, you, now, send }: { session: SessionView;
   const committed = you.committed as EyesAnswer | undefined;
   const t = useT();
   const header = (
-    <p className={styles.kicker}>
-      {t.games.eyes.name} · {challenge.tiebreak ? t.round.tiebreak(challenge.number) : t.round.of(t.games.eyes.unit, challenge.number, challenge.of)}
+    <p className={styles.folio}>
+      <span>{t.games.eyes.name}</span>
+      <span>{challenge.tiebreak ? t.round.tiebreak(challenge.number) : t.round.of(t.games.eyes.unit, challenge.number, challenge.of)}</span>
     </p>
   );
 
@@ -77,9 +78,12 @@ export function EyesControl({ session, you, now, send }: { session: SessionView;
   return (
     <main className={styles.screen}>
       {header}
-      <h1 className={styles.titleSmall}>{t.eyes.question}</h1>
-      <TimeLeft now={now} endsAt={challenge.deadlineAt!} total={session.timings.eyesAnswer} label={t.eyes.answerTime} />
-      <div className={controls.positions} role="radiogroup" aria-label={t.eyes.group}>
+      <h1 className={styles.command}>{t.eyes.question}</h1>
+      <div className={styles.clock}>
+        <TimeLeft now={now} endsAt={challenge.deadlineAt!} total={session.timings.eyesAnswer} label={t.eyes.answerTime} />
+      </div>
+      {/* The three positions as the vitrine's price tags, in the stage's order. */}
+      <div className={`${styles.field} ${controls.shelf}`} data-tone="lilac" role="radiogroup" aria-label={t.eyes.group}>
         {data.sweets.map((sweet, i) => {
           const position = i as 0 | 1 | 2;
           return (

@@ -40,9 +40,14 @@
 }
 
 .title {
-  font: 900 calc(var(--u) * 5.6) / 1 var(--font);
+  font: 900 calc(var(--u) * 7) / 0.92 var(--font);
+  letter-spacing: -0.03em;
   /* A single long word (Approchez.) shrinks to the column instead of running into the QR. */
-  font-size: min(calc(var(--u) * 5.6), 17cqi);
+  font-size: min(calc(var(--u) * 7), 19cqi);
+}
+
+.title::first-letter {
+  text-transform: lowercase;
 }
 
 .copy {
@@ -50,16 +55,17 @@
 }
 
 .lead {
-  margin-top: calc(var(--u) * 1.4);
+  margin-top: calc(var(--u) * 1.6);
   font: 400 calc(var(--u) * 1.75) / 1.4 var(--font);
 }
 
+/* The seats as a list of who's in, typeset under a rule with hairlines between rows. */
 .seats {
-  margin: calc(var(--u) * 3) 0 0;
+  margin: calc(var(--u) * 2.6) 0 0;
   padding: 0;
   list-style: none;
   display: grid;
-  gap: calc(var(--u) * 1.2);
+  border-top: 2px solid var(--ink);
 }
 
 .seat {
@@ -68,6 +74,8 @@
   grid-template-rows: auto auto;
   column-gap: calc(var(--u) * 1.4);
   align-items: center;
+  padding: calc(var(--u) * 0.9) 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 30%, transparent);
 }
 
 .seat > svg {
@@ -109,8 +117,27 @@
   color: var(--plum);
 }
 
-.langs {
+.foot {
   margin-top: auto;
+  display: grid;
+  gap: calc(var(--u) * 0.6);
+  padding-top: calc(var(--u) * 1);
+  border-top: 2px solid var(--ink);
+}
+
+.games {
+  display: flex;
+  gap: 0 0.45em;
+  font: 900 calc(var(--u) * 1.4) / 1.2 var(--font);
+  white-space: nowrap;
+}
+
+.games > * + *::before {
+  content: '·';
+  margin-right: 0.45em;
+}
+
+.langs {
   display: flex;
   flex-wrap: wrap;
   gap: calc(var(--u) * 0.4) calc(var(--u) * 1.4);
@@ -175,6 +202,11 @@
 .scan {
   margin-top: calc(var(--u) * 2);
   font: 900 calc(var(--u) * 2.1) / 1.15 var(--font);
+  letter-spacing: -0.01em;
+}
+
+.scan::first-letter {
+  text-transform: lowercase;
 }
 
 .manual {
@@ -195,10 +227,17 @@
 }
 
 .code {
-  margin-top: calc(var(--u) * 0.3);
+  margin-top: calc(var(--u) * 0.8);
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: calc(var(--u) * 0.6);
+  width: 100%;
   font: 900 calc(var(--u) * 3.6) / 1 var(--font);
-  letter-spacing: 0.12em;
-  padding-left: 0.12em;
+}
+
+.code span {
+  padding-bottom: calc(var(--u) * 0.5);
+  border-bottom: calc(var(--u) * 0.3) solid var(--ink);
 }
 
 .full {

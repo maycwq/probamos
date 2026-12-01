@@ -1,41 +1,78 @@
 .form {
   display: grid;
   gap: var(--space-16);
-  font-size: 18px;
 }
 
-/* Same object as on the stage, smaller: the word first, the discovery after. */
+/* The card sits on a butter field, slightly turned, with its flat edge one tone darker. */
+.table {
+  padding: var(--space-24) var(--space-32);
+}
+
 .card {
   display: grid;
   justify-items: center;
-  gap: var(--space-8);
-  padding: var(--space-24) var(--space-16);
-  border: 3px solid var(--ink);
+  gap: var(--space-12);
+  padding: var(--space-24) var(--space-16) var(--space-32);
   border-radius: var(--radius-16);
-  background: var(--butter);
+  background: var(--cream);
+  box-shadow: 0 6px 0 var(--biscuit);
+  transform: rotate(-1.2deg);
+  animation: deal 420ms var(--ease-out) both;
+}
+
+@keyframes deal {
+  from {
+    transform: translateY(-16px) rotate(-6deg);
+    opacity: 0;
+  }
 }
 
 .question {
   font: 700 14px/1 var(--font);
+  color: var(--plum);
 }
 
 .verb {
-  font: 900 clamp(34px, 12vw, 48px) / 1 var(--font);
+  font: 900 clamp(36px, 12vw, 50px) / 1 var(--font);
+  letter-spacing: -0.01em;
   text-transform: uppercase;
   overflow-wrap: anywhere;
   text-align: center;
 }
 
+.verbLine {
+  font: 900 26px/1 var(--font);
+  text-transform: uppercase;
+}
+
+/* Reveal: the back of the card, guava, as it lands on the stage. */
+.turned {
+  display: grid;
+  gap: var(--space-8);
+  padding: var(--space-24);
+  border-radius: var(--radius-16);
+  background: var(--guava);
+  box-shadow: 0 6px 0 var(--rose);
+  transform: rotate(1deg);
+}
+
 .verbSmall {
-  font: 900 22px/1 var(--font);
+  font: 900 18px/1 var(--font);
   text-transform: uppercase;
 }
 
 .meaning {
-  font: 900 30px/1.1 var(--font);
+  font: 900 clamp(32px, 10vw, 42px) / 1 var(--font);
+  letter-spacing: -0.02em;
 }
 
 .yourGuess {
-  font: 700 18px/1.35 var(--font);
+  font: 900 24px/1.2 var(--font);
   overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    animation: none;
+  }
 }

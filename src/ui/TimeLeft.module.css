@@ -1,7 +1,8 @@
+/* The rule burns down toward the number. Size follows the font size of the place it sits in. */
 .wrap {
   display: flex;
   align-items: center;
-  gap: 0.6em;
+  gap: 0.55em;
   color: var(--ink);
 }
 
@@ -9,46 +10,95 @@
   color: var(--cream);
 }
 
+.rule {
+  position: relative;
+  flex: 1;
+  min-width: 3em;
+  height: max(3px, 0.14em);
+  /* What has burned stays as a ghost of the rule, so the full length is always readable. */
+  background: color-mix(in srgb, currentColor 16%, transparent);
+  border-radius: var(--radius-full);
+}
+
+.fuse {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: currentColor;
+  border-radius: inherit;
+  transition: width 220ms linear;
+}
+
+/* The burning end: a round head where the rule is consumed. */
+.fuse::after {
+  content: '';
+  position: absolute;
+  right: -0.26em;
+  top: 50%;
+  width: 0.52em;
+  height: 0.52em;
+  border-radius: 50%;
+  background: currentColor;
+  transform: translateY(-50%);
+}
+
 .text {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.08em;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  line-height: 1;
 }
 
 .number {
   display: inline-block;
-  min-width: 1.3em;
+  min-width: 1.15em;
+  font-size: 1.55em;
   text-align: right;
+  letter-spacing: -0.02em;
 }
 
 .unit {
   font-weight: 700;
-  opacity: 0.8;
 }
 
-.track {
-  position: relative;
-  flex: 1;
-  height: 0.32em;
-  min-width: 4em;
-  border-radius: var(--radius-full);
-  background: color-mix(in srgb, currentColor 18%, transparent);
-  overflow: hidden;
+.wrap[data-size='large'] {
+  font-size: 1.25em;
 }
 
-.fill {
-  position: absolute;
-  inset: 0;
-  background: currentColor;
-  border-radius: inherit;
-  transform-origin: left center;
-  transition: transform 200ms linear;
+/* The last seconds: the rule and the number turn rose, and the number leans into its weight. */
+.wrap[data-low] .fuse,
+.wrap[data-low] .number {
+  color: var(--rose);
 }
 
-.wrap[data-low] .fill {
+.wrap[data-low] .fuse {
   background: var(--rose);
 }
 
-.wrap[data-tone='cream'][data-low] .fill {
+.wrap[data-tone='cream'][data-low] .fuse {
   background: var(--guava);
+}
+
+.wrap[data-tone='cream'][data-low] .number {
+  color: var(--guava);
+}
+
+.wrap[data-low] .number {
+  animation: tick 1s steps(1, end) infinite;
+}
+
+@keyframes tick {
+  0% { font-variation-settings: 'ROND' 50; }
+  50% { font-variation-settings: 'ROND' 100; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fuse {
+    transition: none;
+  }
+  .wrap[data-low] .number {
+    animation: none;
+  }
 }

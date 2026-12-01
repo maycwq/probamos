@@ -17,26 +17,32 @@
 }
 
 .title {
-  font: 900 calc(var(--u) * 3.2) / 1.05 var(--font);
+  font: 900 calc(var(--u) * 4.4) / 1 var(--font);
+  letter-spacing: -0.025em;
+}
+
+.title::first-letter {
+  text-transform: lowercase;
 }
 
 .time {
-  width: calc(var(--u) * 22);
-  font-size: calc(var(--u) * 2.2);
+  width: calc(var(--u) * 24);
+  font-size: calc(var(--u) * 2);
 }
 
+/* Three fields of color set into the paper, like the identity's panel of three sweets. */
 .bands {
   position: absolute;
-  left: 0;
-  right: 0;
+  left: calc(var(--u) * 4);
+  right: calc(var(--u) * 4);
   top: calc(var(--u) * 9);
-  bottom: calc(var(--u) * 9.5);
+  bottom: calc(var(--u) * 11.5);
   margin: 0;
   padding: 0;
   list-style: none;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  border-top: 3px solid var(--ink);
+  gap: calc(var(--u) * 1.6);
 }
 
 .band {
@@ -45,11 +51,30 @@
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  padding: calc(var(--u) * 2.4) calc(var(--u) * 3);
+  padding: calc(var(--u) * 2.4) calc(var(--u) * 2.8);
+  border-radius: calc(var(--u) * 2.4);
+  animation: band 520ms var(--ease-out) both;
 }
 
-.band + .band {
-  border-left: 3px solid var(--ink);
+.band:nth-child(2) {
+  animation-delay: 70ms;
+}
+
+.band:nth-child(3) {
+  animation-delay: 140ms;
+}
+
+@keyframes band {
+  from {
+    transform: translateY(6%);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .band {
+    animation: none;
+  }
 }
 
 .band[data-surface='lilac'] {
@@ -76,12 +101,13 @@
 
 .verb {
   display: block;
-  font: 700 calc(var(--u) * 1.6) / 1 var(--font);
-  margin-bottom: calc(var(--u) * 0.6);
+  font: 700 calc(var(--u) * 1.5) / 1 var(--font);
+  margin-bottom: calc(var(--u) * 0.8);
 }
 
 .name {
-  font: 900 calc(var(--u) * 3.8) / 0.98 var(--font);
+  font: 900 calc(var(--u) * 4) / 0.94 var(--font);
+  letter-spacing: -0.025em;
   text-wrap: balance;
 }
 
@@ -96,8 +122,8 @@
   position: absolute;
   left: 0;
   right: 0;
-  top: calc(var(--u) * 2);
-  height: 52%;
+  top: calc(var(--u) * 1.6);
+  height: 45%;
 }
 
 .eyes {
@@ -143,17 +169,18 @@
   place-items: center;
 }
 
+/* The card emblem is built like the stage card: no outline, a flat edge one tone darker. */
 .card,
 .cardBack {
   grid-area: 1 / 1;
   height: 86%;
   aspect-ratio: 5 / 7;
-  border: 3px solid var(--ink);
   border-radius: calc(var(--u) * 1.6);
 }
 
 .cardBack {
   background: var(--guava);
+  box-shadow: 0 calc(var(--u) * 0.6) 0 var(--rose);
   transform: rotate(-9deg) translate(-10%, 2%);
 }
 
@@ -161,6 +188,7 @@
   display: grid;
   place-items: center;
   background: var(--cream);
+  box-shadow: 0 calc(var(--u) * 0.6) 0 var(--biscuit);
   transform: rotate(4deg);
   font: 900 calc(var(--u) * 2.2) / 1 var(--font);
   text-transform: uppercase;

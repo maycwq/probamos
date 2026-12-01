@@ -22,7 +22,12 @@
 }
 
 .title {
-  font: 900 calc(var(--u) * 5.2) / 1 var(--font);
+  font: 900 calc(var(--u) * 7) / 0.92 var(--font);
+  letter-spacing: -0.03em;
+}
+
+.title::first-letter {
+  text-transform: lowercase;
 }
 
 .reason {
@@ -38,6 +43,6 @@
 .next {
   margin-top: calc(var(--u) * 2);
   padding-top: calc(var(--u) * 1.4);
-  border-top: 3px solid var(--ink);
+  border-top: 2px solid var(--ink);
   font: 700 calc(var(--u) * 2) / 1.35 var(--font);
 }

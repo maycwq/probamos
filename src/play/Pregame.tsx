@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { Marker } from '../art/Marker.tsx';
+import { EmptySeat, Marker } from '../art/Marker.tsx';
 import { GAME_SURFACE } from '../copy.ts';
 import { listNames, useLang, useT } from '../i18n/lang.tsx';
 import { checkNickname } from '../shared/nickname.ts';
 import type { Command, Reply, SessionView, YouView } from '../shared/protocol.ts';
 import { GAME_IDS, MIN_PLAYERS, NICKNAME_MAX_GRAPHEMES, NICKNAME_MIN_GRAPHEMES } from '../shared/rules.ts';
-import { MARKERS } from '../shared/seats.ts';
+import { MARKERS, SEATS } from '../shared/seats.ts';
 import { TimeLeft } from '../ui/TimeLeft.tsx';
 import styles from './phone.module.css';
 import pre from './Pregame.module.css';
@@ -24,13 +24,16 @@ export function Lobby({ session, you, send }: { session: SessionView; you: YouVi
 
   return (
     <main className={styles.screen}>
-      <div className={pre.seat}>
-        <Marker seat={you.seat} size={72} />
-        <div>
-          <h1 className={styles.title}>{t.lobby.title}</h1>
-          <p className={styles.text}>{t.lobby.text(MARKERS[you.seat].letter, you.nickname)}</p>
-        </div>
-      </div>
+      <p className={styles.folio}>
+        <span>{t.lobby.table}</span>
+        <span>{t.join.seatsTaken(session.seats.length)}</span>
+      </p>
+      {/* Your seat, in your color: the marker you'll find on the stage. */}
+      <section className={`${styles.field} ${pre.mine}`} data-tone="you">
+        <span className={pre.bigMarker} aria-hidden="true"><Marker seat={you.seat} size="100%" /></span>
+        <h1 className={styles.command}>{t.lobby.title}</h1>
+        <p className={styles.lead}>{t.lobby.text(MARKERS[you.seat].letter, you.nickname)}</p>
+      </section>
       {you.nicknameNotice && (
         <p className={pre.notice} role="status">
           {t.lobby.notice(you.nicknameNotice === 'duplicate', you.nickname)}
@@ -38,7 +41,7 @@ export function Lobby({ session, you, send }: { session: SessionView; you: YouVi
       )}
       {editing ? (
         <form
-          className={styles.field}
+          className={styles.inputGroup}
           onSubmit={async (e) => {
             e.preventDefault();
             const check = checkNickname(value);
@@ -62,21 +65,20 @@ export function Lobby({ session, you, send }: { session: SessionView; you: YouVi
           {t.lobby.rename}
         </button>
       )}
-      <section className={pre.table} aria-label={t.lobby.table}>
-        <p className={styles.label}>{t.lobby.withYou}</p>
-        {others.length === 0 ? (
-          <p className={styles.quiet}>{t.lobby.nobody}</p>
-        ) : (
-          <ul className={pre.people}>
-            {others.map((s) => (
-              <li key={s.seat}>
-                <Marker seat={s.seat} size={32} />
-                <span>{s.nickname}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      {/* The table as the stage shows it: three seats, set as rows. */}
+      <ul className={styles.rows} aria-label={t.lobby.table}>
+        {SEATS.map((seat) => {
+          const s = session.seats.find((x) => x.seat === seat);
+          return (
+            <li key={seat}>
+              {s ? <Marker seat={seat} size={32} /> : <EmptySeat seat={seat} size={32} />}
+              <span className={s ? undefined : styles.rowFree}>{s ? s.nickname : t.lobby.free}</span>
+              <span className={styles.rowNote}>{s?.participantId === you.participantId ? t.common.you : s && !s.connected ? t.lobby.away : ''}</span>
+            </li>
+          );
+        })}
+      </ul>
+      {others.length === 0 && <p className={styles.quiet}>{t.lobby.nobody}</p>}
       {session.seats.length >= MIN_PLAYERS ? (
         <div className={styles.actions}>
           <p className={styles.quiet} role="status">{t.lobby.selfTwo}</p>
@@ -110,8 +112,9 @@ export function Voting({ session, you, now, send }: { session: SessionView; you:
   const lang = useLang();
   return (
     <main className={styles.screen}>
-      <div className={pre.headline}>
-        <h1 className={styles.titleSmall}>{t.vote.title}</h1>
+      <p className={styles.folio}><span>{t.vote.time}</span></p>
+      <h1 className={styles.command}>{t.vote.title}</h1>
+      <div className={styles.clock}>
         <TimeLeft now={now} endsAt={vote.deadlineAt} total={session.timings.voteWindow} label={t.vote.time} />
       </div>
       <div className={pre.options} role="radiogroup" aria-label={t.vote.group}>
@@ -137,6 +140,9 @@ export function Voting({ session, you, now, send }: { session: SessionView; you:
               <span className={pre.optionVerb}>{copy.verb}</span>
               <span className={pre.optionName}>{copy.name}</span>
               <span className={pre.optionState}>{!eligible ? t.vote.off : chosen ? (pending ? t.vote.registering : t.vote.yours) : game === 'cards' && lang !== 'pt' ? t.answersInPt : ''}</span>
+              <span className={pre.radio} aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+              </span>
             </button>
           );
         })}
@@ -156,16 +162,26 @@ export function ReadyCheck({ session, now }: { session: SessionView; now: number
   const copy = t.games[game];
   return (
     <main className={styles.screen}>
-      <p className={styles.kicker}>{session.vote?.drawn ? t.ready.drawn : t.ready.chosen}</p>
-      <h1 className={styles.title}>{copy.name}</h1>
-      <p className={styles.text}>{copy.howTo}</p>
-      {game === 'cards' && lang !== 'pt' && <p className={styles.quiet}><strong>{t.answersInPt}</strong></p>}
-      <p className={styles.quiet}>
-        {copy.rounds(session.rounds ?? 0)} · {copy.scoring}
-      </p>
+      {/* The chosen game takes the page: its color, its name, how to play it. */}
+      <section className={`${styles.field} ${pre.intro}`} data-tone={GAME_SURFACE[game]}>
+        <p className={pre.introKicker}>{session.vote?.drawn ? t.ready.drawn : t.ready.chosen}</p>
+        <h1 className={pre.introName}>{copy.name}</h1>
+        <p className={styles.lead}>{copy.howTo}</p>
+        {game === 'cards' && lang !== 'pt' && <p className={styles.text}><strong>{t.answersInPt}</strong></p>}
+        <p className={pre.introRule}>
+          <span>{copy.rounds(session.rounds ?? 0)}</span>
+          <span>{copy.scoring}</span>
+        </p>
+      </section>
       {/* No second confirmation: the vote was it. How to play, then the match starts by itself. */}
-      <p className={pre.done} role="status">{t.ready.starts}</p>
-      {session.readyDeadlineAt && <TimeLeft now={now} endsAt={session.readyDeadlineAt} total={session.timings.introHold} label={t.ready.time} />}
+      <div className={pre.countdown} role="status">
+        <p className={styles.text}>{t.ready.starts}</p>
+        {session.readyDeadlineAt && (
+          <div className={styles.clock}>
+            <TimeLeft now={now} endsAt={session.readyDeadlineAt} total={session.timings.introHold} label={t.ready.time} size="large" />
+          </div>
+        )}
+      </div>
     </main>
   );
 }

@@ -1,7 +1,8 @@
-.positions {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
+/* The vitrine's shelf, on the phone: a lilac field with three price tags on it. */
+.shelf {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-8);
+  padding: var(--space-24) var(--space-12) var(--space-24);
 }
 
 .position {
@@ -9,17 +10,31 @@
   align-content: center;
   justify-items: center;
   gap: var(--space-8);
-  min-height: 132px;
-  padding: var(--space-12) var(--space-4);
-  border: 3px solid var(--ink);
+  min-height: 148px;
+  padding: var(--space-16) var(--space-4);
+  border: none;
   border-radius: var(--radius-16);
-  background: var(--lilac);
-  transition: background 120ms linear;
+  background: var(--cream);
+  transform: translateY(0);
+  transition:
+    transform 160ms var(--ease-out),
+    background 120ms linear,
+    color 120ms linear;
 }
 
+/* A tag is held: it lifts and turns ink, like the lit niche on the stage. */
 .position[aria-checked='true'] {
   background: var(--ink);
   color: var(--cream);
+  transform: translateY(-8px);
+}
+
+.position:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+.position[aria-checked='true']:active:not(:disabled) {
+  transform: translateY(-5px);
 }
 
 .position:disabled {
@@ -27,11 +42,25 @@
 }
 
 .number {
-  font: 900 52px/0.9 var(--font);
+  font: 900 60px/0.85 var(--font);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  transition: font-variation-settings 220ms var(--ease-out);
+}
+
+.position[aria-checked='true'] .number {
+  font-variation-settings: 'ROND' 100;
 }
 
 .name {
-  font: 700 14px/1.2 var(--font);
+  font: 700 13px/1.2 var(--font);
   text-align: center;
   overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .position,
+  .number {
+    transition: none;
+  }
 }

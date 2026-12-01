@@ -24,34 +24,58 @@
   height: calc(var(--u) * 7.5);
   padding: 0 calc(var(--u) * 4);
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: 1fr auto;
   align-items: center;
-  gap: calc(var(--u) * 3);
+  gap: calc(var(--u) * 4);
 }
 
 .where {
   display: grid;
-  gap: calc(var(--u) * 0.3);
+  gap: calc(var(--u) * 0.35);
+  min-width: 0;
+  container-type: inline-size;
 }
 
-.game {
-  font: 900 calc(var(--u) * 1.9) / 1.05 var(--font);
+/* Folio: game / round, like "02 / cores" on the identity's pages. */
+.folio {
+  display: flex;
+  gap: 0 0.45em;
+  font: 700 calc(var(--u) * 1.25) / 1.2 var(--font);
   white-space: nowrap;
 }
 
-.round {
-  font: 700 calc(var(--u) * 1.3) / 1.2 var(--font);
+.folio > * + *::before {
+  content: '/';
+  margin-right: 0.45em;
+  font-weight: 400;
 }
 
+/* The command: what to do now, in Allo Black, lowercase like the poster's voice. */
 .phase {
-  font: 900 calc(var(--u) * 2.4) / 1.1 var(--font);
-  text-align: center;
+  font: 900 calc(var(--u) * 3.3) / 0.98 var(--font);
+  /* As large as the line allows for this command (about 0.5 em per letter in Allo Black), never below 2.3u. */
+  font-size: max(calc(var(--u) * 2.3), min(calc(var(--u) * 3.3), calc(100cqi / (var(--chars) * 0.5))));
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  animation: command 420ms var(--ease-out) both;
+}
+
+.phase::first-letter {
+  text-transform: lowercase;
+}
+
+@keyframes command {
+  from {
+    font-weight: 400;
+    transform: translateY(18%);
+    opacity: 0;
+  }
 }
 
 .time {
   justify-self: end;
-  width: calc(var(--u) * 20);
-  font-size: calc(var(--u) * 2.2);
+  width: calc(var(--u) * 24);
+  font-size: calc(var(--u) * 2);
 }
 
 .body {
@@ -132,7 +156,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .leadNumber {
+  .leadNumber,
+  .phase {
     animation: none;
   }
 }

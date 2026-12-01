@@ -129,8 +129,8 @@ export function Play() {
   }
 
   return (
-    <LangProvider lang={lang}><div className={styles.phone}>
-      <header className={styles.identity} data-color={marker.color}>
+    <LangProvider lang={lang}><div className={styles.phone} data-color={marker.color}>
+      <header className={styles.identity}>
         <Marker seat={you.seat} size={40} />
         <div className={styles.who}>
           <span className={styles.whoName}>{you.nickname}</span>

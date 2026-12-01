@@ -25,7 +25,12 @@
 }
 
 .title {
-  font: 900 calc(var(--u) * 6.4) / 1 var(--font);
+  font: 900 calc(var(--u) * 7.6) / 0.92 var(--font);
+  letter-spacing: -0.03em;
+}
+
+.title::first-letter {
+  text-transform: lowercase;
 }
 
 .line {
