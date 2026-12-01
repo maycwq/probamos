@@ -1,4 +1,4 @@
-import { ramiroLine } from '../i18n/ramiro.ts';
+import { ramiroScene } from '../i18n/ramiro.ts';
 import { Bubble } from '../ui/Speech.tsx';
 import type { CSSProperties } from 'react';
 import { Marker } from '../art/Marker.tsx';
@@ -88,6 +88,7 @@ export function Result({ session }: { session: SessionView }) {
   const t = useT();
   const lang = useLang();
   const r = t.stage.result;
+  const performance = ramiroScene(lang, session, 'result');
   const winner = result.winnerSeat !== null ? session.seats.find((s) => s.seat === result.winnerSeat) : undefined;
   const tiedSeats = result.technicalDraw
     ? session.seats.filter((s) => (result.tiebreakScores[s.seat as SeatIndex] ?? -1) === Math.max(...Object.values(result.tiebreakScores).map((v) => v ?? 0)))
@@ -109,7 +110,7 @@ export function Result({ session }: { session: SessionView }) {
               </h1>
             </div>
             <p className={styles.verdict}>{r.won}{result.tiebreaksUsed ? r.inTiebreak(result.tiebreaksUsed) : ''}.</p>
-            <Bubble line={ramiroLine(lang, 'victory', 0, { name: winner.nickname })} tail="left" className={styles.bubble} delay={1300} />
+            <Bubble line={performance?.line ?? ''} tail="left" className={styles.bubble} delay={1300} />
           </>
         ) : (
           <>
@@ -117,7 +118,7 @@ export function Result({ session }: { session: SessionView }) {
             <p className={styles.verdict}>
               {r.drawText(listNames(tiedSeats.map((s) => s.nickname), t))}
             </p>
-            <Bubble line={ramiroLine(lang, 'draw')} tail="left" className={styles.bubble} delay={1300} />
+            <Bubble line={performance?.line ?? ''} tail="left" className={styles.bubble} delay={1300} />
           </>
         )}
 

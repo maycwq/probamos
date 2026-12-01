@@ -37,7 +37,7 @@ export function Ready({ session, now }: { session: SessionView; now: number }) {
       <div className={styles.copy}>
         <p className={styles.kicker}>{voteSummary(session, t)}</p>
         <h1 className={styles.name} data-long={copy.name.length > 18 ? '' : undefined}>{copy.name}</h1>
-        <Bubble line={ramiroLine(lang, `chosen-${game}`)} tail={host.side === 'left' ? 'left' : 'right'} className={styles.bubble} delay={1000} />
+        <Bubble line={ramiroLine(lang, `chosen-${game}`, session.sessionId)} tail={host.side === 'left' ? 'left' : 'right'} className={styles.bubble} delay={1000} />
         <p className={styles.rule}>{copy.rule}</p>
         <p className={styles.scoring}>
           {copy.rounds(rounds)} · {copy.scoring}

@@ -39,6 +39,15 @@
   flex-direction: column;
 }
 
+.column[data-blocked] {
+  width: calc(var(--u) * 54);
+  justify-content: center;
+}
+
+.column[data-blocked] .foot {
+  margin-top: calc(var(--u) * 3);
+}
+
 .title {
   font: 900 calc(var(--u) * 7) / 0.92 var(--font);
   letter-spacing: -0.03em;
