@@ -42,7 +42,7 @@ export type AnswerPayload = EyesAnswer | BancadaAnswer | CardsAnswer;
 export type PlayCommand =
   | { c: 'join'; joinCode: string; nickname: string }
   | { c: 'rename'; nickname: string }
-  | { c: 'leave' }
+  | { c: 'leave'; from?: SessionPhase }
   | { c: 'vote'; gameId: GameId }
   | { c: 'ack'; challengeId: string }
   | { c: 'commit'; challengeId: string; payload: AnswerPayload }
@@ -97,6 +97,8 @@ export interface Reply {
   code?: RejectCode;
   message?: string;
   receipt?: Receipt;
+  /** Private acknowledgement of the normalized draft, including an empty cards guess. */
+  draft?: { challengeId: string; receivedAt: number; payload: AnswerPayload };
 }
 
 export interface Pong {
@@ -262,6 +264,8 @@ export interface SessionView {
   /** Phase before a pause, so clients can describe what was interrupted. */
   pausedFrom?: SessionPhase;
   joinOpen: boolean;
+  /** Same catalog predicate used to open voting; no answer keys. */
+  eligibleGames: GameId[];
   seats: SeatView[];
   /** The stage still has to confirm the assets of the challenge being prepared. */
   stageLoading: boolean;
@@ -303,7 +307,7 @@ export interface StationView {
   denied?: boolean;
   session: SessionView | null;
   /** Phones before joining: what the scanned code leads to. */
-  join?: { status: 'open' | 'full' | 'closed' | 'unknown' };
+  join?: { code?: string; status: 'open' | 'full' | 'closed' | 'unknown' | 'unavailable' };
   /** Stage only: the public origin phones reach (PUBLIC_URL; the page's own origin only in development). */
   publicOrigin?: string;
   /** Stage only: where phones join the open round. The QR code, the link shown and the code all lead here. */
