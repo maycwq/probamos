@@ -1,3 +1,4 @@
+import { CARD_LINES } from '../content/card-lines.ts';
 import { normalizeGuess, sanitizeGuessInput } from '../../src/shared/guess.ts';
 import type { CardsAnswer, CardsPublic } from '../../src/shared/protocol.ts';
 import type { SeatIndex } from '../../src/shared/seats.ts';
@@ -18,7 +19,7 @@ export function createCardsEngine(catalog: CardContent[]): GameEngine {
   return {
     game: 'cards',
     acceptsDrafts: false,
-    entries: () => catalog.map(({ cardId, pool, status }) => ({ id: cardId, pool, status })),
+    entries: () => catalog.map(({ cardId, status }) => ({ id: cardId, pool: 'shared', status })),
 
     schedule(run, startAt, t) {
       run.startAt = startAt;
@@ -57,7 +58,8 @@ export function createCardsEngine(catalog: CardContent[]): GameEngine {
         }
         data.reveal = {
           canonicalPt: c.canonicalPt,
-          illustration: { ref: c.illustrationRef, status: c.illustrationStatus },
+          illustration: { ref: c.illustrationRef, status: c.illustrationStatus, descriptionPt: c.semanticScope },
+          ...(audience === 'stage' && { stageLine: CARD_LINES[c.lemmaEs] }),
           flipEndsAt: run.marks.flipEndsAt ?? 0,
           accepted: acceptedBySeat,
         };

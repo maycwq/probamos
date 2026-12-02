@@ -40,7 +40,7 @@ export interface ChallengeRun {
 
 export interface CatalogEntry {
   id: string;
-  pool: Pool;
+  pool: Pool | 'shared';
   status: ContentStatus;
 }
 

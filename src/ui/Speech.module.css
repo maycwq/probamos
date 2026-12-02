@@ -103,14 +103,13 @@
 
 .phone {
   display: grid;
-  grid-template-columns: 56px 1fr;
+  grid-template-columns: var(--touch-primary) minmax(0, 1fr);
   align-items: end;
   gap: var(--space-12);
-  margin-top: var(--space-8);
 }
 
 .phoneRamiro {
-  width: 56px;
+  width: 100%;
   height: auto;
 }
 

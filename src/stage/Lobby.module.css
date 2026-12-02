@@ -1,23 +1,38 @@
 .lobby {
   position: absolute;
   inset: 0;
-  background: var(--guava);
   overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: var(--plum);
 }
 
-.mark {
+/* All regions share the original vector's coordinate system, including on a
+   taller projector. The solid field also works while the illustration loads. */
+.scene {
+  position: relative;
+  width: min(100%, calc(100dvh * 1672 / 941));
+  aspect-ratio: 1672 / 941;
+  background: var(--guava) url('/art/scene/recepcion.svg') center / contain no-repeat;
+}
+
+.signature {
   position: absolute;
-  left: calc(var(--u) * 4);
-  top: calc(var(--u) * 3.6);
-  width: calc(var(--u) * 30);
+  left: 3.5%;
+  top: 6%;
+  width: 22%;
+  padding: 1% 1.6%;
+  border-radius: calc(var(--u) * 1.6);
+  background: var(--cream);
 }
 
-/* Ramiro steps in from the bottom edge, arms open toward the table and the code. */
+.mark { width: 100%; }
+
 .ramiro {
   position: absolute;
-  left: calc(var(--u) * 0.5);
-  bottom: calc(var(--u) * -6);
-  height: calc(var(--vh) * 0.78);
+  left: 4%;
+  bottom: 5%;
+  height: 61%;
   width: auto;
   animation: enter 700ms var(--ease-out) both;
 }
@@ -31,19 +46,23 @@
 /* Invitation, seats and prize read as one column, top to bottom. */
 .column {
   position: absolute;
-  left: calc(var(--u) * 36);
-  top: calc(var(--vh) * 0.17);
-  bottom: calc(var(--vh) * 0.08);
-  width: calc(var(--u) * 27);
+  left: 35.25%;
+  top: 22%;
+  bottom: 21%;
+  width: 26.3%;
   display: flex;
   flex-direction: column;
+}
+
+.column[data-blocked] {
+  justify-content: center;
 }
 
 .title {
   font: 900 calc(var(--u) * 7) / 0.92 var(--font);
   letter-spacing: -0.03em;
   /* A single long word (Approchez.) shrinks to the column instead of running into the QR. */
-  font-size: min(calc(var(--u) * 7), 19cqi);
+  font-size: min(calc(var(--u) * 4.35), 16.5cqi);
 }
 
 .title::first-letter {
@@ -55,13 +74,13 @@
 }
 
 .lead {
-  margin-top: calc(var(--u) * 1.6);
-  font: 400 calc(var(--u) * 1.75) / 1.4 var(--font);
+  margin-top: calc(var(--u) * 0.55);
+  font: 400 calc(var(--u) * 1.5) / 1.22 var(--font);
 }
 
 /* The seats as a list of who's in, typeset under a rule with hairlines between rows. */
 .seats {
-  margin: calc(var(--u) * 2.6) 0 0;
+  margin: calc(var(--u) * 0.85) 0 0;
   padding: 0;
   list-style: none;
   display: grid;
@@ -70,18 +89,18 @@
 
 .seat {
   display: grid;
-  grid-template-columns: calc(var(--u) * 4.4) 1fr;
+  grid-template-columns: calc(var(--u) * 2.8) 1fr;
   grid-template-rows: auto auto;
   column-gap: calc(var(--u) * 1.4);
   align-items: center;
-  padding: calc(var(--u) * 0.9) 0;
+  padding: calc(var(--u) * 0.44) 0;
   border-bottom: 1px solid color-mix(in srgb, var(--ink) 30%, transparent);
 }
 
 .seat > svg {
   grid-row: span 2;
-  width: calc(var(--u) * 4.4);
-  height: calc(var(--u) * 4.4);
+  width: calc(var(--u) * 2.8);
+  height: calc(var(--u) * 2.8);
 }
 
 .seat[data-filled] > svg {
@@ -97,13 +116,13 @@
 
 .seatName {
   grid-row: span 2;
-  font: 900 calc(var(--u) * 2.9) / 1.05 var(--font);
+  font: 900 calc(var(--u) * 1.85) / 1.05 var(--font);
   overflow-wrap: anywhere;
 }
 
 .seat:not([data-filled]) .seatName {
   font-weight: 400;
-  font-size: calc(var(--u) * 2);
+  font-size: calc(var(--u) * 1.65);
   color: var(--plum);
 }
 
@@ -118,11 +137,16 @@
 }
 
 .foot {
-  margin-top: auto;
+  position: absolute;
+  left: 58%;
+  bottom: 3.4%;
+  width: 30%;
   display: grid;
-  gap: calc(var(--u) * 0.6);
-  padding-top: calc(var(--u) * 1);
-  border-top: 2px solid var(--ink);
+  gap: calc(var(--u) * 0.4);
+  padding: calc(var(--u) * 0.4) calc(var(--u) * 0.85);
+  background: var(--plum);
+  color: var(--cream);
+  border-radius: var(--radius-8);
 }
 
 .games {
@@ -140,7 +164,7 @@
 .langs {
   display: flex;
   flex-wrap: wrap;
-  gap: calc(var(--u) * 0.4) calc(var(--u) * 1.4);
+  gap: calc(var(--u) * 0.3) calc(var(--u) * 0.85);
 }
 
 .lang {
@@ -148,8 +172,8 @@
   border: 0;
   background: none;
   color: inherit;
-  font: 400 calc(var(--u) * 1.3) / 1.2 var(--font);
-  opacity: 0.75;
+  font: 400 calc(var(--u) * 1.15) / 1.2 var(--font);
+  opacity: 1;
   cursor: pointer;
 }
 
@@ -167,14 +191,11 @@
 
 .plate {
   position: absolute;
-  right: calc(var(--u) * 4);
-  top: calc(var(--vh) * 0.08);
-  bottom: calc(var(--vh) * 0.16);
-  width: calc(var(--u) * 28);
-  padding: calc(var(--u) * 2.6);
+  left: 73%;
+  top: 9%;
+  width: 21.3%;
+  height: 53%;
   container-type: inline-size;
-  border-radius: calc(var(--u) * 2);
-  background: var(--cream);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -182,14 +203,9 @@
   text-align: center;
 }
 
-.plate[data-full] {
-  top: 50%;
-  bottom: auto;
-  transform: translateY(-50%);
-}
-
 .qr {
-  width: min(100%, calc(var(--vh) * 0.42));
+  width: 78%;
+  flex: none;
   aspect-ratio: 1;
 }
 
@@ -200,8 +216,8 @@
 }
 
 .scan {
-  margin-top: calc(var(--u) * 2);
-  font: 900 calc(var(--u) * 2.1) / 1.15 var(--font);
+  margin-top: calc(var(--u) * 0.45);
+  font: 900 calc(var(--u) * 1.65) / 1.05 var(--font);
   letter-spacing: -0.01em;
 }
 
@@ -210,7 +226,7 @@
 }
 
 .manual {
-  margin-top: calc(var(--u) * 0.8);
+  margin-top: calc(var(--u) * 0.42);
   font: 400 calc(var(--u) * 1.25) / 1.4 var(--font);
   color: var(--plum);
 }
@@ -221,18 +237,18 @@
   white-space: nowrap;
   font-weight: 700;
   /* as big as the plate allows for this address, never more than the reading size */
-  font-size: min(calc(var(--u) * 1.7), calc(100cqi / (var(--chars) * 0.6)));
+  font-size: min(calc(var(--u) * 1.45), calc(100cqi / (var(--chars) * 0.6)));
   line-height: 1.3;
   color: var(--ink);
 }
 
 .code {
-  margin-top: calc(var(--u) * 0.8);
+  margin-top: calc(var(--u) * 0.42);
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: calc(var(--u) * 0.6);
-  width: 100%;
-  font: 900 calc(var(--u) * 3.6) / 1 var(--font);
+  width: 63%;
+  font: 900 calc(var(--u) * 2.6) / 1 var(--font);
 }
 
 .code span {
@@ -254,20 +270,15 @@
 }
 
 .status {
-  position: absolute;
-  right: calc(var(--u) * 4);
-  bottom: calc(var(--vh) * 0.07);
-  width: calc(var(--u) * 28);
-  text-align: center;
-  font: 700 calc(var(--u) * 1.2) / 1.3 var(--font);
+  margin-bottom: calc(var(--u) * 0.25);
+  font: 700 calc(var(--u) * 1.22) / 1.22 var(--font);
 }
 
-/* Ramiro's welcome, above his open arms (he stands bottom left). */
 .bubble {
   position: absolute;
-  left: calc(var(--u) * 12.5);
-  top: calc(var(--vh) - var(--vh) * 0.78 + var(--u) * 0.5);
-  max-width: calc(var(--u) * 20);
-  font-size: calc(var(--u) * 1.5);
+  left: 6.5%;
+  bottom: 67%;
+  max-width: 22%;
+  font-size: calc(var(--u) * 1.45);
   z-index: 2;
 }

@@ -1,3 +1,7 @@
+import { CardIllustration } from '../art/CardIllustration.tsx';
+import type { CSSProperties } from 'react';
+import { useDraft } from '../net/useDraft.ts';
+import { DraftStatus } from './DraftStatus.tsx';
 import { useT } from '../i18n/lang.tsx';
 import { useEffect, useState } from 'react';
 import { phoneStorage } from '../net/storage.ts';
@@ -18,20 +22,12 @@ export function CardsControl({ session, you, now, send }: { session: SessionView
   const committed = you.committed as CardsAnswer | undefined;
   const t = useT();
 
-  // A reload keeps what was being typed; it never sends it.
+  // Restore local edits after a reload. Only a private referee receipt confirms delivery.
   useEffect(() => {
-    phoneStorage.setDraft(challenge.challengeId, guess || undefined);
+    phoneStorage.setDraft(challenge.challengeId, guess);
   }, [challenge.challengeId, guess]);
 
-  // What is written counts when time runs out, even without "done": send it as it settles.
-  const acceptsDraft = session.phase === 'active' && !you.committed && !challenge.closed;
-  useEffect(() => {
-    if (!acceptsDraft) return;
-    const id = window.setTimeout(() => {
-      void send({ c: 'draft', challengeId: challenge.challengeId, payload: { guess: guess.trim() } });
-    }, 300);
-    return () => window.clearTimeout(id);
-  }, [acceptsDraft, challenge.challengeId, guess, send]);
+  const delivery = useDraft(challenge.challengeId, { guess: guess.trim() }, you.pending, session.phase === 'active' && now >= (challenge.startAt ?? Infinity) && !you.committed && !challenge.closed && now <= challenge.deadlineAt!, send);
 
   const header = (
     <p className={styles.folio}>
@@ -50,6 +46,7 @@ export function CardsControl({ session, you, now, send }: { session: SessionView
         {header}
         {/* The card turned: the verb and its meaning, like its back on the stage. */}
         <div className={cards.turned}>
+          <CardIllustration illustration={data.reveal.illustration} className={cards.illustration} />
           <span className={cards.verbSmall} lang="es">{data.card.lemmaEs}</span>
           <span className={cards.meaning} lang="pt-BR">{data.reveal.canonicalPt}</span>
         </div>
@@ -59,7 +56,7 @@ export function CardsControl({ session, you, now, send }: { session: SessionView
           title={!committed ? t.cards.noGuess : right ? t.cards.right : t.cards.wrong}
           detail={committed ? t.cards.yourGuess(committed.guess) : t.cards.timeUp}
           points={you.lastPoints}
-          seed={challenge.number}
+          session={session} you={you} now={now}
         />
       </main>
     );
@@ -73,7 +70,7 @@ export function CardsControl({ session, you, now, send }: { session: SessionView
       <main className={styles.screen}>
         {header}
         <p className={cards.verbLine} lang="es">{data.card.lemmaEs}</p>
-        <Committed title={t.cards.committed} detail={t.cards.secret}>
+        <Committed session={session} you={you} title={t.cards.committed} detail={t.cards.secret}>
           <p className={cards.yourGuess}>“{committed.guess}”</p>
         </Committed>
       </main>
@@ -99,8 +96,8 @@ export function CardsControl({ session, you, now, send }: { session: SessionView
       >
         {/* The same card as on the stage, held on its butter table. */}
         <div className={`${styles.field} ${cards.table}`} data-tone="butter">
-          <div className={cards.card}>
-            <span className={cards.question}>¿qué significa?</span>
+          <div className={cards.card} style={{ '--letters': data.card.lemmaEs.length } as CSSProperties}>
+            <span className={cards.question}>{t.delivery.question}</span>
             <span className={cards.verb} lang="es">{data.card.lemmaEs}</span>
           </div>
         </div>
@@ -121,17 +118,20 @@ export function CardsControl({ session, you, now, send }: { session: SessionView
             autoCapitalize="none"
             spellCheck={false}
             enterKeyHint="done"
-            disabled={closed}
+            disabled={closed || busy}
             aria-describedby="guess-help"
           />
           <p id="guess-help" className={styles.quiet}>
             {t.cards.help}{t.answersInPt ? ` ${t.answersInPt}` : ''}
           </p>
         </div>
-        {error && <p className={styles.error} role="alert">{error}</p>}
-        <button type="submit" className={styles.primary} disabled={!clean || busy || closed}>
-          {busy ? t.common.sending : t.cards.confirm}
-        </button>
+        <DraftStatus {...delivery} closed={closed} />
+        <div className={styles.actions}>
+          {error && <p className={styles.error} role="alert">{error}</p>}
+          <button type="submit" className={styles.primary} disabled={!clean || busy || closed}>
+            {busy ? t.common.sending : t.cards.confirm}
+          </button>
+        </div>
       </form>
     </main>
   );

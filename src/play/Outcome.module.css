@@ -56,24 +56,48 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The end of a seat opens like the entry: the lettering on its guava field. */
-.brand {
-  display: grid;
-  gap: var(--space-16);
-  margin: calc(var(--space-12) + env(safe-area-inset-top)) var(--space-12) 0;
-  padding: var(--space-32) var(--space-16) var(--space-8);
-  border-radius: var(--radius-28);
-  background: var(--guava);
-}
-
-.mark {
-  width: min(92%, 340px);
-  justify-self: center;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .result[data-won],
   .result[data-won] .resultTitle {
     animation: none;
   }
+}
+
+.farewell {
+  margin: 0;
+  display: grid;
+  gap: var(--space-8);
+}
+
+.farewell img {
+  width: 100%;
+  border-radius: var(--radius-16);
+}
+
+.farewell figcaption {
+  font: 700 15px/1.35 var(--font);
+  color: var(--plum);
+}
+
+.illustratedNote {
+  display: grid;
+  grid-template-columns: 15% 35% 50%;
+  align-items: center;
+}
+
+.illustratedNote img {
+  grid-area: 1 / 1 / 2 / -1;
+}
+
+.release {
+  grid-area: 1 / 2;
+  align-self: center;
+  padding-bottom: 8%;
+  font: 700 clamp(15px, 4vw, 19px)/1.2 var(--font);
+  text-wrap: balance;
+}
+
+@media (max-width: 350px) {
+  .illustratedNote { display: flex; flex-direction: column-reverse; align-items: start; gap: var(--space-12); }
+  .release { padding: 0; font: var(--type-body); }
 }

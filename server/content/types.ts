@@ -34,7 +34,6 @@ export interface BancadaContent {
 export interface CardContent {
   cardId: string;
   status: ContentStatus;
-  pool: Pool;
   lemmaEs: string;
   canonicalPt: string;
   /** Accepted Portuguese answers, compared whole after normalizeGuess. */

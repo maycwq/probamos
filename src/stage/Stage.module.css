@@ -52,3 +52,10 @@
   opacity: 0.55;
   z-index: 10;
 }
+
+.devNote[data-reception] {
+  padding: 0.25em 0.55em;
+  background: var(--cream);
+  color: var(--plum);
+  opacity: 1;
+}

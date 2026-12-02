@@ -1,9 +1,9 @@
 import { Marker } from '../art/Marker.tsx';
-import { Wordmark } from '../art/Wordmark.tsx';
+import { BrandHeader } from './BrandHeader.tsx';
 import { listNames, useLang, useT, type Lang } from '../i18n/lang.tsx';
-import { ramiroLine } from '../i18n/ramiro.ts';
-import { PhoneLine } from '../ui/Speech.tsx';
-import { LangChoice } from './LangChoice.tsx';
+import { ramiroScene } from '../i18n/ramiro.ts';
+import { FarewellScene } from '../art/FarewellScene.tsx';
+import { PhoneLine, SpeechText } from '../ui/Speech.tsx';
 import type { Reset, SessionView, YouView } from '../shared/protocol.ts';
 import type { SeatIndex } from '../shared/seats.ts';
 import { pauseCopy } from '../stage/Pause.tsx';
@@ -40,6 +40,7 @@ export function Result({ session, you }: { session: SessionView; you: YouView })
   const myScore = result.scores[you.seat as SeatIndex] ?? 0;
   const t = useT();
   const lang = useLang();
+  const performance = ramiroScene(lang, session, 'result', you);
 
   const title = result.technicalDraw ? t.outcome.draw : iWon ? t.outcome.won : t.outcome.someoneWon(winner?.nickname ?? '');
   const detail = result.technicalDraw ? t.outcome.drawText : t.outcome.youScored(myScore);
@@ -53,7 +54,7 @@ export function Result({ session, you }: { session: SessionView; you: YouView })
         <h1 className={`${styles.command} ${out.resultTitle}`} data-keep-case={!iWon && !result.technicalDraw ? '' : undefined}>{title}</h1>
         <p className={styles.lead}>{detail}</p>
       </section>
-      {!result.technicalDraw && <PhoneLine act={iWon ? 'victory' : 'encourage'} line={ramiroLine(lang, iWon ? 'you-won' : 'you-lost')} />}
+      {performance && <PhoneLine {...performance} />}
       <ol className={styles.rows} aria-label={t.outcome.finalScore}>
         {session.seats.map((s) => (
           <li key={s.seat} data-winner={s.seat === result.winnerSeat ? '' : undefined}>
@@ -74,7 +75,11 @@ export function Ended({ ending, onAgain, lang, onLang }: { ending: { reason: Res
   let title = t.outcome.thanks;
   let detail = t.outcome.free;
   let thanked = true;
-  if (ending.ended && ending.ended !== 'closed') {
+  if (ending.reason === 'unknown') {
+    title = t.outcome.endedTitle;
+    detail = t.join.closedText;
+    thanked = false;
+  } else if (ending.ended && ending.ended !== 'closed') {
     title = t.outcome.endedTitle;
     detail = t.outcome.endedText(t.ended[ending.ended] ?? '');
     thanked = false;
@@ -83,18 +88,23 @@ export function Ended({ ending, onAgain, lang, onLang }: { ending: { reason: Res
     detail = t.outcome.leftText;
     thanked = false;
   }
+  const farewell = thanked && last ? ramiroScene(lang, last, 'farewell') : null;
   return (
     <div className={styles.phone}>
-      <header className={out.brand}>
-        <Wordmark className={out.mark} />
-        <LangChoice lang={lang} onLang={onLang} />
-      </header>
+      <BrandHeader lang={lang} onLang={onLang} />
       <main className={styles.screen}>
         <h1 className={styles.command}>{title}</h1>
-        <p className={styles.lead}>{detail}</p>
-        {thanked && <PhoneLine act="approve" line={ramiroLine(lang, 'closing-you')} />}
-        <p className={styles.quiet}>{t.outcome.again}</p>
+        {thanked ? (
+          <figure className={out.farewell}>
+            <div className={out.illustratedNote}>
+              <FarewellScene />
+              <p className={out.release}>{detail}</p>
+            </div>
+            {farewell && <figcaption><SpeechText line={farewell.line} /></figcaption>}
+          </figure>
+        ) : <p className={styles.lead}>{detail}</p>}
         <div className={styles.actions}>
+          <p className={styles.quiet}>{t.outcome.again}</p>
           <button type="button" className={styles.secondary} onClick={onAgain}>
             {t.outcome.typeCode}
           </button>

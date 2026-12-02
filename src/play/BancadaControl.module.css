@@ -199,11 +199,6 @@
   gap: var(--space-8);
 }
 
-.flowActions {
-  display: grid;
-  gap: var(--space-8);
-  padding: var(--space-8) 0 calc(var(--space-16) + env(safe-area-inset-bottom));
-}
 
 /* On short phones the wall strip and the cabinet front, both drawings, give their
    height to the dishes and the tray. */

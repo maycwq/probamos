@@ -25,6 +25,7 @@ interface Ending {
 export function Play() {
   const params = new URLSearchParams(location.search);
   const [joinCode, setJoinCode] = useState(() => params.get('c')?.toUpperCase() ?? '');
+  const joinRef = useRef(joinCode);
   const [ending, setEnding] = useState<Ending | null>(null);
   const [leaving, setLeaving] = useState(false);
   // Each phone speaks its own language; nobody else's screen changes with it.
@@ -35,7 +36,7 @@ export function Play() {
 
   const station = useStation(
     'play',
-    () => ({ resume: phoneStorage.resume(), joinCode: joinCode || undefined }),
+    () => ({ resume: phoneStorage.resume(), joinCode: joinRef.current || undefined }),
     {
       onCredentials: (resume) => {
         phoneStorage.setResume(resume);
@@ -44,6 +45,7 @@ export function Play() {
       // The seat is over: forget everything this phone kept.
       onReset: (reason, ended) => {
         phoneStorage.wipe();
+        setLeaving(false);
         setEnding({ reason, ended, last: lastSession.current ?? undefined });
       },
     },
@@ -61,6 +63,20 @@ export function Play() {
     document.documentElement.lang = { pt: 'pt-BR', es: 'es-ES', en: 'en', fr: 'fr' }[lang];
   }, [lang]);
 
+  const screenKey = session ? [session.sessionId, session.phase, session.challenge?.challengeId].join('/') : ending ? 'ended' : 'entry';
+  const previousScreen = useRef(screenKey);
+  useEffect(() => {
+    if (previousScreen.current === screenKey) return;
+    previousScreen.current = screenKey;
+    if (document.querySelector('dialog[open]') || document.activeElement?.closest('header')) return;
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    const target = document.querySelector<HTMLElement>('main h1, main, form h1');
+    if (target) {
+      target.tabIndex = -1;
+      target.focus({ preventScroll: true });
+    }
+  }, [screenKey]);
+
   if (ending && !view?.you) {
     return (
       <LangProvider lang={lang}><Ended
@@ -69,6 +85,7 @@ export function Play() {
         ending={ending}
         onAgain={() => {
           setEnding(null);
+          joinRef.current = '';
           setJoinCode('');
           history.replaceState(null, '', '/play');
           station.rehello();
@@ -86,9 +103,10 @@ export function Play() {
         status={station.status}
         joinCode={joinCode}
         onCode={(code) => {
+          joinRef.current = code;
           setJoinCode(code);
-          history.replaceState(null, '', `/play?c=${code}`);
-          window.setTimeout(station.rehello, 0);
+          history.replaceState(null, '', code ? `/play?c=${code}` : '/play');
+          station.rehello();
         }}
         send={station.send}
       /></LangProvider>
@@ -113,9 +131,9 @@ export function Play() {
     case 'reveal': {
       const game = session.challenge?.data.game;
       if (me && !me.inPlay) screen = <Spectating session={session} />;
-      else if (game === 'eyes') screen = <EyesControl session={session} you={you} now={now} send={station.send} />;
-      else if (game === 'bancada') screen = <BancadaControl session={session} you={you} now={now} send={station.send} />;
-      else if (game === 'cards') screen = <CardsControl session={session} you={you} now={now} send={station.send} />;
+      else if (game === 'eyes') screen = <EyesControl key={session.challenge!.challengeId} session={session} you={you} now={now} send={station.send} />;
+      else if (game === 'bancada') screen = <BancadaControl key={session.challenge!.challengeId} session={session} you={you} now={now} send={station.send} />;
+      else if (game === 'cards') screen = <CardsControl key={session.challenge!.challengeId} session={session} you={you} now={now} send={station.send} />;
       break;
     }
     case 'paused':
@@ -155,8 +173,7 @@ export function Play() {
           session={session}
           onCancel={() => setLeaving(false)}
           onLeave={async () => {
-            setLeaving(false);
-            await station.send({ c: 'leave' });
+            return station.send({ c: 'leave', from: session.phase });
           }}
         />
       )}

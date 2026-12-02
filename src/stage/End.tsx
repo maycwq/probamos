@@ -1,8 +1,9 @@
 import { SpeechText } from '../ui/Speech.tsx';
 import { Ramiro } from '../art/Ramiro.tsx';
+import { FarewellScene } from '../art/FarewellScene.tsx';
 import { Wordmark } from '../art/Wordmark.tsx';
 import { useLang, useT } from '../i18n/lang.tsx';
-import { ramiroLine } from '../i18n/ramiro.ts';
+import { ramiroScene } from '../i18n/ramiro.ts';
 import type { SessionView } from '../shared/protocol.ts';
 import styles from './End.module.css';
 
@@ -23,14 +24,16 @@ export function End({ session }: { session: SessionView }) {
     );
   }
   return (
-    <section className={styles.end} aria-label={e.endedAria}>
-      <Wordmark className={styles.mark} />
-      <div className={styles.copy} role="status">
-        <h1 className={styles.title}>{e.thanks}</h1>
-        <p className={styles.line} aria-hidden="true"><SpeechText line={ramiroLine(lang, 'closing-group')} /></p>
-        <p className={styles.next}>{e.next}</p>
+    <section className={styles.farewell} aria-label={e.endedAria}>
+      <div className={styles.poster}>
+        <FarewellScene className={styles.scene} />
+        <div className={styles.message} role="status">
+          <Wordmark className={styles.mark} />
+          <h1 className={styles.thanks}>{e.thanks}</h1>
+          <p className={styles.farewellLine}><SpeechText line={ramiroScene(lang, session, 'farewell')?.line ?? ''} /></p>
+          <p className={styles.farewellNext}>{e.next}</p>
+        </div>
       </div>
-      <Ramiro act="approve" className={styles.ramiro} />
     </section>
   );
 }

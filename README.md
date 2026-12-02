@@ -4,19 +4,19 @@ The digital side of the **¿probamos?** stand at a language fair: two or three v
 
 There are three games, all part of the MVP: **ojos de confitero** (spot which of three sweets changed), **la bancada** (rebuild a composition of sweets) and **cartas de verbos culinários** (guess what a Spanish cooking verb means). Spanish shows up in the content and in Ramiro Migas, the host; this is not an educational platform.
 
-> **status:** the whole round works end to end over real WebSockets: QR entry, lobby, vote, intro, the three games with tiebreaks, result, pause, replacement and cleanup of borrowed phones, with nobody operating it. The challenges are **development content**: no derived variant for ojos, no bancada composition and no culinary card has been approved yet, and the card illustrations don't exist. See [content](#content).
+> **status:** the whole round works end to end over real WebSockets: QR entry, lobby, vote, intro, the three games with tiebreaks, result, pause, replacement and cleanup of borrowed phones, with nobody operating it. The challenges are **development content**: no derived variant for ojos, no bancada composition and no culinary card has been approved yet. The 32 official illustrated verbs are integrated and their Portuguese scoring keys await review. See [content](#content).
 
 ## how it works
 
 The notebook is the stage, the phones are the controls, the server is the referee.
 
 - **`/stage`** runs on the notebook: QR and lobby (with the screen's language), vote, the shared challenge, who has answered (never what), reveals, scores and the winner.
-- **`/play`** is the phone: nickname, start with two, vote, the action of each game (what is marked counts at the deadline; "terminei" locks it early), a receipt for every locked answer and personal feedback after each reveal.
+- **`/play`** is the phone: nickname, start with two, vote, the action of each game (the last draft received by the referee counts at the deadline; "terminei" locks it early), a receipt for every locked answer and personal feedback after each reveal.
 - **the server** owns sessions, credentials, phases, deadlines, challenges, answer keys, scores and results. No phone can advance a phase, score itself or declare a winner.
 
 Nobody operates a round. Three seats start it by themselves, two start it from a phone; a seat whose phone stays away from the lobby is freed; a pause nobody resolves ends the match without a winner; and the next round opens by itself a few seconds after a round ends.
 
-A round follows the state machine of the spec, without the award step: `lobby → voting → ready → preparing → active → reveal → … → result → closed`, plus `paused` and `cancelled`. No clock starts until every phone in play and the stage have loaded the challenge. Each challenge has one shared start and one deadline set by the server; animations only follow those timestamps. What a phone has marked counts when the window closes, unless it locked an answer earlier with "terminei"; retransmissions get the same receipt, late or out-of-phase answers are refused, and nothing scores by speed.
+A round follows the state machine of the spec, without the award step: `lobby → voting → ready → preparing → active → reveal → … → result → closed`, plus `paused` and `cancelled`. No clock starts until every phone in play and the stage have loaded the challenge. Each challenge has one shared start and one deadline set by the server; animations only follow those timestamps. The last valid answer the referee received counts when the window closes, unless it locked an answer earlier with "terminei"; retransmissions get the same receipt, late or out-of-phase answers are refused, and nothing scores by speed.
 
 Every server message is a complete snapshot filtered for its reader, so a phone that missed something just takes the next one. Commands carry an idempotency key and are resent with the same key after a reconnect.
 
@@ -29,6 +29,8 @@ The Figma file is the source for identity, assets and behavior:
 - `01 · identity` to `06 · guidelines` for the brand, palette, type and voice
 
 The rules are not repeated here. Decisions taken where the spec is silent, and the places where the implementation differs from it, are in [docs/product-decisions.md](docs/product-decisions.md). The few principles taken from outside references are in [docs/art-direction.md](docs/art-direction.md).
+
+Start with [product and engineering continuity](docs/continuity.md) when picking up development. The [1 December UX audit](docs/ux-audit.md) records the baseline, evidence and open decisions.
 
 ## visual system
 
@@ -53,7 +55,9 @@ Vite + React + TypeScript on the client, a Node server with `ws`, plain CSS with
 ```sh
 npm install
 npm run dev        # server on :8787 and Vite on :5173
-npm test           # referee and text rule tests
+npm test           # referee, text and performance rules
+npm run test:browser # isolated loopback referee, installed Chrome, stage and separate phones
+npm run check:content # local approved catalog, including extra and replacement pools
 npm run typecheck
 npm run build      # typecheck + client build into dist/
 npm start          # production: serves dist/ and the WebSocket on one port
@@ -117,13 +121,15 @@ Entry from outside phones was checked in the production layout, with test names:
 
 Full matches of the three games were also played in Chromium with one stage and two or three phones (390, 375 and 320 px wide), including reloads, a phone lost past the grace period, an abandonment, mouse and touch dragging, tap-to-place, keyboard placement, and reduced motion for the card turn and for bancada. Those scripts are not part of the repository yet.
 
+Run `npm run test:browser` for consecutive five-card matches on one station. The optional `npm run test:browser -- --all-cards` uses an extended local match to exercise every illustration.
+
 ## content
 
 | game | what the spec requires | what exists |
 | --- | --- | --- |
 | ojos | approved derived variant per challenge, 6 + extras + reserves | 11 development challenges using a mirrored master as a stand-in |
 | bancada | prepared pieces, slots and two validated compositions + extras | whole masters as pieces, 7 development compositions |
-| cartas | approved verbs, Portuguese synonyms and an action illustration per card | 10 development cards from the recipe; meanings under review; illustrations to be supplied, the stage already preloads them once referenced |
+| cartas | approved verbs, Portuguese synonyms and an action illustration per card | 32 official Spanish verbs with original SVGs. Five draws per standard match. Portuguese scoring keys under review |
 
 Production refuses development content unless `ALLOW_DEVELOPMENT_CONTENT=1`. The stage says when it is running.
 

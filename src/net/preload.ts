@@ -9,7 +9,7 @@ function loadImage(url: string): Promise<void> {
   if (!p) {
     p = new Promise<void>((resolve, reject) => {
       const img = new Image();
-      img.onload = () => img.decode().then(resolve, resolve);
+      img.onload = () => img.decode().then(resolve, reject);
       img.onerror = () => reject(new Error(`could not load ${url}`));
       img.src = url;
     });
