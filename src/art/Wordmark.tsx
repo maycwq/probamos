@@ -2,8 +2,8 @@
 export function Wordmark({ tone = 'ink', className }: { tone?: 'ink' | 'cream'; className?: string }) {
   return (
     <img
-      src={`/art/brand/wordmark-horizontal-${tone}.svg`}
-      width={1960}
+      src={`/art/brand/wordmark-${tone}.svg`}
+      width={1389}
       height={356}
       alt="¿probamos?"
       className={className}

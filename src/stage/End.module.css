@@ -13,7 +13,7 @@
   position: absolute;
   left: calc(var(--u) * 6);
   top: calc(var(--u) * 5);
-  width: calc(var(--u) * 26);
+  width: max(160px, calc(var(--u) * 19));
 }
 
 .copy {

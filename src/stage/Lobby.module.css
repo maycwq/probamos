@@ -9,7 +9,7 @@
   position: absolute;
   left: calc(var(--u) * 4);
   top: calc(var(--u) * 3.6);
-  width: calc(var(--u) * 30);
+  width: max(160px, calc(var(--u) * 25));
 }
 
 /* Ramiro steps in from the bottom edge, arms open toward the table and the code. */

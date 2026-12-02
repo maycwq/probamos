@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { Wordmark } from '../art/Wordmark.tsx';
+import { BrandHeader } from './BrandHeader.tsx';
 import type { LinkStatus } from '../net/client.ts';
 import { useT, type Lang } from '../i18n/lang.tsx';
 import { checkNickname } from '../shared/nickname.ts';
 import { NICKNAME_MAX_GRAPHEMES, NICKNAME_MIN_GRAPHEMES } from '../shared/rules.ts';
-import { LangChoice } from './LangChoice.tsx';
 import type { Command, Reply, StationView } from '../shared/protocol.ts';
 import styles from './phone.module.css';
 import join from './Join.module.css';
@@ -29,12 +28,7 @@ export function Join({
   const nickMessage = (p: NonNullable<typeof check.problem>) => (p === 'too-short' ? t.nickname['too-short'](NICKNAME_MIN_GRAPHEMES) : p === 'too-long' ? t.nickname['too-long'](NICKNAME_MAX_GRAPHEMES) : t.nickname[p]);
   const problem = touched && !check.ok ? nickMessage(check.problem!) : '';
 
-  const header = (
-    <header className={join.brand}>
-      <Wordmark className={join.mark} />
-      <LangChoice lang={lang} onLang={onLang} />
-    </header>
-  );
+  const header = <BrandHeader lang={lang} onLang={onLang} />;
 
   if (!joinCode || joinStatus === 'unknown') {
     const known = !!joinCode && view !== null && status === 'open';
