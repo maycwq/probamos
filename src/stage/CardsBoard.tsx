@@ -1,3 +1,4 @@
+import { CardIllustration } from '../art/CardIllustration.tsx';
 import { useLang, useT } from '../i18n/lang.tsx';
 import { ramiroScene } from '../i18n/ramiro.ts';
 import { Bubble } from '../ui/Speech.tsx';
@@ -106,7 +107,7 @@ export function CardsBoard({ session, now }: { session: SessionView; now: number
 
       <div
         className={styles.card}
-        style={{ '--flip': `${session.timings.cardsFlip}ms` } as CSSProperties}
+        style={{ '--letters': data.card.lemmaEs.length, '--flip': `${session.timings.cardsFlip}ms` } as CSSProperties}
         data-flipped={flipped ? '' : undefined}
         data-settled={settled ? '' : undefined}
       >
@@ -118,11 +119,7 @@ export function CardsBoard({ session, now }: { session: SessionView; now: number
         <div className={`${styles.face} ${styles.back}`} aria-hidden={!flipped}>
           {reveal && (
             <>
-              {reveal.illustration.ref ? (
-                <img className={styles.illustration} src={reveal.illustration.ref} alt="" />
-              ) : (
-                <span className={styles.pending}>{t.stage.cards.pending}</span>
-              )}
+              <CardIllustration illustration={reveal.illustration} className={styles.illustration} />
               <span className={styles.lemma} lang="es">{data.card.lemmaEs}</span>
               <span className={styles.meaning} lang="pt-BR">{reveal.canonicalPt}</span>
             </>

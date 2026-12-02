@@ -573,69 +573,6 @@ export const VOICE = {
   }
 } as const;
 
-const ACTIONS: Partial<Record<string, Record<Lang, string>>> = {
-  "amasar": {
-    "pt": "*Amasar*. Braço na massa. Minha academia tem farinha até no teto.",
-    "es": "Amasar. Le he dado a la masa una charla muy seria con las dos manos.",
-    "en": "Kneading. That was a full workout in a very small gym made of dough.",
-    "fr": "Pétrir. Mes deux mains au travail, ma toque à la direction."
-  },
-  "hornear": {
-    "pt": "O forno abre a porta. Sai um doce bronzeado exigindo cachê de estrela.",
-    "es": "¡Al horno! La masa entra de incógnito y sale con corteza de marquesa.",
-    "en": "Baking. The oven door doubles as my stage door. Mind the hot reviews.",
-    "fr": "Au four ! Un petit pâle entre en coulisses, une vedette dorée en sort."
-  },
-  "rellenar": {
-    "pt": "*Relleno*: recheio. Duas tampas, um protagonista. Não me peçam neutralidade.",
-    "es": "Rellenar. Dos tapas y un protagonista en medio. No me pidáis neutralidad.",
-    "en": "*Relleno*, the filling. Two cookie layers, one leading role. I cannot be impartial.",
-    "fr": "*Relleno*, la garniture. Deux biscuits, un premier rôle. Je refuse la neutralité."
-  },
-  "mezclar": {
-    "pt": "Misturar. Uma reunião de ingredientes sem qualquer respeito pelo espaço pessoal.",
-    "es": "Mezclar. Reunión de ingredientes sin el menor respeto por el espacio personal.",
-    "en": "Mixing. An ingredient meeting with absolutely no personal boundaries.",
-    "fr": "Mélanger. Une réunion d’ingrédients sans le moindre respect de l’espace personnel."
-  },
-  "estirar": {
-    "pt": "Abrir a massa. O rolo transforma um montinho em imóvel de grande extensão.",
-    "es": "Estirar. El rodillo convierte un montoncito en una finca de gran extensión.",
-    "en": "Rolling dough out. A small lump acquires a frankly excessive floor plan.",
-    "fr": "Étaler la pâte. Une petite boule acquiert une superficie franchement démesurée."
-  },
-  "rallar": {
-    "pt": "Um ingrediente entrou no ralador. Saiu a bateria inteira do bloco.",
-    "es": "Rallar. Entró uno. Han salido tantos que me falta vajilla.",
-    "en": "Grating. One guest went in. Now I need a thousand tiny name tags.",
-    "fr": "Râper. Cette pluie de copeaux ? Les confettis de ma cuisine."
-  },
-  "enfriar": {
-    "pt": "Esfriar. Até o doce precisa baixar o tom. Eu, evidentemente, não.",
-    "es": "Enfriar. Hasta el dulce necesita bajar los humos. Yo, naturalmente, no.",
-    "en": "Cooling. Even pastry needs to calm down. I, obviously, am exempt.",
-    "fr": "Refroidir. Même le gâteau doit se calmer. Moi, évidemment, je suis dispensé."
-  },
-  "cortar": {
-    "pt": "Cortar. Uma massa, vários discos. Já temos elenco para a temporada inteira.",
-    "es": "Cortar. Una masa, varios discos. Tenemos reparto para toda la temporada.",
-    "en": "Cutting. One sheet, several discs. We have a cast for the entire season.",
-    "fr": "Découper. Une pâte, plusieurs disques. La troupe est prête pour toute la saison."
-  },
-  "refrigerar": {
-    "pt": "Refrigerar. A massa foi à geladeira pensar na vida. Com endereço fixo.",
-    "es": "Refrigerar. La masa se retira a la nevera a meditar. Con domicilio fijo.",
-    "en": "Refrigerating. Dough retires to the fridge to consider its next performance.",
-    "fr": "Réfrigérer. La pâte se retire au réfrigérateur pour préparer son prochain rôle."
-  },
-  "untar": {
-    "pt": "Untar. A manteiga deslizou na forma e já quer desfilar de novo.",
-    "es": "Untar. Esa capa de mantequilla merece alfombra roja. Que no resbale.",
-    "en": "Greasing the tin. Butter just negotiated a very smooth exit for the cake.",
-    "fr": "Graisser le moule. Une noisette de beurre et le gâteau prend la sortie des artistes."
-  }
-};
-
 type Cue = keyof typeof VOICE.pt;
 export type Moment = 'reception' | 'chosen-eyes' | 'chosen-bancada' | 'chosen-cards';
 export interface Performance { line: string; act: RamiroAct }
@@ -686,7 +623,7 @@ export function ramiroScene(lang: Lang, session: SessionView, scene: 'locked' | 
     } else {
       cue = 'cards-reveal'; act = 'idea';
       if (d.game === 'cards') {
-        const line = ACTIONS[d.card.lemmaEs]?.[lang];
+        const line = d.reveal?.stageLine?.[lang];
         if (line) return { line, act };
       }
     }

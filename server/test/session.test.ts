@@ -41,7 +41,7 @@ describe('entry and lobby', () => {
   });
 
   it('shares the same partial catalog at entry and voting', () => {
-    const env = setup({ cardsCount: 20 });
+    const env = setup({ cardsCount: 33 });
     expect(env.stage.view().session?.eligibleGames).toEqual(['eyes', 'bancada']);
     const a = env.phone('Ana');
     env.phone('Bruno');
@@ -425,20 +425,13 @@ describe('cartas de verbos culinários', () => {
   });
 
   it('gives the stage, and only the stage, the illustration to preload before the flip', () => {
-    const card = CARDS_CATALOG.find((c) => c.pool === 'regular')!;
-    const original = { ref: card.illustrationRef, status: card.illustrationStatus };
-    for (const c of CARDS_CATALOG) Object.assign(c, { illustrationRef: `/art/cards/${c.cardId}.svg` });
-    try {
-      const env = setup();
-      const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
-      env.startGame([a, b], 'cards');
-      const stageData = env.stage.view().session!.challenge!.data as CardsPublic;
-      expect(stageData.illustrationPreload).toMatch(/^\/art\/cards\//);
-      expect((a.view().session!.challenge!.data as CardsPublic).illustrationPreload).toBeUndefined();
-      expect(JSON.stringify(a.view())).not.toContain('/art/cards/');
-    } finally {
-      for (const c of CARDS_CATALOG) Object.assign(c, { illustrationRef: original.ref });
-    }
+    const env = setup();
+    const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
+    env.startGame([a, b], 'cards');
+    const stageData = env.stage.view().session!.challenge!.data as CardsPublic;
+    expect(stageData.illustrationPreload).toBe(CARDS_CATALOG.find(card => card.cardId === stageData.card.cardId)!.illustrationRef);
+    expect((a.view().session!.challenge!.data as CardsPublic).illustrationPreload).toBeUndefined();
+    expect(JSON.stringify(a.view())).not.toContain('/art/cards/');
   });
 
   it('limits guesses to one line of 60 characters', () => {
@@ -451,6 +444,31 @@ describe('cartas de verbos culinários', () => {
     const stored = a.view().you!.committed as { guess: string };
     expect(stored.guess).not.toContain('\n');
     expect(stored.guess.length).toBeLessThanOrEqual(60);
+  });
+
+  it('keeps the same private deck across a phone reload and reaches exhaustion without recycling a verb', () => {
+    const env = setup({ cardsCount: 32 });
+    const a = env.phone('Ana');
+    const b = env.phone('Bruno');
+    env.startGame([a, b], 'cards');
+    const resume = a.resume!;
+    const challenge = env.stage.view().session!.challenge!;
+    a.disconnect();
+    const back = new TestClient(env.station, 'play').hello({ resume });
+    expect(back.view().session!.challenge!.challengeId).toBe(challenge.challengeId);
+    const seen = new Set<string>();
+    for (let n = 0; n < 32; n++) {
+      const current = card(env);
+      for (const phone of [back, b]) {
+        const data = phone.view().session!.challenge!.data as CardsPublic;
+        expect(data).toEqual({ game: 'cards', card: current });
+      }
+      expect(seen.has(current.cardId)).toBe(false);
+      seen.add(current.cardId);
+      playCard(env, [back, b], ['?', '?']);
+    }
+    expect(seen.size).toBe(32);
+    expect(env.stage.view().session!.endedReason).toBe('no-content');
   });
 
   it('breaks a cards tie with extra cards among the leaders', () => {

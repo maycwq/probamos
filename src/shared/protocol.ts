@@ -214,7 +214,8 @@ export interface CardsPublic {
   illustrationPreload?: string;
   reveal?: {
     canonicalPt: string;
-    illustration: { ref: string | null; status: 'approved' | 'pending' };
+    illustration: { ref: string | null; status: 'approved' | 'pending'; descriptionPt?: string };
+    stageLine?: Record<StageLang, string>;
     flipEndsAt: number;
     accepted: Partial<Record<SeatIndex, boolean>>;
   };

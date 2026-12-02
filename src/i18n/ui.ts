@@ -364,7 +364,7 @@ const pt = {
     },
     cards: {
       hint: 'respondam em português no celular',
-      pending: 'ilustração da ação em produção',
+      pending: 'Ilustração indisponível',
       found: 'descobriram',
       nobody: 'Ninguém descobriu esta. Fica a palavra.',
     },
@@ -747,7 +747,7 @@ const es: Dict = {
     },
     cards: {
       hint: 'responded en portugués en el móvil',
-      pending: 'ilustración de la acción en producción',
+      pending: 'Ilustración no disponible',
       found: 'lo han descubierto',
       nobody: 'Nadie ha descubierto esta. Queda la palabra.',
     },
@@ -1128,7 +1128,7 @@ const en: Dict = {
     },
     cards: {
       hint: 'answer in Portuguese on your phones',
-      pending: 'illustration of the action in production',
+      pending: 'Illustration unavailable',
       found: 'found it',
       nobody: 'Nobody found this one. The word stays with you.',
     },
@@ -1509,7 +1509,7 @@ const fr: Dict = {
     },
     cards: {
       hint: 'répondez en portugais sur vos téléphones',
-      pending: 'illustration de l’action en production',
+      pending: 'Illustration indisponible',
       found: 'ont trouvé',
       nobody: 'Personne n’a trouvé celle-ci. Le mot reste avec vous.',
     },

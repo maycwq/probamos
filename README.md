@@ -4,7 +4,7 @@ The digital side of the **¿probamos?** stand at a language fair: two or three v
 
 There are three games, all part of the MVP: **ojos de confitero** (spot which of three sweets changed), **la bancada** (rebuild a composition of sweets) and **cartas de verbos culinários** (guess what a Spanish cooking verb means). Spanish shows up in the content and in Ramiro Migas, the host; this is not an educational platform.
 
-> **status:** the whole round works end to end over real WebSockets: QR entry, lobby, vote, intro, the three games with tiebreaks, result, pause, replacement and cleanup of borrowed phones, with nobody operating it. The challenges are **development content**: no derived variant for ojos, no bancada composition and no culinary card has been approved yet, and the card illustrations don't exist. See [content](#content).
+> **status:** the whole round works end to end over real WebSockets: QR entry, lobby, vote, intro, the three games with tiebreaks, result, pause, replacement and cleanup of borrowed phones, with nobody operating it. The challenges are **development content**: no derived variant for ojos, no bancada composition and no culinary card has been approved yet. The 32 official illustrated verbs are integrated and their Portuguese scoring keys await review. See [content](#content).
 
 ## how it works
 
@@ -121,13 +121,15 @@ Entry from outside phones was checked in the production layout, with test names:
 
 Full matches of the three games were also played in Chromium with one stage and two or three phones (390, 375 and 320 px wide), including reloads, a phone lost past the grace period, an abandonment, mouse and touch dragging, tap-to-place, keyboard placement, and reduced motion for the card turn and for bancada. Those scripts are not part of the repository yet.
 
+Run `npm run test:browser` for consecutive five-card matches on one station. The optional `npm run test:browser -- --all-cards` uses an extended local match to exercise every illustration.
+
 ## content
 
 | game | what the spec requires | what exists |
 | --- | --- | --- |
 | ojos | approved derived variant per challenge, 6 + extras + reserves | 11 development challenges using a mirrored master as a stand-in |
 | bancada | prepared pieces, slots and two validated compositions + extras | whole masters as pieces, 7 development compositions |
-| cartas | approved verbs, Portuguese synonyms and an action illustration per card | 10 development cards from the recipe; meanings under review; illustrations to be supplied, the stage already preloads them once referenced |
+| cartas | approved verbs, Portuguese synonyms and an action illustration per card | 32 official Spanish verbs with original SVGs. Five draws per standard match. Portuguese scoring keys under review |
 
 Production refuses development content unless `ALLOW_DEVELOPMENT_CONTENT=1`. The stage says when it is running.
 

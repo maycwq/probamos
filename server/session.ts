@@ -17,6 +17,7 @@ import type { Timings } from '../src/shared/timings.ts';
 import type { Clock } from './clock.ts';
 import { eligibleGames } from './content/readiness.ts';
 import type { Pool } from './content/types.ts';
+import type { CardDealer } from './games/card-dealer.ts';
 import type { Audience, ChallengeRun, GameEngine } from './games/types.ts';
 
 export type Actor = { role: 'play'; participantId: string } | { role: 'stage' };
@@ -26,6 +27,7 @@ export interface SessionOptions {
   joinCode: string;
   timings: Timings;
   cardsCount: number;
+  cardDealer: CardDealer;
   engines: Record<GameId, GameEngine>;
   allowedContent: ReadonlySet<ContentStatus>;
   clock: Clock;
@@ -104,6 +106,7 @@ export class Session {
   private regularTotal = 0;
   private tiebreakDone = 0;
   private tiebreakGroup: string[] = [];
+  private drawCard?: () => string | undefined;
   private usedContent = new Set<string>();
   private challenge?: ChallengeRun;
   private pendingAcks = new Set<string>();
@@ -488,6 +491,10 @@ export class Session {
     const game = this.game!;
     this.clearTimer();
     this.regularTotal = regularRoundCount(game, this.o.cardsCount);
+    if (game === 'cards') {
+      const eligible = this.o.engines.cards.entries().filter(entry => this.o.allowedContent.has(entry.status));
+      this.drawCard = this.o.cardDealer.deal(eligible.map(entry => entry.id));
+    }
     this.stageOfRounds = 'regular';
     this.prepareNext('regular');
   }
@@ -506,7 +513,7 @@ export class Session {
     const preference: Pool[] =
       mode === 'replacement' ? ['reserve', tiebreak ? 'tiebreak' : 'regular', tiebreak ? 'regular' : 'tiebreak']
       : tiebreak ? ['tiebreak', 'reserve', 'regular'] : ['regular', 'reserve'];
-    const contentId = this.pick(preference);
+    const contentId = this.drawCard ? this.drawCard() : this.pick(preference);
     if (!contentId) {
       this.cancel('no-content');
       return;

@@ -9,13 +9,14 @@ import { chromium } from 'playwright-core';
 import { build } from 'vite';
 import { systemClock } from '../server/clock.ts';
 import { BANCADA_CATALOG } from '../server/content/bancada.ts';
+import { CARD_LINES } from '../server/content/card-lines.ts';
 import { CARDS_CATALOG } from '../server/content/cards.ts';
 import { EYES_CATALOG } from '../server/content/eyes.ts';
 import { startServer } from '../server/http.ts';
 import { Station } from '../server/station.ts';
 import { lineParts, ramiroScene, VOICE } from '../src/i18n/ramiro.ts';
 import { UI } from '../src/i18n/ui.ts';
-import { GAME_IDS, regularRoundCount } from '../src/shared/rules.ts';
+import { CARDS_DEFAULT_COUNT, GAME_IDS, regularRoundCount } from '../src/shared/rules.ts';
 import { DEFAULT_TIMINGS } from '../src/shared/timings.ts';
 
 const root = await mkdtemp(join(tmpdir(), 'probamos-rehearsal-'));
@@ -74,14 +75,17 @@ async function checkLines(page, lines, stage) {
 const linesFor = (...cues) => Object.values(VOICE).flatMap(dict => cues.flatMap(cue => dict[cue]));
 
 async function rehearse(game, lang, secondLang) {
+  const allCards = game === 'cards' && process.argv.includes('--all-cards');
+  const cardsCount = allCards ? CARDS_CATALOG.length : CARDS_DEFAULT_COUNT;
+  let previous = new Set();
   const station = new Station({
-    catalog, cardsCount: 5, stationKey: 'rehearsal', lang,
+    catalog, cardsCount, stationKey: 'rehearsal', lang,
     allowedContent: new Set(game ? ['development', 'approved'] : ['approved']),
     clock: { ...systemClock, setTimeout: (fn, ms) => setTimeout(fn, ms).unref() },
     timings: { ...DEFAULT_TIMINGS, introHold: 900, leadIn: 350, eyesObserve: 450, eyesChange: 200,
       eyesAnswer: 6500, cardsGuess: 15000, bancadaAssemble: 14000, cardsFlip: 450, revealHold: 3200, resultHold: 2000, nextRoundDelay: 950 },
   });
-  const session = station.openSession();
+  station.openSession();
   const server = startServer(station, { port: 0, host: '127.0.0.1', staticRoot: root });
   await once(server, 'listening');
   const origin = 'http://127.0.0.1:' + server.address().port;
@@ -95,8 +99,17 @@ async function rehearse(game, lang, secondLang) {
     page.on('websocket', ws => assert(ws.url().startsWith(origin.replace('http:', 'ws:') + '/')));
     return page;
   }
-  try {
+  async function playSession(session) {
+    const seen = new Set();
     const stage = await pageFor(lang, 1280, 720);
+    let stageRetries = 0;
+    if (game === 'cards') await stage.route('**/art/cards/*.svg', async route => {
+      if (++stageRetries === 1) {
+        assert.equal(session.phase, 'preparing');
+        return route.abort();
+      }
+      await route.continue();
+    });
     let breakStageLink;
     let reconnects = 0;
     if (game === 'eyes') await stage.routeWebSocket('**/ws', route => {
@@ -161,6 +174,22 @@ async function rehearse(game, lang, secondLang) {
     await current.press('ArrowLeft');
     await eventually(async () => (await current.getAttribute('lang')) === lang, 'stage language restored');
     const b = await pageFor(secondLang, 390, 844);
+    let missing;
+    let delayedImage;
+    if (game === 'cards') {
+      for (const page of [a, b]) await page.route('**/art/cards/*.svg', async route => {
+        assert.equal(session.phase, 'reveal', 'phone requested art before the reveal');
+        if (page === b && missing === undefined) {
+          missing = route.request().url();
+          return route.abort();
+        }
+        if (page === b && session.view('stage').session.challenge.number === 2) {
+          delayedImage = route;
+          return;
+        }
+        await route.continue();
+      });
+    }
     await b.emulateMedia({ reducedMotion: 'reduce' });
     await b.goto(origin + '/play');
     await b.locator('#code').fill(session.joinCode);
@@ -193,7 +222,7 @@ async function rehearse(game, lang, secondLang) {
     }
     for (const page of [a,b]) await page.getByRole('radio').nth(GAME_IDS.indexOf(game)).click();
     await checkLines(stage, linesFor('chosen-'+game), true);
-    for (let n = 1; n <= regularRoundCount(game, 5); n++) {
+    for (let n = 1; n <= regularRoundCount(game, cardsCount); n++) {
       await eventually(() => session.phase === 'active' && session.view('stage').session.challenge.number === n, game + ' start ' + n);
       const data = session.view('stage').session.challenge.data;
       if (game === 'eyes') {
@@ -206,6 +235,10 @@ async function rehearse(game, lang, secondLang) {
         }
         await b.getByRole('radio').nth((data.change.position + 1) % 3).click();
       } else if (game === 'cards') {
+        assert.equal(seen.has(data.card.cardId), false, 'repeated card');
+        assert.equal(previous.has(data.card.cardId), false, 'previous hand repeated in the next hand');
+        seen.add(data.card.cardId);
+        assert(stageRetries >= 2, 'stage retried the failed preparation');
         const word = CARDS_CATALOG.find(c => c.cardId === data.card.cardId).canonicalPt;
         await a.locator('#guess').fill(word);
         if (n === 1) {
@@ -258,13 +291,51 @@ async function rehearse(game, lang, secondLang) {
       const box = await bubble.boundingBox();
       assert(box && box.x >= -1 && box.y >= -1 && box.x + box.width <= 1281 && box.y + box.height <= 721, 'stage bubble clipped: '+JSON.stringify(box));
       assert((await bubble.innerText()).trim().length > 0);
+      if (game === 'cards') {
+        const card = CARDS_CATALOG.find(card => card.cardId === data.card.cardId);
+        for (const page of [stage, a, b]) {
+          const fallback = n === 1 && page === b;
+          if (fallback) {
+            await page.getByText(UI[secondLang].stage.cards.pending, { exact: true }).waitFor();
+            await page.getByText(card.canonicalPt, { exact: true }).last().waitFor();
+            continue;
+          }
+          let waitingBox;
+          if (n === 2 && page === b) {
+            await eventually(() => !!delayedImage, 'delayed phone art');
+            const loading = page.locator('[aria-busy="true"]').filter({ hasText: UI[secondLang].stage.rail.loading });
+            waitingBox = await loading.boundingBox();
+            assert(waitingBox && waitingBox.height > 0, 'phone reserved the image area');
+            await delayedImage.continue();
+          }
+          const image = page.getByRole('img', { name: card.semanticScope, exact: true });
+          await image.waitFor();
+          await image.evaluate(el => el.decode());
+          if (waitingBox) assert.deepEqual(await image.locator('..').boundingBox(), waitingBox, 'image shifted the phone layout');
+          const fits = await image.evaluate(el => {
+            const slot = el.parentElement;
+            const card = slot.parentElement;
+            const fitsInside = child => child.offsetTop + child.offsetHeight <= card.clientHeight + 2;
+            return getComputedStyle(el).objectFit === 'contain' && el.clientWidth > 0 && el.clientHeight > 0 &&
+              Math.abs(slot.clientHeight - el.clientHeight) < 2 && card.scrollWidth <= card.clientWidth + 1 &&
+              [...card.children].every(fitsInside);
+          });
+          assert(fits, 'card content overflow: ' + card.lemmaEs + (page === stage ? ' stage' : ' phone'));
+          assert.equal(await image.getAttribute('src'), card.illustrationRef);
+        }
+        if (allCards && process.env.REHEARSAL_SHOTS) {
+          for (const [label, page] of [['stage',stage], ['phone',a]]) await page.screenshot({
+            path: join(process.env.REHEARSAL_SHOTS, card.cardId + '-' + label + '.png'),
+          });
+        }
+      }
       if (n === 1) {
         const view = session.view('stage').session;
         let publicLines;
         if (game === 'eyes') publicLines = linesFor('eyes-found', 'eyes-missed').map(line => line.replace('{sweet}', 'frutas del bosque'));
         if (game === 'bancada') publicLines = linesFor('bancada-perfect','bancada-partial','bancada-none');
         if (game === 'cards') publicLines = CARDS_CATALOG.flatMap(card => {
-          const challenge = { ...view.challenge, data: { ...view.challenge.data, card } };
+          const challenge = { ...view.challenge, data: { ...view.challenge.data, card, reveal: { ...view.challenge.data.reveal, stageLine: CARD_LINES[card.lemmaEs] } } };
           return Object.keys(VOICE).map(locale => ramiroScene(locale, { ...view, challenge }, 'reveal').line);
         });
         await checkLines(stage, publicLines, true);
@@ -272,17 +343,26 @@ async function rehearse(game, lang, secondLang) {
         if (game === 'bancada') privateCues.push('bancada-part');
         await checkLines(a, linesFor(...privateCues), false);
       }
-      if (n === 1 && process.env.REHEARSAL_SHOTS) {
+      if (n === 1 && !allCards && process.env.REHEARSAL_SHOTS) {
         await bubble.locator('[aria-hidden="true"] span').last().evaluate(el => Promise.all(el.getAnimations().map(anim => anim.finished)));
         for (const [label,page] of [['stage',stage],['phone',a]]) await page.screenshot({ path: join(process.env.REHEARSAL_SHOTS,[game,lang,label].join('-')+'.png'), fullPage: true });
       }
     }
+    if (allCards) assert.equal(seen.size, 32);
     await a.getByRole('heading', { name: t.outcome.won }).waitFor();
     await checkLines(stage, linesFor('win-'+game, 'draw'), true);
     await checkLines(a, linesFor('win-'+game, 'lost-'+game, 'draw', 'farewell-'+game), false);
     assert.equal(session.view('stage').session.result.winnerSeat, 0);
     await eventually(() => station.session.sessionId !== session.sessionId, 'fresh round');
     console.log(game + ': all regular challenges, private receipts, stage reveals, winner and next round (' + lang + '/' + secondLang + ')');
+    previous = seen;
+  }
+  try {
+    await playSession(station.session);
+    if (game === 'cards' && !allCards) {
+      for (const context of contexts.splice(0)) await context.close();
+      await playSession(station.session);
+    }
   } finally {
     for (const context of contexts) await context.close();
     await new Promise(resolve => server.close(resolve));
@@ -295,7 +375,8 @@ try {
   const languages = ['pt', 'es', 'en', 'fr'];
   const passes = process.argv.includes('--all-languages') ? 4 : 1;
   for (let pass = 0; pass < passes; pass++) {
-    for (const [game, first, second] of [['eyes',1,0], ['bancada',3,2], ['cards',2,3]]) {
+    for (const [game, first, second] of [['eyes',1,0], ['bancada',3,2], ['cards',0,1]]) {
+      if (process.argv.includes('--all-cards') && game !== 'cards') continue;
       await rehearse(game, languages[(first + pass) % 4], languages[(second + pass) % 4]);
     }
   }
