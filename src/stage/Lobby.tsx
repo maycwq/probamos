@@ -22,7 +22,7 @@ export function Lobby({ session, joinUrl, joinCode, send }: { session: SessionVi
 
   useEffect(() => {
     if (!url) return setQr('');
-    QRCode.toString(url, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#351E30', light: '#0000' } })
+    QRCode.toString(url, { type: 'svg', margin: 4, errorCorrectionLevel: 'M', color: { dark: '#351E30', light: '#FFF5E7' } })
       .then(setQr)
       .catch(() => setQr(''));
   }, [url]);
@@ -37,69 +37,70 @@ export function Lobby({ session, joinUrl, joinCode, send }: { session: SessionVi
 
   return (
     <section className={styles.lobby} aria-label={l.aria}>
-      <Wordmark className={styles.mark} />
-      <Ramiro act="welcome" className={styles.ramiro} />
-      <Bubble line={ramiroLine(lang, 'reception')} tail="down-left" className={styles.bubble} delay={900} />
+      <div className={styles.scene}>
+        <div className={styles.signature}><Wordmark className={styles.mark} /></div>
+        <Ramiro act="welcome" className={styles.ramiro} />
+        <Bubble line={ramiroLine(lang, 'reception')} tail="down-left" className={styles.bubble} delay={900} />
 
-      <div className={styles.column}>
-      <div className={styles.copy}>
-        <h1 className={styles.title}>{l.title}</h1>
-        <p className={styles.lead}>{l.lead}</p>
-      </div>
+        <div className={styles.column}>
+          <div className={styles.copy}>
+            <h1 className={styles.title}>{l.title}</h1>
+            <p className={styles.lead}>{l.lead}</p>
+          </div>
 
-      <ol className={styles.seats} aria-label={l.seats}>
-        {SEATS.map((seat) => {
-          const s = session.seats.find((x) => x.seat === seat);
-          return (
-            <li key={seat} className={styles.seat} data-filled={s ? '' : undefined} data-offline={s && !s.connected ? '' : undefined}>
-              {s ? <Marker seat={seat} size="100%" /> : <EmptySeat seat={seat} size="100%" />}
-              <span className={styles.seatName}>{s ? s.nickname : l.free}</span>
-              {s && !s.connected && <span className={styles.seatNote}>{l.reconnecting}</span>}
-            </li>
-          );
-        })}
-      </ol>
+          <ol className={styles.seats} aria-label={l.seats}>
+            {SEATS.map((seat) => {
+              const s = session.seats.find((x) => x.seat === seat);
+              return (
+                <li key={seat} className={styles.seat} data-filled={s ? '' : undefined} data-offline={s && !s.connected ? '' : undefined}>
+                  {s ? <Marker seat={seat} size="100%" /> : <EmptySeat seat={seat} size="100%" />}
+                  <span className={styles.seatName}>{s ? s.nickname : l.free}</span>
+                  {s && !s.connected && <span className={styles.seatNote}>{l.reconnecting}</span>}
+                </li>
+              );
+            })}
+          </ol>
+        </div>
 
-      {/* The poster's footer: a rule, the three games as its middot line, the screen's language. */}
-      <div className={styles.foot}>
-        <p className={styles.games}>
-          {GAME_IDS.map((g) => <span key={g}>{t.games[g].verb}</span>)}
-        </p>
-        {/* The notebook's language, chosen here between rounds; each phone chooses its own. */}
-        <div className={styles.langs} role="radiogroup" aria-label={l.language}>
-          {LANGS.map((code: Lang) => (
-            <button key={code} type="button" role="radio" aria-checked={code === lang} lang={code} className={styles.lang} onClick={() => send({ c: 'set-lang', lang: code })}>
-              {LANG_NAME[code]}
-            </button>
-          ))}
+        {/* The counter carries the shared room status, games and language controls. */}
+        <div className={styles.foot}>
+          <p className={styles.status} role="status">
+            {taken < 2 ? l.needTwo(taken, MAX_PLAYERS) : l.canStartSelf(taken, MAX_PLAYERS)}
+          </p>
+          <p className={styles.games}>
+            {GAME_IDS.map((g) => <span key={g}>{t.games[g].verb}</span>)}
+          </p>
+          {/* The notebook's language, chosen here between rounds; each phone chooses its own. */}
+          <div className={styles.langs} role="radiogroup" aria-label={l.language}>
+            {LANGS.map((code: Lang) => (
+              <button key={code} type="button" role="radio" aria-checked={code === lang} lang={code} className={styles.lang} onClick={() => send({ c: 'set-lang', lang: code })}>
+                {LANG_NAME[code]}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className={styles.plate} data-full={full ? '' : undefined}>
+          {full ? (
+            <div className={styles.full}>
+              <p className={styles.fullTitle}>{l.full}</p>
+              <p className={styles.fullText}>{l.fullText}</p>
+            </div>
+          ) : (
+            <>
+              <div className={styles.qr} role="img" aria-label={l.qr(url)} dangerouslySetInnerHTML={{ __html: qr }} />
+              <p className={styles.scan}>{l.scan}</p>
+              <p className={styles.manual}>
+                {l.orOpen} <strong style={{ '--chars': typed.length } as CSSProperties}>{typed}</strong> {l.andType}
+              </p>
+              {/* The same five cells the phone shows when the code is typed. */}
+              <p className={styles.code} aria-label={l.code(joinCode?.split('').join(' ') ?? '')}>
+                {(joinCode ?? '').split('').map((ch, i) => <span key={i} aria-hidden="true">{ch}</span>)}
+              </p>
+            </>
+          )}
         </div>
       </div>
-      </div>
-
-      <div className={styles.plate} data-full={full ? '' : undefined}>
-        {full ? (
-          <div className={styles.full}>
-            <p className={styles.fullTitle}>{l.full}</p>
-            <p className={styles.fullText}>{l.fullText}</p>
-          </div>
-        ) : (
-          <>
-            <div className={styles.qr} role="img" aria-label={l.qr(url)} dangerouslySetInnerHTML={{ __html: qr }} />
-            <p className={styles.scan}>{l.scan}</p>
-            <p className={styles.manual}>
-              {l.orOpen} <strong style={{ '--chars': typed.length } as CSSProperties}>{typed}</strong> {l.andType}
-            </p>
-            {/* The same five cells the phone shows when the code is typed. */}
-            <p className={styles.code} aria-label={l.code(joinCode?.split('').join(' ') ?? '')}>
-              {(joinCode ?? '').split('').map((ch, i) => <span key={i} aria-hidden="true">{ch}</span>)}
-            </p>
-          </>
-        )}
-      </div>
-
-      <p className={styles.status} role="status">
-        {taken < 2 ? l.needTwo(taken, MAX_PLAYERS) : l.canStartSelf(taken, MAX_PLAYERS)}
-      </p>
     </section>
   );
 }

@@ -92,7 +92,7 @@ export function Stage() {
           {t.stage.offline}
         </p>
       )}
-      {session?.contentStatus === 'development' && <p className={styles.devNote}>{t.stage.devContent}</p>}
+      {session?.contentStatus === 'development' && <p className={styles.devNote} data-reception={session.phase === 'lobby' || undefined}>{t.stage.devContent}</p>}
     </div></LangProvider>
   );
 }
