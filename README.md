@@ -11,12 +11,12 @@ There are three games, all part of the MVP: **ojos de confitero** (spot which of
 The notebook is the stage, the phones are the controls, the server is the referee.
 
 - **`/stage`** runs on the notebook: QR and lobby (with the screen's language), vote, the shared challenge, who has answered (never what), reveals, scores and the winner.
-- **`/play`** is the phone: nickname, start with two, vote, the action of each game (what is marked counts at the deadline; "terminei" locks it early), a receipt for every locked answer and personal feedback after each reveal.
+- **`/play`** is the phone: nickname, start with two, vote, the action of each game (the last draft received by the referee counts at the deadline; "terminei" locks it early), a receipt for every locked answer and personal feedback after each reveal.
 - **the server** owns sessions, credentials, phases, deadlines, challenges, answer keys, scores and results. No phone can advance a phase, score itself or declare a winner.
 
 Nobody operates a round. Three seats start it by themselves, two start it from a phone; a seat whose phone stays away from the lobby is freed; a pause nobody resolves ends the match without a winner; and the next round opens by itself a few seconds after a round ends.
 
-A round follows the state machine of the spec, without the award step: `lobby → voting → ready → preparing → active → reveal → … → result → closed`, plus `paused` and `cancelled`. No clock starts until every phone in play and the stage have loaded the challenge. Each challenge has one shared start and one deadline set by the server; animations only follow those timestamps. What a phone has marked counts when the window closes, unless it locked an answer earlier with "terminei"; retransmissions get the same receipt, late or out-of-phase answers are refused, and nothing scores by speed.
+A round follows the state machine of the spec, without the award step: `lobby → voting → ready → preparing → active → reveal → … → result → closed`, plus `paused` and `cancelled`. No clock starts until every phone in play and the stage have loaded the challenge. Each challenge has one shared start and one deadline set by the server; animations only follow those timestamps. The last valid answer the referee received counts when the window closes, unless it locked an answer earlier with "terminei"; retransmissions get the same receipt, late or out-of-phase answers are refused, and nothing scores by speed.
 
 Every server message is a complete snapshot filtered for its reader, so a phone that missed something just takes the next one. Commands carry an idempotency key and are resent with the same key after a reconnect.
 
@@ -55,7 +55,9 @@ Vite + React + TypeScript on the client, a Node server with `ws`, plain CSS with
 ```sh
 npm install
 npm run dev        # server on :8787 and Vite on :5173
-npm test           # referee and text rule tests
+npm test           # referee, text and performance rules
+npm run test:browser # isolated loopback referee, installed Chrome, stage and separate phones
+npm run check:content # local approved catalog, including extra and replacement pools
 npm run typecheck
 npm run build      # typecheck + client build into dist/
 npm start          # production: serves dist/ and the WebSocket on one port

@@ -1,5 +1,6 @@
+import type { SessionView, YouView } from '../shared/protocol.ts';
 import { useLang, useT } from '../i18n/lang.tsx';
-import { ramiroLine } from '../i18n/ramiro.ts';
+import { ramiroScene } from '../i18n/ramiro.ts';
 import { PhoneLine } from '../ui/Speech.tsx';
 import type { ReactNode } from 'react';
 import { TimeLeft } from '../ui/TimeLeft.tsx';
@@ -34,8 +35,9 @@ export function Waiting({
  * Sent and accepted are different things: this only appears once the server's
  * receipt is back. A small moment, a stamp: it never says whether the answer is right.
  */
-export function Committed({ title, detail, children }: { title: string; detail: string; children?: ReactNode }) {
+export function Committed({ title, detail, children, session, you }: { title: string; detail: string; children?: ReactNode; session: SessionView; you: YouView }) {
   const lang = useLang();
+  const performance = ramiroScene(lang, session, 'locked', you);
   return (
     <>
       <div className={common.stamp} role="status">
@@ -46,7 +48,7 @@ export function Committed({ title, detail, children }: { title: string; detail: 
         {children}
         <p className={common.stampMeta}>{detail}</p>
       </div>
-      <PhoneLine act="wait" line={ramiroLine(lang, 'waiting')} />
+      {performance && <PhoneLine {...performance} />}
     </>
   );
 }
@@ -55,9 +57,10 @@ export function Committed({ title, detail, children }: { title: string; detail: 
  * The reveal is the bigger moment: the verdict floods a field (moss when right,
  * butter when not, never red: a miss is not punished) with the points in Black.
  */
-export function RevealLine({ right, title, detail, points, seed = 0 }: { right: boolean; title: string; detail: string; points?: number; seed?: number }) {
+export function RevealLine({ right, title, detail, points, session, you, now }: { right: boolean; title: string; detail: string; points?: number; session: SessionView; you: YouView; now: number }) {
   const t = useT();
   const lang = useLang();
+  const performance = ramiroScene(lang, session, 'reveal', you, now);
   return (
     <>
       <section className={common.verdict} data-right={right ? '' : undefined} role="status">
@@ -65,7 +68,7 @@ export function RevealLine({ right, title, detail, points, seed = 0 }: { right: 
         {points !== undefined && <p className={common.points} data-zero={points === 0 ? '' : undefined}>{t.common.gained(points)}</p>}
         <p className={styles.lead}>{detail}</p>
       </section>
-      {points !== undefined && <PhoneLine act={right ? 'approve' : 'encourage'} line={ramiroLine(lang, right ? 'you-right' : 'you-miss', seed)} />}
+      {points !== undefined && performance && <PhoneLine {...performance} />}
     </>
   );
 }

@@ -97,6 +97,13 @@ The changes that take days: one rule for answering and fewer waits before playin
 
 Taken further, the review's direction leaves nobody to operate the game at all: the alfajor stays at the stand, outside the app. See "differs from the spec". What went away: the staff screen (`/ops`), stock and reservations, the check code and delivery, device handover and its swap codes, staff pairing and the team link, and the Postgres store that only existed for stock and deliveries. What came in: a lobby seat freed when its phone stays away, a pause that gives up after `abandonAfter` and says so on screen, and the stage's language chosen on the stage's own lobby.
 
+### follow-up to the 1 December audit
+
+- The first private draft receipt removes the ambiguity between an edit on glass and an answer on the referee. The same receipt path covers a changed position, a plate and a cleared guess. Visible receipt IDs, an extra submit step and extra time would each solve a different problem.
+- Admission uses the regular content minimum already required to vote for a game. An empty catalog blocks admission. A partial catalog offers the eligible games. Event preparation also needs extra and reserve pools and the referenced artwork. Inspect both policies locally with `npm run check:content` and `npm run check:content -- --development`. Development assets require an explicit team decision before fair use.
+- The original vote, competition and autonomous progression remain in force. For groups with mixed language abilities, options for review include retaining Portuguese with informed game choice, offering a separate discovery activity, or approving multilingual answer sets and a scoring policy. Interface locale alone cannot establish language ability. Equivalent access to spatial puzzles also needs trials with the visitors concerned.
+- The drawing of Ramiro remains decorative. His optional words have a single static reading, with language tags for Spanish inserts. Pose, timing and text now depend on the public reveal or the private phone result.
+
 ## open
 
 - Approved derived variants for ojos: at least six regular challenges, extras and reserves, with legibility tested at the stand's real distance.

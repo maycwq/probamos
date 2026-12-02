@@ -1,4 +1,4 @@
-import { ramiroLine } from '../i18n/ramiro.ts';
+import { ramiroScene } from '../i18n/ramiro.ts';
 import { Bubble } from '../ui/Speech.tsx';
 import type { CSSProperties } from 'react';
 import { useLang, useT } from '../i18n/lang.tsx';
@@ -58,6 +58,7 @@ export function Match({ session, now }: { session: SessionView; now: number }) {
   const line = phaseLine(session, now, t);
   const leadIn = session.phase === 'active' && challenge.startAt && now < challenge.startAt ? Math.ceil((challenge.startAt - now) / 1000) : 0;
   const waiting = session.phase === 'preparing';
+  const performance = game === 'eyes' ? ramiroScene(lang, session, 'reveal', undefined, now) : null;
 
   return (
     <section className={styles.match} data-surface={GAME_SURFACE[game]} aria-label={copy.name}>
@@ -74,7 +75,8 @@ export function Match({ session, now }: { session: SessionView; now: number }) {
           {/* Never cut: a long command shrinks only as much as it needs to fit, and wraps as a last resort. */}
           <p key={line.label} className={styles.phase} style={{ '--chars': line.label.length } as CSSProperties} aria-live="polite">{line.label}</p>
         </div>
-        <div className={styles.time}>
+        {performance && <div className={styles.reaction}><Ramiro act={performance.act} /><Bubble line={performance.line} delay={500} /></div>}
+        <div className={styles.time} hidden={!!performance}>
           {line.endsAt && line.total ? <TimeLeft now={now} endsAt={line.endsAt} total={line.total} label={line.label} /> : null}
         </div>
       </header>
@@ -86,7 +88,6 @@ export function Match({ session, now }: { session: SessionView; now: number }) {
         {waiting && (
           <div className={styles.waiting}>
             <Ramiro act="wait" className={styles.waitRamiro} />
-              <Bubble line={ramiroLine(lang, 'preparing')} tail="left" className={styles.waitBubble} delay={600} />
             <p className={styles.waitText}>
               {session.stageLoading ? t.stage.match.stageLoading : t.stage.match.phonesLoading}
             </p>

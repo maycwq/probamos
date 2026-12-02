@@ -29,6 +29,29 @@ function scores(env: Env) {
 }
 
 describe('entry and lobby', () => {
+  it('blocks entry and hides the invitation when the approved catalog has no game', () => {
+    const { station, session, stage } = setup({ approvedOnly: true, publicUrl: 'https://example.org' });
+    const phone = new TestClient(station, 'play').hello({ joinCode: session.joinCode });
+    expect(stage.view().session?.eligibleGames).toEqual([]);
+    expect(stage.view().joinUrl).toBeUndefined();
+    expect(stage.view().joinCode).toBeUndefined();
+    expect(phone.view().join?.status).toBe('unavailable');
+    expect(phone.send({ c: 'join', nickname: 'Ana', joinCode: session.joinCode }).code).toBe('not-eligible');
+    expect(session.view('stage').session.seats).toHaveLength(0);
+  });
+
+  it('shares the same partial catalog at entry and voting', () => {
+    const env = setup({ cardsCount: 20 });
+    expect(env.stage.view().session?.eligibleGames).toEqual(['eyes', 'bancada']);
+    const a = env.phone('Ana');
+    env.phone('Bruno');
+    expectOk(env.lock());
+    expect(a.view().session?.vote?.eligible).toEqual(['eyes', 'bancada']);
+    expect(a.send({ c: 'leave', from: 'lobby' }).code).toBe('wrong-phase');
+    expect(a.send({ c: 'vote', gameId: 'cards' }).code).toBe('not-eligible');
+    expect(env.phase()).toBe('voting');
+  });
+
   it('gives each phone a seat, marker letter and a private credential', () => {
     const env = setup();
     const a = env.phone('Ana');
@@ -826,7 +849,13 @@ describe('what stands when time runs out counts', () => {
     const right = CARDS_CATALOG.find((c) => c.cardId === (env.stage.view().session!.challenge!.data as CardsPublic).card.cardId)!.acceptedPt[0]!;
     expectOk(a.send({ c: 'draft', challengeId, payload: { guess: right } }));
     expectOk(b.send({ c: 'draft', challengeId, payload: { guess: right } }));
-    expect(b.send({ c: 'draft', challengeId, payload: { guess: '' } }).code).toBe('invalid-answer');
+    const clear = { c: 'draft', challengeId, payload: { guess: '' } } as const;
+    const receipt = expectOk(b.send(clear, 'clear'));
+    expect(receipt.draft).toEqual({ payload: { guess: '' }, receivedAt: env.clock.now(), challengeId });
+    expect(a.send({ c: 'draft', challengeId, payload: { position: 0 } }).code).toBe('invalid-answer');
+    expect(a.view().you?.pending).toEqual({ guess: right });
+    expect(b.send(clear, 'clear')).toEqual(receipt);
+    expect(env.stage.view().session?.challenge?.data).not.toHaveProperty('reveal');
     env.clock.advance(T.cardsGuess);
     expect(scores(env)).toEqual([1, 0]);
   });

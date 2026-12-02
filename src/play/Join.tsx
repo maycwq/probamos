@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Wordmark } from '../art/Wordmark.tsx';
 import type { LinkStatus } from '../net/client.ts';
 import { useT, type Lang } from '../i18n/lang.tsx';
@@ -13,6 +13,9 @@ export function Join({
   lang, onLang, view, status, joinCode, onCode, send,
 }: { lang: Lang; onLang: (lang: Lang) => void; view: StationView | null; status: LinkStatus; joinCode: string; onCode: (code: string) => void; send: (c: Command) => Promise<Reply> }) {
   const [code, setCode] = useState(joinCode);
+  const [manual, setManual] = useState(false);
+  const codeInput = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (manual) codeInput.current?.focus(); }, [manual]);
   const [nickname, setNickname] = useState('');
   const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -20,10 +23,12 @@ export function Join({
   const [codeHint, setCodeHint] = useState('');
   // A round code is 5 letters.
   const go = (value: string) => {
-    if (/^[A-Z]{5}$/.test(value)) onCode(value);
+    if (/^[A-Z]{5}$/.test(value)) { setManual(false); onCode(value); }
     else setCodeHint(t.join.codeShort);
   };
-  const joinStatus = view?.join?.status ?? 'unknown';
+  const reply = view?.join;
+  const checking = !!joinCode && (!reply || (reply.code !== undefined && reply.code !== joinCode));
+  const joinStatus = checking ? 'unknown' : reply?.status ?? 'unknown';
   const check = checkNickname(nickname);
   const t = useT();
   const nickMessage = (p: NonNullable<typeof check.problem>) => (p === 'too-short' ? t.nickname['too-short'](NICKNAME_MIN_GRAPHEMES) : p === 'too-long' ? t.nickname['too-long'](NICKNAME_MAX_GRAPHEMES) : t.nickname[p]);
@@ -36,8 +41,10 @@ export function Join({
     </header>
   );
 
-  if (!joinCode || joinStatus === 'unknown') {
-    const known = !!joinCode && view !== null && status === 'open';
+  const connectionNote = status !== 'open' ? <p role="status" className={styles.quiet}>{status === 'offline' ? t.delivery.offline : t.delivery.connecting}</p> : null;
+
+  if (!joinCode || joinStatus === 'unknown' || manual) {
+    const known = !manual && !!joinCode && !checking && reply?.status === 'unknown' && status === 'open';
     return (
       <div className={styles.phone}>
         {header}
@@ -50,6 +57,7 @@ export function Join({
         >
           <h1 className={styles.command}>{t.join.codeTitle}</h1>
           <p className={styles.lead}>{t.join.codeText}</p>
+          {connectionNote ?? (!manual && checking ? <p role="status">{t.delivery.checking}</p> : null)}
           <div className={styles.inputGroup}>
             <label className={styles.label} htmlFor="code">{t.join.codeLabel}</label>
             {/* Five letter cells drawn over the real field, which keeps typing, pasting and screen readers. */}
@@ -60,6 +68,7 @@ export function Join({
                 </span>
               ))}
               <input
+              ref={codeInput}
               id="code"
               className={join.codeInput}
               value={code}
@@ -85,7 +94,7 @@ export function Join({
             )}
           </div>
           <div className={styles.actions}>
-            <button className={styles.primary} type="submit">
+            <button className={styles.primary} type="submit" disabled={status !== 'open'}>
               {t.join.continue}
             </button>
           </div>
@@ -94,13 +103,15 @@ export function Join({
     );
   }
 
-  if (joinStatus === 'full' || joinStatus === 'closed') {
+  if (joinStatus === 'full' || joinStatus === 'closed' || joinStatus === 'unavailable') {
     return (
       <div className={styles.phone}>
         {header}
         <main className={styles.screen}>
-          <h1 className={styles.command}>{joinStatus === 'full' ? t.join.full : t.join.closed}</h1>
-          <p className={styles.lead}>{t.join.closedText}</p>
+          <h1 className={styles.command}>{joinStatus === 'unavailable' ? t.delivery.unavailable : joinStatus === 'full' ? t.join.full : t.join.closed}</h1>
+          <p className={styles.lead}>{joinStatus === 'unavailable' ? t.delivery.unavailableDetail : t.join.closedText}</p>
+          {connectionNote}
+          <button type="button" className={styles.secondary} onClick={() => { setCode(''); setManual(true); onCode(''); }}>{t.delivery.another}</button>
         </main>
       </div>
     );
@@ -153,6 +164,7 @@ export function Join({
           )}
         </div>
         <div className={styles.actions}>
+          {connectionNote}
           {serverError && (
             <p className={styles.error} role="alert">
               {serverError}

@@ -8,6 +8,25 @@ import type { GameId } from '../shared/rules.ts';
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
 const pt = {
+  delivery: {
+    "checking": "Conferindo a rodada…",
+    "connecting": "Conectando ao árbitro…",
+    "offline": "Sem conexão. Tentando novamente; mantenha esta página aberta.",
+    "another": "digitar outro código",
+    "unavailable": "Os jogos ainda não estão disponíveis.",
+    "unavailableDetail": "Avise a equipe da barraca. O conteúdo precisa ser liberado antes de abrir a mesa.",
+    "pending": "Enviando alteração…",
+    "received": "Recebido pelo árbitro. Pode mudar até o prazo.",
+    "unsent": "Não foi possível confirmar esta alteração.",
+    "last": "Última confirmação neste celular:",
+    "none": "nenhuma",
+    "empty": "resposta vazia",
+    "position": "posição",
+    "closed": "O prazo acabou. Vale a última resposta recebida.",
+    "voteCloses": "A votação fecha quando todos votarem ou o tempo acabar.",
+    "leaving": "Saindo… aguardando o árbitro.",
+    "question": "o que significa?",
+  },
   common: {
     and: 'e',
     points: (n: number) => `${n} ${plural(n, 'ponto', 'pontos')}`,
@@ -48,7 +67,7 @@ const pt = {
     },
   } as Record<GameId, { name: string; verb: string; rounds: (n: number) => string; rule: string; howTo: string; scoring: string; unit: string }>,
   /** Said only where the answers stay in Portuguese for someone reading another language. */
-  answersInPt: '',
+  answersInPt: 'Os palpites são em português.',
   meaningInPt: '',
   slots: {
     centro: 'no centro',
@@ -60,6 +79,7 @@ const pt = {
     'baixo-direita': 'embaixo, à direita',
   } as Record<string, string>,
   reject: {
+    'not-eligible': "Este jogo não está disponível. Avise a equipe da barraca.",
     'join-closed': 'O grupo desta rodada já fechou.',
     full: 'A mesa já está completa.',
     'session-ended': 'Esta rodada já terminou.',
@@ -196,7 +216,7 @@ const pt = {
     notAccepted: 'A resposta não foi aceita.',
     choose: 'escolha uma posição',
     confirm: 'terminei',
-    hint: 'Vale a posição marcada quando o tempo acabar. Dá para trocar até lá; “terminei” trava a resposta e adianta o palco.',
+    hint: 'Pode trocar de posição. No fim do tempo, vale a última recebida pelo árbitro.',
   },
   bancada: {
     preparing: 'Arrumando a próxima bancada…',
@@ -243,7 +263,7 @@ const pt = {
     notAccepted: 'O palpite não foi aceito.',
     time: 'palpite',
     label: 'seu palpite, em português',
-    help: 'Uma palavra ou expressão curta. Vale o que estiver escrito quando o tempo acabar.',
+    help: 'Uma palavra ou expressão curta. No prazo, vale o último palpite recebido.',
     confirm: 'terminei',
   },
   outcome: {
@@ -372,6 +392,25 @@ const pt = {
 export type Dict = typeof pt;
 
 const es: Dict = {
+  delivery: {
+    "checking": "Comprobando la ronda…",
+    "connecting": "Conectando con el árbitro…",
+    "offline": "Sin conexión. Reintentando; deja esta página abierta.",
+    "another": "introducir otro código",
+    "unavailable": "Los juegos aún no están disponibles.",
+    "unavailableDetail": "Avisa al equipo del puesto. Hay que habilitar el contenido antes de abrir la mesa.",
+    "pending": "Enviando el cambio…",
+    "received": "Recibido por el árbitro. Puedes cambiar hasta el plazo.",
+    "unsent": "No se pudo confirmar este cambio.",
+    "last": "Última confirmación en este móvil:",
+    "none": "ninguna",
+    "empty": "respuesta vacía",
+    "position": "posición",
+    "closed": "Se acabó el tiempo. Cuenta la última respuesta recibida.",
+    "voteCloses": "La votación se cierra cuando todos voten o se acabe el tiempo.",
+    "leaving": "Saliendo… esperando al árbitro.",
+    "question": "¿qué significa?",
+  },
   common: {
     and: 'y',
     points: (n) => `${n} ${plural(n, 'punto', 'puntos')}`,
@@ -423,6 +462,7 @@ const es: Dict = {
     'baixo-direita': 'abajo, a la derecha',
   },
   reject: {
+    'not-eligible': "Este juego no está disponible. Avisa al equipo del puesto.",
     'join-closed': 'El grupo de esta ronda ya está cerrado.',
     full: 'La mesa ya está completa.',
     'session-ended': 'Esta ronda ya ha terminado.',
@@ -559,7 +599,7 @@ const es: Dict = {
     notAccepted: 'No se ha aceptado la respuesta.',
     choose: 'elige una posición',
     confirm: 'he terminado',
-    hint: 'Vale la posición marcada cuando se acabe el tiempo. Puedes cambiarla hasta entonces; «he terminado» la fija y adelanta el escenario.',
+    hint: 'Puedes cambiar de sitio. Al cierre cuenta la última posición recibida por el árbitro.',
   },
   bancada: {
     preparing: 'Preparando la próxima bancada…',
@@ -606,7 +646,7 @@ const es: Dict = {
     notAccepted: 'No se ha aceptado la respuesta.',
     time: 'respuesta',
     label: 'tu respuesta, en portugués',
-    help: 'Una palabra o una expresión corta. Vale lo que esté escrito cuando se acabe el tiempo.',
+    help: 'Una palabra o expresión corta. Al cierre cuenta la última respuesta recibida.',
     confirm: 'he terminado',
   },
   outcome: {
@@ -733,6 +773,25 @@ const es: Dict = {
 };
 
 const en: Dict = {
+  delivery: {
+    "checking": "Checking this round…",
+    "connecting": "Connecting to the referee…",
+    "offline": "No connection. Retrying; keep this page open.",
+    "another": "enter another code",
+    "unavailable": "The games are not available yet.",
+    "unavailableDetail": "Ask the stand team. Content must be released before the table opens.",
+    "pending": "Sending change…",
+    "received": "Received by the referee. You can edit until the deadline.",
+    "unsent": "This change could not be confirmed.",
+    "last": "Last confirmed on this phone:",
+    "none": "none",
+    "empty": "empty answer",
+    "position": "position",
+    "closed": "Time is up. The last answer received counts.",
+    "voteCloses": "Voting closes when everyone has voted or time runs out.",
+    "leaving": "Leaving… waiting for the referee.",
+    "question": "what does it mean?",
+  },
   common: {
     and: 'and',
     points: (n) => `${n} ${plural(n, 'point', 'points')}`,
@@ -784,6 +843,7 @@ const en: Dict = {
     'baixo-direita': 'bottom right',
   },
   reject: {
+    'not-eligible': "This game is unavailable. Ask the stand team.",
     'join-closed': 'The group for this round is already closed.',
     full: 'The table is already full.',
     'session-ended': 'This round has already ended.',
@@ -920,7 +980,7 @@ const en: Dict = {
     notAccepted: "The answer wasn't accepted.",
     choose: 'pick a position',
     confirm: "I'm done",
-    hint: "The position marked when time runs out counts. You can change it until then; “I'm done” locks it and moves the stage along.",
+    hint: 'You can switch positions. At the buzzer, the last one the referee received counts.',
   },
   bancada: {
     preparing: 'Setting up the next counter…',
@@ -967,7 +1027,7 @@ const en: Dict = {
     notAccepted: "The guess wasn't accepted.",
     time: 'guess',
     label: 'your guess, in Portuguese',
-    help: 'A word or a short phrase. Whatever is written when time runs out counts.',
+    help: 'A word or short phrase. When time runs out, the last guess received counts.',
     confirm: "I'm done",
   },
   outcome: {
@@ -1094,6 +1154,25 @@ const en: Dict = {
 };
 
 const fr: Dict = {
+  delivery: {
+    "checking": "Vérification de la partie…",
+    "connecting": "Connexion à l’arbitre…",
+    "offline": "Connexion perdue. Nouvelle tentative ; garde cette page ouverte.",
+    "another": "saisir un autre code",
+    "unavailable": "Les jeux ne sont pas encore disponibles.",
+    "unavailableDetail": "Préviens l’équipe du stand. Le contenu doit être validé avant d’ouvrir la table.",
+    "pending": "Envoi de la modification…",
+    "received": "Reçu par l’arbitre. Tu peux modifier jusqu’au délai.",
+    "unsent": "Cette modification n’a pas pu être confirmée.",
+    "last": "Dernière confirmation sur ce téléphone :",
+    "none": "aucune",
+    "empty": "réponse vide",
+    "position": "position",
+    "closed": "Le temps est écoulé. La dernière réponse reçue compte.",
+    "voteCloses": "Le vote se termine quand tout le monde a voté ou à la fin du temps.",
+    "leaving": "Sortie en cours… en attente de l’arbitre.",
+    "question": "que signifie ce verbe ?",
+  },
   common: {
     and: 'et',
     points: (n) => `${n} ${plural(n, 'point', 'points')}`,
@@ -1145,6 +1224,7 @@ const fr: Dict = {
     'baixo-direita': 'en bas à droite',
   },
   reject: {
+    'not-eligible': "Ce jeu est indisponible. Préviens l’équipe du stand.",
     'join-closed': 'Le groupe de cette partie est déjà fermé.',
     full: 'La table est déjà complète.',
     'session-ended': 'Cette partie est déjà terminée.',
@@ -1281,7 +1361,7 @@ const fr: Dict = {
     notAccepted: 'La réponse n’a pas été acceptée.',
     choose: 'choisis une position',
     confirm: 'j’ai fini',
-    hint: 'La position marquée à la fin du temps compte. Tu peux la changer d’ici là ; « j’ai fini » la fige et fait avancer la scène.',
+    hint: 'Tu peux changer de place. Au signal, la dernière position reçue par l’arbitre compte.',
   },
   bancada: {
     preparing: 'On prépare le prochain comptoir…',
@@ -1328,7 +1408,7 @@ const fr: Dict = {
     notAccepted: 'La réponse n’a pas été acceptée.',
     time: 'réponse',
     label: 'ta réponse, en portugais',
-    help: 'Un mot ou une expression courte. Ce qui est écrit à la fin du temps compte.',
+    help: 'Un mot ou une expression courte. Au signal, la dernière réponse reçue compte.',
     confirm: 'j’ai fini',
   },
   outcome: {

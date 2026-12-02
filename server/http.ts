@@ -43,7 +43,7 @@ function serveStatic(root: string, req: IncomingMessage, res: ServerResponse): v
   createReadStream(file).pipe(res);
 }
 
-export function startServer(station: Station, options: { port: number; staticRoot?: string; pagesOrigin?: string | null }): Server {
+export function startServer(station: Station, options: { port: number; host?: string; staticRoot?: string; pagesOrigin?: string | null }): Server {
   const server = createServer((req, res) => {
     const path = new URL(req.url ?? '/', 'http://local').pathname;
     // The host's health check, with or without the pages.
@@ -95,6 +95,6 @@ export function startServer(station: Station, options: { port: number; staticRoo
   }, HEARTBEAT_MS);
   server.on('close', () => clearInterval(heartbeat));
 
-  server.listen(options.port);
+  server.listen({ port: options.port, host: options.host });
   return server;
 }

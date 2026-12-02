@@ -1,3 +1,6 @@
+import { Sheet } from '../ui/Sheet.tsx';
+import { useDraft } from '../net/useDraft.ts';
+import { DraftStatus } from './DraftStatus.tsx';
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { Dish } from '../art/Dish.tsx';
 import { StationFront, StationWall } from '../art/scene/StationStrips.tsx';
@@ -42,7 +45,7 @@ export function BancadaControl({ session, you, now, send }: { session: SessionVi
   const data = challenge.data as BancadaPublic;
   const challengeId = challenge.challengeId;
 
-  const [placements, setPlacements] = useState<Placements>(() => you.draft ?? phoneStorage.draft<Placements>(challengeId) ?? {});
+  const [placements, setPlacements] = useState<Placements>(() => phoneStorage.draft<Placements>(challengeId) ?? you.draft ?? {});
   const [history, setHistory] = useState<Placements[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -71,22 +74,17 @@ export function BancadaControl({ session, you, now, send }: { session: SessionVi
   const closed = challenge.closed || (challenge.deadlineAt !== undefined && now > challenge.deadlineAt);
   const editable = session.phase === 'active' && started && !closed && !committed && !busy;
 
-  // Every change becomes the server's draft: if time runs out, the last arrangement it received counts.
-  const firstSync = useRef(true);
-  useEffect(() => {
-    phoneStorage.setDraft(challengeId, placements);
-    if (firstSync.current) {
-      firstSync.current = false;
-      return;
-    }
-    if (!editable) return;
-    const id = window.setTimeout(() => send({ c: 'draft', challengeId, placements }), 250);
-    return () => window.clearTimeout(id);
-  }, [placements, challengeId, editable, send]);
+  useEffect(() => phoneStorage.setDraft(challengeId, placements), [challengeId, placements]);
+  const delivery = useDraft(challengeId, { placements }, you.draft ? { placements: you.draft } : undefined, editable, send);
 
   const pieceById = useMemo(() => new Map(data.pieces.map((p) => [p.pieceId, p])), [data.pieces]);
   const slotOf = useMemo(() => new Map(Object.entries(placements).map(([slot, piece]) => [piece, slot])), [placements]);
   const nameOf = (pieceId: string) => SWEETS[pieceById.get(pieceId)!.sweet].name;
+  const receivedPlate = delivery.received && 'placements' in delivery.received ? delivery.received.placements : undefined;
+  const arrangement = receivedPlate && (delivery.pending || closed) ? data.board.slots.flatMap(({ slotId }) => {
+    const piece = receivedPlate[slotId];
+    return piece ? [`${slotLabel(slotId, t)} · ${nameOf(piece)}`] : [];
+  }).join(', ') : undefined;
   const emptySlots = data.board.slots.filter((s) => !placements[s.slotId]).length;
 
   const commitChange = (next: Placements, message: string, placedSlot?: string) => {
@@ -270,12 +268,13 @@ export function BancadaControl({ session, you, now, send }: { session: SessionVi
           title={t.bancada.result(right.size, data.board.slots.length)}
           detail={right.size === data.board.slots.length ? t.bancada.perfect : t.bancada.wrongSlots}
           points={you.lastPoints}
-          seed={challenge.number}
+          session={session} you={you} now={now}
         />
       ) : committed ? (
-        <Committed title={t.bancada.committed} detail={t.bancada.committedText} />
+        <Committed session={session} you={you} title={t.bancada.committed} detail={t.bancada.committedText} />
       ) : (
         <>
+          <DraftStatus {...delivery} closed={closed} arrangement={arrangement} />
           <div className={bancada.tools}>
             <button type="button" className={styles.secondary} disabled={!history.length || !editable} onClick={() => {
               setPlacements(history.at(-1)!);
@@ -313,14 +312,13 @@ export function BancadaControl({ session, you, now, send }: { session: SessionVi
         </div>
       )}
 
-      {confirming && (
-        <div className={styles.sheet} role="dialog" aria-modal="true" aria-labelledby="confirm-title">
-          <div className={styles.sheetBody}>
+      {confirming && editable && (
+        <Sheet titleId="confirm-title" onCancel={() => setConfirming(false)}>
             <h2 id="confirm-title" className={styles.titleSmall}>
               {t.bancada.empty(emptySlots)}
             </h2>
             <p className={styles.text}>{t.bancada.emptyText}</p>
-            <button type="button" className={styles.primary} autoFocus onClick={() => setConfirming(false)}>
+            <button type="button" className={styles.primary} onClick={() => setConfirming(false)}>
               {t.bancada.keepGoing}
             </button>
             <button type="button" className={styles.secondary} onClick={() => {
@@ -329,8 +327,7 @@ export function BancadaControl({ session, you, now, send }: { session: SessionVi
             }}>
               {t.bancada.confirmAnyway}
             </button>
-          </div>
-        </div>
+        </Sheet>
       )}
     </main>
   );

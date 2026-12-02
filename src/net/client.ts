@@ -8,6 +8,8 @@ export type LinkStatus = 'connecting' | 'open' | 'offline';
 interface Pending {
   eventId: string;
   message: string;
+  cmd: Command;
+  sessionId?: string;
   resolve: (reply: Reply) => void;
 }
 
@@ -19,11 +21,10 @@ export function randomId(): string {
 }
 
 export interface ClientEvents {
-  view: (view: StationView) => void;
+  view: (view: StationView | null) => void;
   status: (status: LinkStatus) => void;
   credentials: (resume: Resume) => void;
   reset: (reason: Reset['reason'], ended?: Reset['ended']) => void;
-  /** A staff phone was just paired. */
 }
 
 /**
@@ -39,6 +40,7 @@ export class StationClient {
   private readonly on: Partial<ClientEvents>;
   private retry = 0;
   private stopped = false;
+  private awaitingHello = true;
   private pingTimer?: number;
   private pingId = 0;
   private pingsSent = new Map<number, number>();
@@ -67,6 +69,7 @@ export class StationClient {
     document.removeEventListener('visibilitychange', this.onVisibility);
     window.clearInterval(this.pingTimer);
     this.socket?.close();
+    this.finishPending('no-session');
   }
 
   serverNow(): number {
@@ -75,6 +78,9 @@ export class StationClient {
 
   /** Re-sends hello (after storing new credentials, for instance). */
   rehello(): void {
+    this.view = null;
+    this.awaitingHello = true;
+    this.on.view?.(null);
     if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify({ t: 'hello', role: this.role, ...this.hello() }));
   }
 
@@ -83,26 +89,28 @@ export class StationClient {
     const session = this.view?.session;
     const message = JSON.stringify({ t: 'cmd', eventId, sessionId: session?.sessionId, rev: session?.rev, cmd });
     return new Promise((resolve) => {
-      this.pending.set(eventId, { eventId, message, resolve });
-      if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(message);
+      this.pending.set(eventId, { eventId, message, resolve, cmd, sessionId: session?.sessionId });
+      if (!this.awaitingHello && this.socket?.readyState === WebSocket.OPEN && this.view) this.socket.send(message);
     });
   }
 
   private open(): void {
     this.setStatus('connecting');
+    // Keep the last session identity for edits made while reconnecting. A fresh view gates replay.
+    this.awaitingHello = true;
     const socket = new WebSocket(gameSocketUrl(location.origin, import.meta.env.VITE_GAME_SERVER));
     this.socket = socket;
 
     socket.onopen = () => {
+      if (this.stopped || this.socket !== socket) return;
       this.retry = 0;
       socket.send(JSON.stringify({ t: 'hello', role: this.role, ...this.hello() }));
-      for (const p of this.pending.values()) socket.send(p.message);
-      this.setStatus('open');
       this.bestRtt = Infinity;
       this.startPings();
     };
 
     socket.onmessage = (event) => {
+      if (this.stopped || this.socket !== socket) return;
       let message: ServerMessage;
       try {
         message = JSON.parse(event.data as string) as ServerMessage;
@@ -113,8 +121,8 @@ export class StationClient {
     };
 
     socket.onclose = () => {
-      window.clearInterval(this.pingTimer);
       if (this.socket !== socket) return;
+      window.clearInterval(this.pingTimer);
       this.setStatus('offline');
       if (this.stopped) return;
       const delay = Math.min(4000, 300 * 2 ** this.retry++);
@@ -125,8 +133,10 @@ export class StationClient {
   private handle(message: ServerMessage): void {
     switch (message.t) {
       case 'state':
+        this.setStatus('open');
         this.view = message.view;
         this.on.view?.(message.view);
+        if (this.awaitingHello) { this.awaitingHello = false; this.resendPending(message.view); }
         break;
       case 'reply': {
         const p = this.pending.get(message.eventId);
@@ -153,8 +163,26 @@ export class StationClient {
         this.on.credentials?.(message.resume);
         break;
       case 'reset':
+        this.finishPending('session-ended');
         this.on.reset?.(message.reason, message.ended);
         break;
+    }
+  }
+
+  private finishPending(code: Reply['code']): void {
+    for (const p of this.pending.values()) p.resolve({ t: 'reply', eventId: p.eventId, ok: false, code });
+    this.pending.clear();
+  }
+
+  private resendPending(view: StationView): void {
+    if (this.socket?.readyState !== WebSocket.OPEN) return;
+    for (const p of this.pending.values()) {
+      const differentSession = p.sessionId && p.sessionId !== view.session?.sessionId;
+      const differentChallenge = 'challengeId' in p.cmd && p.cmd.challengeId !== view.session?.challenge?.challengeId;
+      if (differentSession || differentChallenge) {
+        this.pending.delete(p.eventId);
+        p.resolve({ t: 'reply', eventId: p.eventId, ok: false, code: differentSession ? 'session-ended' : 'stale-challenge' });
+      } else this.socket.send(p.message);
     }
   }
 

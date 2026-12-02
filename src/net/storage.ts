@@ -29,7 +29,7 @@ export const phoneStorage = {
   lang: () => read<string>(localStorage, 'lang'),
   setLang: (lang: string | undefined) => write(localStorage, 'lang', lang),
   setResume: (resume: Resume | undefined) => write(localStorage, 'resume', resume),
-  /** Unconfirmed text or arrangement for one challenge, so a reload doesn't lose it. */
+  /** Local text, including an intentional empty string, or arrangement for one challenge, so a reload doesn't lose it. */
   draft: <T>(challengeId: string) => read<T>(sessionStorage, `draft.${challengeId}`),
   setDraft: (challengeId: string, value: unknown) => write(sessionStorage, `draft.${challengeId}`, value),
   wipe(): void {
