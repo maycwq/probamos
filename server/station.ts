@@ -174,7 +174,7 @@ export class Station {
       const session = this.sessions.get(hello.resume.sessionId);
       if (!session || session.isTerminal()) {
         // A round from before a restart, or one that has ended.
-        connection.send({ t: 'reset', reason: 'session-ended' });
+        connection.send({ t: 'reset', reason: session ? 'session-ended' : 'unknown', ended: session?.view('play').session.endedReason });
       } else if (!session.checkToken(hello.resume.participantId, hello.resume.token)) {
         connection.send({ t: 'reset', reason: 'removed' });
       } else {
@@ -258,9 +258,9 @@ export class Station {
         return { role, session: view, you };
       }
       if (!connection.joinCode) return { role, session: null, join: { status: 'unknown' } };
-      if (!session || session.joinCode !== connection.joinCode) return { role, session: null, join: { status: 'unknown' } };
-      const status = session.joinOpen ? 'open' : session.phase === 'lobby' ? 'full' : 'closed';
-      return { role, session: status === 'open' ? session.view('play').session : null, join: { status } };
+      if (!session || session.joinCode !== connection.joinCode) return { role, session: null, join: { code: connection.joinCode, status: 'unknown' } };
+      const status = session.phase === 'lobby' && !session.eligibleGames.length ? 'unavailable' : session.joinOpen ? 'open' : session.phase === 'lobby' ? 'full' : 'closed';
+      return { role, session: status === 'open' ? session.view('play').session : null, join: { code: connection.joinCode, status } };
     }
 
     // One origin for every link the stage shows: the configured public address, or in
@@ -272,7 +272,7 @@ export class Station {
       session: session ? session.view('stage').session : null,
       publicOrigin,
       joinUrl: session && session.joinOpen && publicOrigin ? joinUrl(publicOrigin, session.joinCode) : undefined,
-      joinCode: session?.joinCode,
+      joinCode: session?.joinOpen ? session.joinCode : undefined,
       lang: this.lang,
     };
   }

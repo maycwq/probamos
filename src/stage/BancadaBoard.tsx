@@ -1,5 +1,5 @@
 import { useLang, useT } from '../i18n/lang.tsx';
-import { ramiroLine } from '../i18n/ramiro.ts';
+import { ramiroScene } from '../i18n/ramiro.ts';
 import { Bubble } from '../ui/Speech.tsx';
 import type { CSSProperties, ReactNode } from 'react';
 import { Marker } from '../art/Marker.tsx';
@@ -226,28 +226,24 @@ export function BancadaBoard({ session, now }: { session: SessionView; now: numb
   const spare = data.pieces.length - slots;
   const reveal = session.phase === 'reveal' ? data.reveal : undefined;
   const players = session.seats.filter((s) => s.inPlay);
-  const perfect = !!reveal && players.some((s) => (reveal.correctSlots[s.seat as SeatIndex] ?? []).length === slots);
   const t = useT();
   const lang = useLang();
   const b = t.stage.bancada;
   const challenge = session.challenge!;
-  const started = !!challenge.startAt && now >= challenge.startAt;
-  // Ramiro speaks when the assembly starts, then stays quiet; he speaks again at the reveal.
-  const line = reveal
-    ? ramiroLine(lang, perfect || players.some((s) => (reveal.correctSlots[s.seat as SeatIndex] ?? []).length > 0) ? 'reveal-someone' : 'reveal-nobody', challenge.number)
-    : started && now - challenge.startAt! < 6000 ? ramiroLine(lang, 'start-bancada', challenge.number) : '';
+  // Assembly stays quiet; the same event chooses both the reveal pose and the line.
+  const performance = ramiroScene(lang, session, 'reveal', undefined, now);
 
   return (
     <div className={styles.scene}>
       <Station
-        host={reveal ? (perfect ? 'approve' : 'encourage') : 'explain'}
+        host={performance?.act ?? 'explain'}
         rail={reveal ? players.length : 0}
         round={challenge.number}
         ticket={reveal ? undefined : { title: b.ticketTitle, lines: [`${b.places(slots)} · ${b.sweets(data.pieces.length)}`, ...(spare > 0 ? [b.spare(spare)] : [])], rule: b.point }}
       >
         <WorktopComposition aspect={data.board.aspect} slots={data.board.slots} pieces={data.pieces} placements={reference} />
       </Station>
-      {line && <Bubble line={line} tail="right" className={styles.bubble} delay={reveal ? 900 : 400} />}
+      {performance && <Bubble line={performance.line} tail="right" className={styles.bubble} delay={reveal ? 900 : 400} />}
       <ol className="visually-hidden" aria-label={b.reference}>
         {data.board.slots.map((slot, i) => {
           const piece = data.pieces.find((p) => p.pieceId === reference[slot.slotId]);

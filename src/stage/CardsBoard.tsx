@@ -1,9 +1,9 @@
 import { useLang, useT } from '../i18n/lang.tsx';
-import { ramiroLine } from '../i18n/ramiro.ts';
+import { ramiroScene } from '../i18n/ramiro.ts';
 import { Bubble } from '../ui/Speech.tsx';
 import type { CSSProperties } from 'react';
 import { Marker } from '../art/Marker.tsx';
-import { RAMIRO, ramiroUrl } from '../art/Ramiro.tsx';
+import { RAMIRO, ramiroUrl, type RamiroAct } from '../art/Ramiro.tsx';
 import { CabinetFront, Jar, Plant, WallShelf } from '../art/scene/parts.tsx';
 import { ArchedWindow, Bowl, CardPile, Contact, TilePattern, UtensilPot } from '../art/scene/room.tsx';
 import type { CardsPublic, SessionView } from '../shared/protocol.ts';
@@ -21,7 +21,7 @@ const BACK = 496;
 const FRONT = 548;
 const SLAB = 22;
 
-function Room({ host }: { host?: 'surprise' | 'encourage' }) {
+function Room({ host }: { host?: RamiroAct }) {
   const ramiro = host ? RAMIRO[host] : undefined;
   const rH = 640;
   const rW = ramiro ? (ramiro.w / ramiro.h) * rH : 0;
@@ -96,11 +96,12 @@ export function CardsBoard({ session, now }: { session: SessionView; now: number
   const settled = !!reveal && now >= reveal.flipEndsAt;
   const right = reveal ? (Object.entries(reveal.accepted).filter(([, ok]) => ok).map(([seat]) => Number(seat) as SeatIndex)) : [];
   const anyRight = right.length > 0;
+  const performance = ramiroScene(lang, session, 'reveal', undefined, now);
 
   return (
     <div className={styles.table} data-settled={settled ? '' : undefined}>
       {/* Ramiro reacts from behind the counter: the counter is drawn after him and hides his legs. */}
-      <Room host={settled ? (anyRight ? 'surprise' : 'encourage') : undefined} />
+      <Room host={performance?.act} />
       <div className={styles.cardShadow} aria-hidden="true" />
 
       <div
@@ -110,7 +111,7 @@ export function CardsBoard({ session, now }: { session: SessionView; now: number
         data-settled={settled ? '' : undefined}
       >
         <div className={`${styles.face} ${styles.front}`} aria-hidden={flipped}>
-          <span className={styles.question}>¿qué significa?</span>
+          <span className={styles.question}>{t.delivery.question}</span>
           <span className={styles.verb} lang="es">{data.card.lemmaEs}</span>
           <span className={styles.hint}>{t.stage.cards.hint}</span>
         </div>
@@ -123,13 +124,13 @@ export function CardsBoard({ session, now }: { session: SessionView; now: number
                 <span className={styles.pending}>{t.stage.cards.pending}</span>
               )}
               <span className={styles.lemma} lang="es">{data.card.lemmaEs}</span>
-              <span className={styles.meaning}>{reveal.canonicalPt}</span>
+              <span className={styles.meaning} lang="pt-BR">{reveal.canonicalPt}</span>
             </>
           )}
         </div>
       </div>
       <EaselLip />
-      {settled && <Bubble line={ramiroLine(lang, anyRight ? 'reveal-someone' : 'reveal-nobody', session.challenge!.number)} tail="down-left" className={styles.bubble} delay={500} />}
+      {performance && <Bubble line={performance.line} tail="down-left" className={styles.bubble} delay={500} />}
 
       <div className={styles.who} aria-live="polite">
         {settled &&
