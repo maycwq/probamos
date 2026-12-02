@@ -1,9 +1,8 @@
 import { Marker } from '../art/Marker.tsx';
-import { Wordmark } from '../art/Wordmark.tsx';
+import { BrandHeader } from './BrandHeader.tsx';
 import { listNames, useLang, useT, type Lang } from '../i18n/lang.tsx';
 import { ramiroLine } from '../i18n/ramiro.ts';
 import { PhoneLine } from '../ui/Speech.tsx';
-import { LangChoice } from './LangChoice.tsx';
 import type { Reset, SessionView, YouView } from '../shared/protocol.ts';
 import type { SeatIndex } from '../shared/seats.ts';
 import { pauseCopy } from '../stage/Pause.tsx';
@@ -85,10 +84,7 @@ export function Ended({ ending, onAgain, lang, onLang }: { ending: { reason: Res
   }
   return (
     <div className={styles.phone}>
-      <header className={out.brand}>
-        <Wordmark className={out.mark} />
-        <LangChoice lang={lang} onLang={onLang} />
-      </header>
+      <BrandHeader lang={lang} onLang={onLang} ended />
       <main className={styles.screen}>
         <h1 className={styles.command}>{title}</h1>
         <p className={styles.lead}>{detail}</p>

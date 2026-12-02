@@ -56,21 +56,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The end of a seat opens like the entry: the lettering on its guava field. */
-.brand {
-  display: grid;
-  gap: var(--space-16);
-  margin: calc(var(--space-12) + env(safe-area-inset-top)) var(--space-12) 0;
-  padding: var(--space-32) var(--space-16) var(--space-8);
-  border-radius: var(--radius-28);
-  background: var(--guava);
-}
-
-.mark {
-  width: min(92%, 340px);
-  justify-self: center;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .result[data-won],
   .result[data-won] .resultTitle {

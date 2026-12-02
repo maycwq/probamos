@@ -2,6 +2,14 @@
 
 The identity comes from the Figma file. This page records how the illustrated universe is used as the place where the games happen, which outside references informed that, and which visual complements are provisional.
 
+## product signature
+
+The horizontal signature uses the [official brand masters](https://www.figma.com/design/tl4WTXeOWDWKUZEbFZyDiG/?node-id=761-4614). The live library names the set `Brand / Wordmark / Horizontal`. The Ink and Cream component nodes are `761:4618` and `761:4620`. Their SVG export is 1389 × 356. Both question marks and the lower stroke belong to the single drawing. Use the intrinsic ratio, a minimum rendered width of 160 px and clearance of at least the upper dot of the opening question mark. The [identity presentation](https://www.figma.com/design/tl4WTXeOWDWKUZEbFZyDiG/?node-id=10-3) describes the colour pairings and protection area.
+
+- The entry header puts Ink on Guava above the language controls. The released phone uses a smaller Ink signature directly on Cream so the closing instruction leads. Both layouts share `BrandHeader`.
+- The stage gives the horizontal signature its own space above Ramiro at reception and scales it down again for the closing title. During voting, play, reveals and scoring the available space belongs to the game.
+- The SVG favicon and the 16, 32 and 48 px PNG frames in `favicon.ico` derive from the Guava browser master (`761:4627`). The 180 px Apple touch icon derives from the full-bleed standard app master (`770:13349`). The site currently has no install manifest or service worker.
+
 ## the language of the masters
 
 Measured on the components, not assumed:
