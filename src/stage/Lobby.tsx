@@ -1,3 +1,4 @@
+import { RadioGroup, radioTab } from '../ui/RadioGroup.tsx';
 import { ramiroLine } from '../i18n/ramiro.ts';
 import { Bubble } from '../ui/Speech.tsx';
 import { LANG_NAME, LANGS, useLang, useT, type Lang } from '../i18n/lang.tsx';
@@ -18,6 +19,7 @@ import styles from './Lobby.module.css';
  */
 export function Lobby({ session, joinUrl, joinCode, send }: { session: SessionView; joinUrl?: string; joinCode?: string; send: (c: Command) => Promise<Reply> }) {
   const [qr, setQr] = useState<string>('');
+  const [error, setError] = useState('');
   const url = joinUrl ?? '';
 
   useEffect(() => {
@@ -35,20 +37,23 @@ export function Lobby({ session, joinUrl, joinCode, send }: { session: SessionVi
   const lang = useLang();
   const l = t.stage.lobby;
 
+  const games = session.eligibleGames ?? GAME_IDS;
+  const available = games.length > 0;
+  const occupancy = taken < 2 ? l.needTwo(taken, MAX_PLAYERS) : l.canStartSelf(taken, MAX_PLAYERS);
   return (
     <section className={styles.lobby} aria-label={l.aria}>
       <div className={styles.scene}>
         <div className={styles.signature}><Wordmark className={styles.mark} /></div>
-        <Ramiro act="welcome" className={styles.ramiro} />
-        <Bubble line={ramiroLine(lang, 'reception')} tail="down-left" className={styles.bubble} delay={900} />
+        <Ramiro act={available ? 'welcome' : 'wait'} className={styles.ramiro} />
+        <Bubble line={available ? ramiroLine(lang, 'reception', session.sessionId) : ''} tail="down-left" className={styles.bubble} delay={900} />
 
-        <div className={styles.column}>
+        <div className={styles.column} data-blocked={available ? undefined : ''}>
           <div className={styles.copy}>
-            <h1 className={styles.title}>{l.title}</h1>
-            <p className={styles.lead}>{l.lead}</p>
+            <h1 className={styles.title}>{available ? l.title : t.delivery.unavailable}</h1>
+            <p className={styles.lead}>{available ? l.lead : t.delivery.unavailableDetail}</p>
           </div>
 
-          <ol className={styles.seats} aria-label={l.seats}>
+          {available && <ol className={styles.seats} aria-label={l.seats}>
             {SEATS.map((seat) => {
               const s = session.seats.find((x) => x.seat === seat);
               return (
@@ -59,28 +64,28 @@ export function Lobby({ session, joinUrl, joinCode, send }: { session: SessionVi
                 </li>
               );
             })}
-          </ol>
+          </ol>}
         </div>
 
         {/* The counter carries the shared room status, games and language controls. */}
         <div className={styles.foot}>
           <p className={styles.status} role="status">
-            {taken < 2 ? l.needTwo(taken, MAX_PLAYERS) : l.canStartSelf(taken, MAX_PLAYERS)}
+            {error || (available ? occupancy : '')}
           </p>
-          <p className={styles.games}>
-            {GAME_IDS.map((g) => <span key={g}>{t.games[g].verb}</span>)}
-          </p>
+          {available && <p className={styles.games}>
+            {games.map((g) => <span key={g}>{t.games[g].verb}</span>)}
+          </p>}
           {/* The notebook's language, chosen here between rounds; each phone chooses its own. */}
-          <div className={styles.langs} role="radiogroup" aria-label={l.language}>
+          <RadioGroup className={styles.langs} aria-label={l.language}>
             {LANGS.map((code: Lang) => (
-              <button key={code} type="button" role="radio" aria-checked={code === lang} lang={code} className={styles.lang} onClick={() => send({ c: 'set-lang', lang: code })}>
+              <button key={code} type="button" role="radio" aria-checked={code === lang} tabIndex={radioTab(code === lang, true, false)} lang={code} className={styles.lang} onClick={async () => { const reply = await send({ c: 'set-lang', lang: code }); setError(reply.ok ? '' : (reply.code && t.reject[reply.code]) || t.common.retry); }}>
                 {LANG_NAME[code]}
               </button>
             ))}
-          </div>
+          </RadioGroup>
         </div>
 
-        <div className={styles.plate} data-full={full ? '' : undefined}>
+        {available && <div className={styles.plate} data-full={full ? '' : undefined}>
           {full ? (
             <div className={styles.full}>
               <p className={styles.fullTitle}>{l.full}</p>
@@ -99,7 +104,7 @@ export function Lobby({ session, joinUrl, joinCode, send }: { session: SessionVi
               </p>
             </>
           )}
-        </div>
+        </div>}
       </div>
     </section>
   );

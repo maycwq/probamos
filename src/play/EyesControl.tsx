@@ -1,3 +1,6 @@
+import { useDraft } from '../net/useDraft.ts';
+import { DraftStatus } from './DraftStatus.tsx';
+import { RadioGroup, radioTab } from '../ui/RadioGroup.tsx';
 import { useT } from '../i18n/lang.tsx';
 import { useState } from 'react';
 import type { Command, EyesAnswer, EyesPublic, Reply, SessionView, YouView } from '../shared/protocol.ts';
@@ -20,6 +23,7 @@ export function EyesControl({ session, you, now, send }: { session: SessionView;
   const [error, setError] = useState('');
   const committed = you.committed as EyesAnswer | undefined;
   const t = useT();
+  const delivery = useDraft(challenge.challengeId, selected === null ? undefined : { position: selected }, you.pending, session.phase === 'active' && now >= data.changeEndsAt && !challenge.closed && now <= challenge.deadlineAt! && !committed, send);
   const header = (
     <p className={styles.folio}>
       <span>{t.games.eyes.name}</span>
@@ -38,9 +42,9 @@ export function EyesControl({ session, you, now, send }: { session: SessionView;
         <RevealLine
           right={right}
           title={mine === null || mine === undefined ? t.eyes.noAnswer : right ? t.eyes.right : t.eyes.wrong}
-          detail={t.eyes.changed(data.reveal.correct + 1, SWEETS[data.sweets[data.reveal.correct]].name)}
+          detail={[mine != null && !right ? `${t.delivery.last} ${t.delivery.position} ${mine + 1}.` : null, t.eyes.changed(data.reveal.correct + 1, SWEETS[data.sweets[data.reveal.correct]].name)].filter(Boolean).join(' ')}
           points={you.lastPoints}
-          seed={challenge.number}
+          session={session} you={you} now={now}
         />
       </main>
     );
@@ -65,7 +69,7 @@ export function EyesControl({ session, you, now, send }: { session: SessionView;
     return (
       <main className={styles.screen}>
         {header}
-        <Committed
+        <Committed session={session} you={you}
           title={t.eyes.committed(committed.position + 1)}
           detail={t.eyes.locked}
         />
@@ -83,7 +87,7 @@ export function EyesControl({ session, you, now, send }: { session: SessionView;
         <TimeLeft now={now} endsAt={challenge.deadlineAt!} total={session.timings.eyesAnswer} label={t.eyes.answerTime} />
       </div>
       {/* The three positions as the vitrine's price tags, in the stage's order. */}
-      <div className={`${styles.field} ${controls.shelf}`} data-tone="lilac" role="radiogroup" aria-label={t.eyes.group}>
+      <RadioGroup className={`${styles.field} ${controls.shelf}`} data-tone="lilac" aria-label={t.eyes.group}>
         {data.sweets.map((sweet, i) => {
           const position = i as 0 | 1 | 2;
           return (
@@ -92,12 +96,12 @@ export function EyesControl({ session, you, now, send }: { session: SessionView;
               type="button"
               role="radio"
               aria-checked={selected === position}
+              tabIndex={radioTab(selected === position, selected !== null, position === 0)}
               className={controls.position}
               disabled={closed || busy}
               onClick={() => {
                 setSelected(position);
                 setError('');
-                void send({ c: 'draft', challengeId: challenge.challengeId, payload: { position } });
               }}
             >
               <span className={controls.number}>{position + 1}</span>
@@ -105,8 +109,9 @@ export function EyesControl({ session, you, now, send }: { session: SessionView;
             </button>
           );
         })}
-      </div>
+      </RadioGroup>
       <p className={styles.quiet}>{t.eyes.hint}</p>
+      {selected !== null && <DraftStatus {...delivery} closed={closed} />}
       {selected !== null && (
         <div className={styles.actions}>
           {error && <p className={styles.error} role="alert">{error}</p>}

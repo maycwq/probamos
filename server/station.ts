@@ -14,6 +14,7 @@ import type { Timings } from '../src/shared/timings.ts';
 import type { Clock } from './clock.ts';
 import type { ContentCatalog } from './content/types.ts';
 import { createBancadaEngine } from './games/bancada.ts';
+import { CardDealer } from './games/card-dealer.ts';
 import { createCardsEngine } from './games/cards.ts';
 import { createEyesEngine } from './games/eyes.ts';
 import type { GameEngine } from './games/types.ts';
@@ -50,6 +51,7 @@ export interface Connection {
 
 export class Station {
   private readonly o: StationOptions;
+  private readonly cardDealer: CardDealer;
   private readonly engines: Record<GameId, GameEngine>;
   private readonly connections = new Set<Connection>();
   /** Ended sessions stay known so an old credential gets a clear "ended" answer. */
@@ -61,6 +63,8 @@ export class Station {
   constructor(options: StationOptions) {
     this.lang = options.lang ?? 'pt';
     this.o = options;
+    const random = options.random;
+    this.cardDealer = new CardDealer(random && (limit => Math.floor(random() * limit)));
     this.engines = {
       eyes: createEyesEngine(options.catalog.eyes),
       bancada: createBancadaEngine(options.catalog.bancada),
@@ -80,6 +84,7 @@ export class Station {
       timings: this.o.timings,
       cardsCount: this.o.cardsCount,
       engines: this.engines,
+      cardDealer: this.cardDealer,
       allowedContent: this.o.allowedContent,
       clock: this.o.clock,
       random: this.o.random ?? Math.random,
@@ -174,7 +179,7 @@ export class Station {
       const session = this.sessions.get(hello.resume.sessionId);
       if (!session || session.isTerminal()) {
         // A round from before a restart, or one that has ended.
-        connection.send({ t: 'reset', reason: 'session-ended' });
+        connection.send({ t: 'reset', reason: session ? 'session-ended' : 'unknown', ended: session?.view('play').session.endedReason });
       } else if (!session.checkToken(hello.resume.participantId, hello.resume.token)) {
         connection.send({ t: 'reset', reason: 'removed' });
       } else {
@@ -258,9 +263,9 @@ export class Station {
         return { role, session: view, you };
       }
       if (!connection.joinCode) return { role, session: null, join: { status: 'unknown' } };
-      if (!session || session.joinCode !== connection.joinCode) return { role, session: null, join: { status: 'unknown' } };
-      const status = session.joinOpen ? 'open' : session.phase === 'lobby' ? 'full' : 'closed';
-      return { role, session: status === 'open' ? session.view('play').session : null, join: { status } };
+      if (!session || session.joinCode !== connection.joinCode) return { role, session: null, join: { code: connection.joinCode, status: 'unknown' } };
+      const status = session.phase === 'lobby' && !session.eligibleGames.length ? 'unavailable' : session.joinOpen ? 'open' : session.phase === 'lobby' ? 'full' : 'closed';
+      return { role, session: status === 'open' ? session.view('play').session : null, join: { code: connection.joinCode, status } };
     }
 
     // One origin for every link the stage shows: the configured public address, or in
@@ -272,7 +277,7 @@ export class Station {
       session: session ? session.view('stage').session : null,
       publicOrigin,
       joinUrl: session && session.joinOpen && publicOrigin ? joinUrl(publicOrigin, session.joinCode) : undefined,
-      joinCode: session?.joinCode,
+      joinCode: session?.joinOpen ? session.joinCode : undefined,
       lang: this.lang,
     };
   }

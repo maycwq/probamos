@@ -15,7 +15,9 @@ import {
 import { fallbackNickname, SEATS, type SeatIndex } from '../src/shared/seats.ts';
 import type { Timings } from '../src/shared/timings.ts';
 import type { Clock } from './clock.ts';
+import { eligibleGames } from './content/readiness.ts';
 import type { Pool } from './content/types.ts';
+import type { CardDealer } from './games/card-dealer.ts';
 import type { Audience, ChallengeRun, GameEngine } from './games/types.ts';
 
 export type Actor = { role: 'play'; participantId: string } | { role: 'stage' };
@@ -25,6 +27,7 @@ export interface SessionOptions {
   joinCode: string;
   timings: Timings;
   cardsCount: number;
+  cardDealer: CardDealer;
   engines: Record<GameId, GameEngine>;
   allowedContent: ReadonlySet<ContentStatus>;
   clock: Clock;
@@ -79,6 +82,13 @@ function shortCode(length: number): string {
   }
 }
 
+function leaveImpact(phase: SessionPhase): 'seat' | 'group' | 'match' | 'finished' {
+  if (phase === 'lobby') return 'seat';
+  if (phase === 'voting' || phase === 'ready') return 'group';
+  if (phase === 'closed' || phase === 'cancelled' || phase === 'result') return 'finished';
+  return 'match';
+}
+
 export class Session {
   readonly sessionId: string;
   readonly joinCode: string;
@@ -96,6 +106,7 @@ export class Session {
   private regularTotal = 0;
   private tiebreakDone = 0;
   private tiebreakGroup: string[] = [];
+  private drawCard?: () => string | undefined;
   private usedContent = new Set<string>();
   private challenge?: ChallengeRun;
   private pendingAcks = new Set<string>();
@@ -115,7 +126,10 @@ export class Session {
   private replies = new Map<string, Reply>();
   private notifyQueued = false;
 
+  readonly eligibleGames: GameId[];
+
   constructor(options: SessionOptions) {
+    this.eligibleGames = eligibleGames(options.engines, options.allowedContent, options.cardsCount);
     this.o = options;
     this.sessionId = options.sessionId;
     this.joinCode = options.joinCode;
@@ -132,7 +146,7 @@ export class Session {
   }
 
   get joinOpen(): boolean {
-    return this.phase === 'lobby' && this.participants.length < MAX_PLAYERS;
+    return this.phase === 'lobby' && this.participants.length < MAX_PLAYERS && this.eligibleGames.length > 0;
   }
 
   participant(participantId: string): Participant | undefined {
@@ -154,6 +168,7 @@ export class Session {
       phase: this.phase,
       pausedFrom: this.pause?.from,
       joinOpen: this.joinOpen,
+      eligibleGames: this.eligibleGames,
       seats: this.participants.map((p) => ({
         seat: p.seat,
         participantId: p.participantId,
@@ -225,6 +240,7 @@ export class Session {
   join(nickname: string): { ok: true; participant: Participant } | { ok: false; code: RejectCode; message: string } {
     if (this.isTerminal()) return { ok: false, code: 'session-ended', message: 'Esta rodada já terminou.' };
     if (this.phase !== 'lobby') return { ok: false, code: 'join-closed', message: 'O grupo desta rodada já fechou.' };
+    if (!this.eligibleGames.length) return { ok: false, code: 'not-eligible', message: 'Nenhum jogo tem conteúdo liberado.' };
     const seat = SEATS.find((s) => !this.participants.some((p) => p.seat === s));
     if (seat === undefined || this.participants.length >= MAX_PLAYERS) {
       return { ok: false, code: 'full', message: 'A mesa já está completa.' };
@@ -352,6 +368,8 @@ export class Session {
           return ok();
         }
         case 'leave':
+          // A queued exit must still have the consequence the person saw in the sheet.
+          if (cmd.from && leaveImpact(cmd.from) !== leaveImpact(this.phase)) return no('wrong-phase', 'A rodada mudou.');
           this.leave(p);
           return ok();
         case 'vote': {
@@ -408,7 +426,7 @@ export class Session {
     if (this.phase !== 'lobby') return no('wrong-phase', 'O grupo já está fechado.');
     if (this.participants.length < MIN_PLAYERS) return no('need-players', `São precisos pelo menos ${MIN_PLAYERS} participantes.`);
     if (!this.participants.every((p) => p.connected)) return no('not-connected', 'Alguém da mesa está desconectado.');
-    const eligible = this.eligibleGames();
+    const eligible = this.eligibleGames;
     if (!eligible.length) return no('not-eligible', 'Nenhum jogo tem conteúdo liberado.');
     for (const handle of this.lobbyTimers.values()) this.o.clock.clearTimeout(handle);
     this.lobbyTimers.clear();
@@ -417,14 +435,6 @@ export class Session {
     this.setTimer(this.o.timings.voteWindow, () => this.closeVote());
     this.touch();
     return { t: 'reply', eventId, ok: true };
-  }
-
-  private eligibleGames(): GameId[] {
-    return GAME_IDS.filter((game) => {
-      const needed = regularRoundCount(game, this.o.cardsCount);
-      const usable = this.o.engines[game].entries().filter((e) => e.pool === 'regular' && this.o.allowedContent.has(e.status));
-      return usable.length >= needed;
-    });
   }
 
   private closeVote(): void {
@@ -481,6 +491,10 @@ export class Session {
     const game = this.game!;
     this.clearTimer();
     this.regularTotal = regularRoundCount(game, this.o.cardsCount);
+    if (game === 'cards') {
+      const eligible = this.o.engines.cards.entries().filter(entry => this.o.allowedContent.has(entry.status));
+      this.drawCard = this.o.cardDealer.deal(eligible.map(entry => entry.id));
+    }
     this.stageOfRounds = 'regular';
     this.prepareNext('regular');
   }
@@ -499,7 +513,7 @@ export class Session {
     const preference: Pool[] =
       mode === 'replacement' ? ['reserve', tiebreak ? 'tiebreak' : 'regular', tiebreak ? 'regular' : 'tiebreak']
       : tiebreak ? ['tiebreak', 'reserve', 'regular'] : ['regular', 'reserve'];
-    const contentId = this.pick(preference);
+    const contentId = this.drawCard ? this.drawCard() : this.pick(preference);
     if (!contentId) {
       this.cancel('no-content');
       return;
@@ -605,16 +619,19 @@ export class Session {
       const clean = engine.validateDraft(run, placements);
       if (!clean) return no('invalid-answer', 'Montagem inválida.');
       run.drafts.set(p.participantId, clean);
-      return { t: 'reply', eventId, ok: true };
+      return { t: 'reply', eventId, ok: true, draft: { challengeId, receivedAt: now, payload: { placements: clean } } };
+    }
+    // Clearing a real text draft is accepted; malformed payloads must not erase it.
+    if (run.game === 'cards' && typeof (payload as { guess?: unknown } | null)?.guess === 'string' && !(payload as { guess: string }).guess.trim()) {
+      run.pending.delete(p.participantId);
+      return { t: 'reply', eventId, ok: true, draft: { challengeId, receivedAt: now, payload: { guess: '' } } };
     }
     const valid = engine.validate(run, payload);
     if (!valid) {
-      // An emptied answer is no answer.
-      run.pending.delete(p.participantId);
       return no('invalid-answer', 'Resposta incompleta.');
     }
     run.pending.set(p.participantId, { ...valid, at: now });
-    return { t: 'reply', eventId, ok: true };
+    return { t: 'reply', eventId, ok: true, draft: { challengeId, receivedAt: now, payload: valid.payload } };
   }
 
   private closeChallenge(): void {

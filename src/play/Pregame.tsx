@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { RadioGroup, radioTab } from '../ui/RadioGroup.tsx';
+import { useRef, useState } from 'react';
 import { EmptySeat, Marker } from '../art/Marker.tsx';
 import { GAME_SURFACE } from '../copy.ts';
 import { listNames, useLang, useT } from '../i18n/lang.tsx';
@@ -79,7 +80,7 @@ export function Lobby({ session, you, send }: { session: SessionView; you: YouVi
         })}
       </ul>
       {others.length === 0 && <p className={styles.quiet}>{t.lobby.nobody}</p>}
-      {session.seats.length >= MIN_PLAYERS ? (
+      {session.eligibleGames?.length === 0 ? <p role="status" className={styles.lead}>{t.delivery.unavailable} {t.delivery.unavailableDetail}</p> : session.seats.length >= MIN_PLAYERS ? (
         <div className={styles.actions}>
           <p className={styles.quiet} role="status">{t.lobby.selfTwo}</p>
           {startError && <p className={styles.error} role="alert">{startError}</p>}
@@ -107,9 +108,10 @@ export function Lobby({ session, you, send }: { session: SessionView; you: YouVi
 export function Voting({ session, you, now, send }: { session: SessionView; you: YouView; now: number; send: Send }) {
   const vote = session.vote!;
   const [pending, setPending] = useState<string | null>(null);
+  const request = useRef(0);
+  const [voteError, setVoteError] = useState('');
   const waiting = session.seats.filter((s) => !s.voted).map((s) => s.nickname);
   const t = useT();
-  const lang = useLang();
   return (
     <main className={styles.screen}>
       <p className={styles.folio}><span>{t.vote.time}</span></p>
@@ -117,7 +119,8 @@ export function Voting({ session, you, now, send }: { session: SessionView; you:
       <div className={styles.clock}>
         <TimeLeft now={now} endsAt={vote.deadlineAt} total={session.timings.voteWindow} label={t.vote.time} />
       </div>
-      <div className={pre.options} role="radiogroup" aria-label={t.vote.group}>
+      {voteError && <p role="alert" className={styles.error}>{voteError}</p>}
+      <RadioGroup className={pre.options} aria-label={t.vote.group}>
         {GAME_IDS.map((game) => {
           const copy = t.games[game];
           const eligible = vote.eligible.includes(game);
@@ -128,27 +131,31 @@ export function Voting({ session, you, now, send }: { session: SessionView; you:
               type="button"
               role="radio"
               aria-checked={chosen}
+              tabIndex={radioTab(chosen, !!(pending ?? you.vote), game === vote.eligible[0])}
               disabled={!eligible}
               className={pre.option}
               data-surface={GAME_SURFACE[game]}
               onClick={async () => {
+                const attempt = ++request.current;
                 setPending(game);
-                await send({ c: 'vote', gameId: game });
+                const reply = await send({ c: 'vote', gameId: game });
+                if (attempt !== request.current) return;
+                setVoteError(reply.ok ? '' : (reply.code && t.reject[reply.code]) || t.common.retry);
                 setPending(null);
               }}
             >
               <span className={pre.optionVerb}>{copy.verb}</span>
-              <span className={pre.optionName}>{copy.name}</span>
-              <span className={pre.optionState}>{!eligible ? t.vote.off : chosen ? (pending ? t.vote.registering : t.vote.yours) : game === 'cards' && lang !== 'pt' ? t.answersInPt : ''}</span>
+              <span className={pre.optionName}>{copy.name}{game === 'cards' ? ` · ${t.answersInPt}` : ''}</span>
+              <span className={pre.optionState}>{!eligible ? t.vote.off : chosen ? (pending ? t.vote.registering : t.vote.yours) : ''}</span>
               <span className={pre.radio} aria-hidden="true">
                 <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
               </span>
             </button>
           );
         })}
-      </div>
+      </RadioGroup>
       <p className={styles.quiet} role="status">
-        {you.vote ? t.vote.canChange : t.vote.secret}
+        {t.delivery.voteCloses} {you.vote ? t.vote.canChange : t.vote.secret}
         {waiting.length > 0 && you.vote ? t.vote.missing(listNames(waiting, t)) : ''}
       </p>
     </main>

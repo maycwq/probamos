@@ -12,6 +12,7 @@
 
 .card {
   display: grid;
+  container-type: inline-size;
   justify-items: center;
   gap: var(--space-12);
   padding: var(--space-24) var(--space-16) var(--space-32);
@@ -35,7 +36,7 @@
 }
 
 .verb {
-  font: 900 clamp(36px, 12vw, 50px) / 1 var(--font);
+  font: 900 min(50px, calc(151cqi / var(--letters))) / 1 var(--font);
   letter-spacing: -0.01em;
   text-transform: uppercase;
   overflow-wrap: anywhere;
@@ -56,6 +57,11 @@
   background: var(--guava);
   box-shadow: 0 6px 0 var(--rose);
   transform: rotate(1deg);
+}
+
+.illustration {
+  width: 100%;
+  height: clamp(112px, 22svh, 200px);
 }
 
 .verbSmall {

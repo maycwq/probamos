@@ -3,7 +3,7 @@ import { Ramiro } from '../art/Ramiro.tsx';
 import { FarewellScene } from '../art/FarewellScene.tsx';
 import { Wordmark } from '../art/Wordmark.tsx';
 import { useLang, useT } from '../i18n/lang.tsx';
-import { ramiroLine } from '../i18n/ramiro.ts';
+import { ramiroScene } from '../i18n/ramiro.ts';
 import type { SessionView } from '../shared/protocol.ts';
 import styles from './End.module.css';
 
@@ -30,7 +30,7 @@ export function End({ session }: { session: SessionView }) {
         <div className={styles.message} role="status">
           <Wordmark className={styles.mark} />
           <h1 className={styles.thanks}>{e.thanks}</h1>
-          <p className={styles.farewellLine} aria-hidden="true"><SpeechText line={ramiroLine(lang, 'closing-group')} /></p>
+          <p className={styles.farewellLine}><SpeechText line={ramiroScene(lang, session, 'farewell')?.line ?? ''} /></p>
           <p className={styles.farewellNext}>{e.next}</p>
         </div>
       </div>

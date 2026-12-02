@@ -29,6 +29,29 @@ function scores(env: Env) {
 }
 
 describe('entry and lobby', () => {
+  it('blocks entry and hides the invitation when the approved catalog has no game', () => {
+    const { station, session, stage } = setup({ approvedOnly: true, publicUrl: 'https://example.org' });
+    const phone = new TestClient(station, 'play').hello({ joinCode: session.joinCode });
+    expect(stage.view().session?.eligibleGames).toEqual([]);
+    expect(stage.view().joinUrl).toBeUndefined();
+    expect(stage.view().joinCode).toBeUndefined();
+    expect(phone.view().join?.status).toBe('unavailable');
+    expect(phone.send({ c: 'join', nickname: 'Ana', joinCode: session.joinCode }).code).toBe('not-eligible');
+    expect(session.view('stage').session.seats).toHaveLength(0);
+  });
+
+  it('shares the same partial catalog at entry and voting', () => {
+    const env = setup({ cardsCount: 33 });
+    expect(env.stage.view().session?.eligibleGames).toEqual(['eyes', 'bancada']);
+    const a = env.phone('Ana');
+    env.phone('Bruno');
+    expectOk(env.lock());
+    expect(a.view().session?.vote?.eligible).toEqual(['eyes', 'bancada']);
+    expect(a.send({ c: 'leave', from: 'lobby' }).code).toBe('wrong-phase');
+    expect(a.send({ c: 'vote', gameId: 'cards' }).code).toBe('not-eligible');
+    expect(env.phase()).toBe('voting');
+  });
+
   it('gives each phone a seat, marker letter and a private credential', () => {
     const env = setup();
     const a = env.phone('Ana');
@@ -402,20 +425,13 @@ describe('cartas de verbos culinários', () => {
   });
 
   it('gives the stage, and only the stage, the illustration to preload before the flip', () => {
-    const card = CARDS_CATALOG.find((c) => c.pool === 'regular')!;
-    const original = { ref: card.illustrationRef, status: card.illustrationStatus };
-    for (const c of CARDS_CATALOG) Object.assign(c, { illustrationRef: `/art/cards/${c.cardId}.svg` });
-    try {
-      const env = setup();
-      const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
-      env.startGame([a, b], 'cards');
-      const stageData = env.stage.view().session!.challenge!.data as CardsPublic;
-      expect(stageData.illustrationPreload).toMatch(/^\/art\/cards\//);
-      expect((a.view().session!.challenge!.data as CardsPublic).illustrationPreload).toBeUndefined();
-      expect(JSON.stringify(a.view())).not.toContain('/art/cards/');
-    } finally {
-      for (const c of CARDS_CATALOG) Object.assign(c, { illustrationRef: original.ref });
-    }
+    const env = setup();
+    const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
+    env.startGame([a, b], 'cards');
+    const stageData = env.stage.view().session!.challenge!.data as CardsPublic;
+    expect(stageData.illustrationPreload).toBe(CARDS_CATALOG.find(card => card.cardId === stageData.card.cardId)!.illustrationRef);
+    expect((a.view().session!.challenge!.data as CardsPublic).illustrationPreload).toBeUndefined();
+    expect(JSON.stringify(a.view())).not.toContain('/art/cards/');
   });
 
   it('limits guesses to one line of 60 characters', () => {
@@ -428,6 +444,31 @@ describe('cartas de verbos culinários', () => {
     const stored = a.view().you!.committed as { guess: string };
     expect(stored.guess).not.toContain('\n');
     expect(stored.guess.length).toBeLessThanOrEqual(60);
+  });
+
+  it('keeps the same private deck across a phone reload and reaches exhaustion without recycling a verb', () => {
+    const env = setup({ cardsCount: 32 });
+    const a = env.phone('Ana');
+    const b = env.phone('Bruno');
+    env.startGame([a, b], 'cards');
+    const resume = a.resume!;
+    const challenge = env.stage.view().session!.challenge!;
+    a.disconnect();
+    const back = new TestClient(env.station, 'play').hello({ resume });
+    expect(back.view().session!.challenge!.challengeId).toBe(challenge.challengeId);
+    const seen = new Set<string>();
+    for (let n = 0; n < 32; n++) {
+      const current = card(env);
+      for (const phone of [back, b]) {
+        const data = phone.view().session!.challenge!.data as CardsPublic;
+        expect(data).toEqual({ game: 'cards', card: current });
+      }
+      expect(seen.has(current.cardId)).toBe(false);
+      seen.add(current.cardId);
+      playCard(env, [back, b], ['?', '?']);
+    }
+    expect(seen.size).toBe(32);
+    expect(env.stage.view().session!.endedReason).toBe('no-content');
   });
 
   it('breaks a cards tie with extra cards among the leaders', () => {
@@ -826,7 +867,13 @@ describe('what stands when time runs out counts', () => {
     const right = CARDS_CATALOG.find((c) => c.cardId === (env.stage.view().session!.challenge!.data as CardsPublic).card.cardId)!.acceptedPt[0]!;
     expectOk(a.send({ c: 'draft', challengeId, payload: { guess: right } }));
     expectOk(b.send({ c: 'draft', challengeId, payload: { guess: right } }));
-    expect(b.send({ c: 'draft', challengeId, payload: { guess: '' } }).code).toBe('invalid-answer');
+    const clear = { c: 'draft', challengeId, payload: { guess: '' } } as const;
+    const receipt = expectOk(b.send(clear, 'clear'));
+    expect(receipt.draft).toEqual({ payload: { guess: '' }, receivedAt: env.clock.now(), challengeId });
+    expect(a.send({ c: 'draft', challengeId, payload: { position: 0 } }).code).toBe('invalid-answer');
+    expect(a.view().you?.pending).toEqual({ guess: right });
+    expect(b.send(clear, 'clear')).toEqual(receipt);
+    expect(env.stage.view().session?.challenge?.data).not.toHaveProperty('reveal');
     env.clock.advance(T.cardsGuess);
     expect(scores(env)).toEqual([1, 0]);
   });

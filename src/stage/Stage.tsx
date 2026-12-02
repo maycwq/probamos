@@ -58,7 +58,7 @@ export function Stage() {
   if (session && view) {
     switch (session.phase) {
       case 'lobby':
-        scene = <Lobby session={session} joinUrl={view.joinUrl} joinCode={view.joinCode} send={station.send} />;
+        scene = station.status !== 'open' ? <div className={styles.opening} role="status">{t.stage.offline}</div> : <Lobby session={session} joinUrl={view.joinUrl} joinCode={view.joinCode} send={station.send} />;
         break;
       case 'voting':
         scene = <Vote session={session} now={now} />;
@@ -87,7 +87,7 @@ export function Stage() {
   return (
     <LangProvider lang={lang}><div className={styles.stage} lang={LANG_TAG[lang]}>
       {scene}
-      {station.status !== 'open' && (
+      {station.status !== 'open' && session?.phase !== 'lobby' && (
         <p className={styles.link} role="status">
           {t.stage.offline}
         </p>
