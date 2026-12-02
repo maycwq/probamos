@@ -91,7 +91,7 @@ Nothing below exists in the Figma library. Each piece is built from flat shapes 
 
 Props never include sweets: in ojos and la bancada an extra sweet in the room could be mistaken for part of the challenge.
 
-The action illustrations for the cards will be supplied. To integrate one, place it in `public/art/cards/`, set `illustrationRef` and `illustrationStatus: 'approved'` on the card in `server/content/cards.ts`. The stage already preloads it during preparation; phones never receive it before the flip.
+The 32 independent action masters live under `Illustration / Cocina / [verbo]` in [03 · brand assets](https://www.figma.com/design/tl4WTXeOWDWKUZEbFZyDiG/?node-id=706-25580). The exports in `public/art/cards/` retain the component viewBox, paths and internal artwork, with the surrounding library board removed. The server catalog binds a stable card ID to its SVG. The stage decodes the current action in preparation. Both surfaces fit the original composition inside a reserved area on the guava back. Their HTML supplies the words and the flip. The Portuguese image description identifies the illustrated action. The verb-to-node and file digest record is in `server/test/card-masters.json`.
 
 ## outside references
 

@@ -14,6 +14,7 @@ import type { Timings } from '../src/shared/timings.ts';
 import type { Clock } from './clock.ts';
 import type { ContentCatalog } from './content/types.ts';
 import { createBancadaEngine } from './games/bancada.ts';
+import { CardDealer } from './games/card-dealer.ts';
 import { createCardsEngine } from './games/cards.ts';
 import { createEyesEngine } from './games/eyes.ts';
 import type { GameEngine } from './games/types.ts';
@@ -50,6 +51,7 @@ export interface Connection {
 
 export class Station {
   private readonly o: StationOptions;
+  private readonly cardDealer: CardDealer;
   private readonly engines: Record<GameId, GameEngine>;
   private readonly connections = new Set<Connection>();
   /** Ended sessions stay known so an old credential gets a clear "ended" answer. */
@@ -61,6 +63,8 @@ export class Station {
   constructor(options: StationOptions) {
     this.lang = options.lang ?? 'pt';
     this.o = options;
+    const random = options.random;
+    this.cardDealer = new CardDealer(random && (limit => Math.floor(random() * limit)));
     this.engines = {
       eyes: createEyesEngine(options.catalog.eyes),
       bancada: createBancadaEngine(options.catalog.bancada),
@@ -80,6 +84,7 @@ export class Station {
       timings: this.o.timings,
       cardsCount: this.o.cardsCount,
       engines: this.engines,
+      cardDealer: this.cardDealer,
       allowedContent: this.o.allowedContent,
       clock: this.o.clock,
       random: this.o.random ?? Math.random,

@@ -20,9 +20,14 @@ const eligible = eligibleGames(engines, allowed, cardsCount);
 let ready = true;
 console.log(development ? 'Local rehearsal policy: development content admitted. Not fair approval.' : 'Local approved-only catalog. Does not inspect production.');
 for (const game of GAME_IDS) {
-  const counts = poolCounts(engines[game].entries(), allowed);
+  const entries = engines[game].entries();
+  const regular = regularRoundCount(game, cardsCount);
+  const counts = poolCounts(entries, allowed, regular);
   const pools = preparedPools(counts, game, cardsCount);
-  console.log(`${game}: ${eligible.includes(game) ? 'can start' : 'blocked'}; regular ${counts.regular}/${regularRoundCount(game, cardsCount)}, tiebreak ${counts.tiebreak}/3, reserve ${counts.reserve}/2`);
+  const supply = game === 'cards'
+    ? `${entries.filter(entry => allowed.has(entry.status)).length} shared verbs for ${regular} regular, up to 3 tiebreaks and 2 replacements`
+    : `regular ${counts.regular}/${regular}, tiebreak ${counts.tiebreak}/3, reserve ${counts.reserve}/2`;
+  console.log(`${game}: ${eligible.includes(game) ? 'can start' : 'blocked'}; ${supply}`);
   ready &&= pools;
 }
 const localAsset = (ref: string | null) => !!ref && ref.startsWith('/art/') && existsSync(resolve('public', ref.slice(1)));

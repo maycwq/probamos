@@ -61,7 +61,8 @@ When an open point is decided, move it to the decided list. When a decision chan
 
 - **The stage never shows what anyone typed,** not even after the flip. It shows who discovered the meaning; each phone shows its own guess. A wrong guess stays private.
 - **Front cream, back guava, as in the spec's card example.** No ink outline: the card's thickness is a flat edge one tone darker than each face. The turn lifts the card, turns it and sets it down within `cardsFlip`; with reduced motion the faces swap at once.
-- **The back of the card only exists after the window closes,** so the flip cannot show it early. The illustration area says "em produção" until a real illustration exists. Once a card has an approved illustration, the stage receives its reference during preparation and decodes it before ACKing; phones never receive it before the flip.
+- **The stage preloads the current illustration during preparation.** The phones receive the illustration and Portuguese description once the answer window closes, and show them at the end of the flip. A missing image leaves the meaning and individual result readable.
+- **Five regular draws from 32 illustrated verbs.** A shared deck supplies regular, tiebreak and replacement challenges without repeating an exposed verb. The station defers up to five recently dealt verbs in the following match. All draws, including unused future cards, stay on the referee.
 - **The guess field and the confirm button sit in the upper half of the phone** so the virtual keyboard never covers them. Autocorrect and spell check are off: they would change Portuguese words on their own.
 
 ### result
@@ -108,7 +109,7 @@ Taken further, the review's direction leaves nobody to operate the game at all: 
 
 - Approved derived variants for ojos: at least six regular challenges, extras and reserves, with legibility tested at the stand's real distance.
 - Two validated bancada compositions plus extras, tested on 320 to 390 px phones.
-- Verb selection, Portuguese meanings and synonyms, and action illustrations for every card; at least five regular cards, three extras and reserves.
+- Review Portuguese meanings and accepted whole-answer variants for all 32 illustrated verbs. For event readiness approve enough distinct entries for the regular hand, three tiebreaks and two replacements.
 - Real durations for every parameter in `TIMINGS`, measured with visitors.
 - Rooms for an open internet version: each stage with its own round and join code, no station key.
 - Whether the project is non-commercial in the sense of Vercel's Hobby terms (see `docs/hosting.md`).

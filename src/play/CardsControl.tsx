@@ -1,3 +1,5 @@
+import { CardIllustration } from '../art/CardIllustration.tsx';
+import type { CSSProperties } from 'react';
 import { useDraft } from '../net/useDraft.ts';
 import { DraftStatus } from './DraftStatus.tsx';
 import { useT } from '../i18n/lang.tsx';
@@ -44,6 +46,7 @@ export function CardsControl({ session, you, now, send }: { session: SessionView
         {header}
         {/* The card turned: the verb and its meaning, like its back on the stage. */}
         <div className={cards.turned}>
+          <CardIllustration illustration={data.reveal.illustration} className={cards.illustration} />
           <span className={cards.verbSmall} lang="es">{data.card.lemmaEs}</span>
           <span className={cards.meaning} lang="pt-BR">{data.reveal.canonicalPt}</span>
         </div>
@@ -93,7 +96,7 @@ export function CardsControl({ session, you, now, send }: { session: SessionView
       >
         {/* The same card as on the stage, held on its butter table. */}
         <div className={`${styles.field} ${cards.table}`} data-tone="butter">
-          <div className={cards.card}>
+          <div className={cards.card} style={{ '--letters': data.card.lemmaEs.length } as CSSProperties}>
             <span className={cards.question}>{t.delivery.question}</span>
             <span className={cards.verb} lang="es">{data.card.lemmaEs}</span>
           </div>
