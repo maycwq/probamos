@@ -296,7 +296,7 @@ export function BancadaControl({ session, you, now, send }: { session: SessionVi
           </div>
           {/* In the flow, not floating: a floating bar would cover the tray on short phones.
               The last arrangement counts when time runs out, so reaching the button is never required. */}
-          <div className={bancada.flowActions}>
+          <div className={styles.actions}>
             {error && <p className={styles.error} role="alert">{error}</p>}
             <button type="button" className={styles.primary} disabled={!editable} onClick={() => (emptySlots ? setConfirming(true) : confirm())}>
               {busy ? t.common.sending : t.bancada.confirm}

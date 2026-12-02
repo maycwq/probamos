@@ -84,13 +84,13 @@ export function Ended({ ending, onAgain, lang, onLang }: { ending: { reason: Res
   }
   return (
     <div className={styles.phone}>
-      <BrandHeader lang={lang} onLang={onLang} ended />
+      <BrandHeader lang={lang} onLang={onLang} />
       <main className={styles.screen}>
         <h1 className={styles.command}>{title}</h1>
         <p className={styles.lead}>{detail}</p>
         {thanked && <PhoneLine act="approve" line={ramiroLine(lang, 'closing-you')} />}
-        <p className={styles.quiet}>{t.outcome.again}</p>
         <div className={styles.actions}>
+          <p className={styles.quiet}>{t.outcome.again}</p>
           <button type="button" className={styles.secondary} onClick={onAgain}>
             {t.outcome.typeCode}
           </button>

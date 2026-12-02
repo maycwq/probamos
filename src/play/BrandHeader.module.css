@@ -1,7 +1,7 @@
 .header {
   display: grid;
   gap: var(--space-16);
-  margin: calc(var(--space-12) + env(safe-area-inset-top)) var(--space-12) 0;
+  margin: calc(var(--space-12) + env(safe-area-inset-top)) var(--phone-gutter) 0;
   padding: var(--space-24) var(--space-16) var(--space-8);
   border-radius: var(--radius-28);
   background: var(--guava);
@@ -10,17 +10,4 @@
 .mark {
   justify-self: center;
   width: clamp(180px, 54vw, 232px);
-}
-
-/* The closing message leads on the released phone. A smaller signature sits
-   directly on the paper, with the same language controls as at entry. */
-.header[data-ended] {
-  padding-top: var(--space-16);
-  border-radius: 0;
-  border-bottom: 1px solid var(--biscuit);
-  background: var(--cream);
-}
-
-.header[data-ended] .mark {
-  width: clamp(160px, 45vw, 192px);
 }
