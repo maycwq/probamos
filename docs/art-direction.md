@@ -6,8 +6,8 @@ The identity comes from the Figma file. This page records how the illustrated un
 
 The horizontal signature uses the [official brand masters](https://www.figma.com/design/tl4WTXeOWDWKUZEbFZyDiG/?node-id=761-4614). The live library names the set `Brand / Wordmark / Horizontal`. The Ink and Cream component nodes are `761:4618` and `761:4620`. Their SVG export is 1389 × 356. Both question marks and the lower stroke belong to the single drawing. Use the intrinsic ratio, a minimum rendered width of 160 px and clearance of at least the upper dot of the opening question mark. The [identity presentation](https://www.figma.com/design/tl4WTXeOWDWKUZEbFZyDiG/?node-id=10-3) describes the colour pairings and protection area.
 
-- The entry header puts Ink on Guava above the language controls. The released phone uses a smaller Ink signature directly on Cream so the closing instruction leads. Both layouts share `BrandHeader`.
-- The stage gives the horizontal signature its own space above Ramiro at reception and scales it down again for the closing title. During voting, play, reveals and scoring the available space belongs to the game.
+- Entry, manual code and the released phone use the same `BrandHeader`: Ink on Guava, one centred wordmark and four equal language targets. Inside a match the identity bar reserves its height even when the leave action disappears. The screen owns its page margins, rhythm and bottom safe area. End actions share a flow-based footer, so a short screen can scroll to them without covering the game controls.
+- The stage gives the horizontal signature its own space above Ramiro at reception. At farewell the signature and the closing title sit together on the illustrated cream arch. During voting, play, reveals and scoring the available space belongs to the game.
 - The SVG favicon and the 16, 32 and 48 px PNG frames in `favicon.ico` derive from the Guava browser master (`761:4627`). The 180 px Apple touch icon derives from the full-bleed standard app master (`770:13349`). The site currently has no install manifest or service worker.
 
 ## the language of the masters
@@ -116,3 +116,9 @@ The action illustrations for the cards will be supplied. To integrate one, place
 | Planetoño by tubik | the case page | each step of a sequence has its own intensity | the lobby prepares, the lead-in builds, the challenge focuses, the reveal satisfies, the result is the one ink screen | three.js, Rive, scroll-driven 3D |
 
 Awards were not taken as evidence of usability. Each principle had to fit the rules, the phones people bring to a fair, the palette's contrast rules and the cost of building and testing it.
+
+## reception and farewell scenes
+
+The lobby uses the native vector group [782:15410](https://www.figma.com/design/tl4WTXeOWDWKUZEbFZyDiG/?node-id=782-15410) as a single external SVG. Both the background and HTML regions scale inside the same 1672 × 941 rectangle. Wider or taller displays keep the complete set. The left column hosts the live Ramiro pose, the middle arch holds the invitation and seats, and the right arch frames a dynamically generated opaque QR with a four-module quiet zone. The occupancy and language controls sit on the counter front. The lobby still works on its solid fallback while the drawing is unavailable.
+
+The thank-you page uses the independent 1920 × 1080 scenery from [the interactive poster handoff](https://www.figma.com/design/tl4WTXeOWDWKUZEbFZyDiG/?node-id=797-11515), component `795:4601`. Its Ramiro belongs to the vector. Widescreen puts live text in the paper arch. Portrait stage layouts flow the message above the scene. On the participant's phone the arch holds the release message, with the next-round instruction beside its action. Cancellation and departure retain their distinct functional copy. Neither drawing contains a rasterized UI, translated text or navigation.

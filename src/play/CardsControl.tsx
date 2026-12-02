@@ -128,10 +128,12 @@ export function CardsControl({ session, you, now, send }: { session: SessionView
             {t.cards.help}{t.answersInPt ? ` ${t.answersInPt}` : ''}
           </p>
         </div>
-        {error && <p className={styles.error} role="alert">{error}</p>}
-        <button type="submit" className={styles.primary} disabled={!clean || busy || closed}>
-          {busy ? t.common.sending : t.cards.confirm}
-        </button>
+        <div className={styles.actions}>
+          {error && <p className={styles.error} role="alert">{error}</p>}
+          <button type="submit" className={styles.primary} disabled={!clean || busy || closed}>
+            {busy ? t.common.sending : t.cards.confirm}
+          </button>
+        </div>
       </form>
     </main>
   );

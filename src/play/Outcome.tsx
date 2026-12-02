@@ -2,7 +2,8 @@ import { Marker } from '../art/Marker.tsx';
 import { BrandHeader } from './BrandHeader.tsx';
 import { listNames, useLang, useT, type Lang } from '../i18n/lang.tsx';
 import { ramiroLine } from '../i18n/ramiro.ts';
-import { PhoneLine } from '../ui/Speech.tsx';
+import { FarewellScene } from '../art/FarewellScene.tsx';
+import { PhoneLine, SpeechText } from '../ui/Speech.tsx';
 import type { Reset, SessionView, YouView } from '../shared/protocol.ts';
 import type { SeatIndex } from '../shared/seats.ts';
 import { pauseCopy } from '../stage/Pause.tsx';
@@ -84,13 +85,20 @@ export function Ended({ ending, onAgain, lang, onLang }: { ending: { reason: Res
   }
   return (
     <div className={styles.phone}>
-      <BrandHeader lang={lang} onLang={onLang} ended />
+      <BrandHeader lang={lang} onLang={onLang} />
       <main className={styles.screen}>
         <h1 className={styles.command}>{title}</h1>
-        <p className={styles.lead}>{detail}</p>
-        {thanked && <PhoneLine act="approve" line={ramiroLine(lang, 'closing-you')} />}
-        <p className={styles.quiet}>{t.outcome.again}</p>
+        {thanked ? (
+          <figure className={out.farewell}>
+            <div className={out.illustratedNote}>
+              <FarewellScene />
+              <p className={out.release}>{detail}</p>
+            </div>
+            <figcaption aria-hidden="true"><SpeechText line={ramiroLine(lang, 'closing-you')} /></figcaption>
+          </figure>
+        ) : <p className={styles.lead}>{detail}</p>}
         <div className={styles.actions}>
+          <p className={styles.quiet}>{t.outcome.again}</p>
           <button type="button" className={styles.secondary} onClick={onAgain}>
             {t.outcome.typeCode}
           </button>

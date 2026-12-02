@@ -1,6 +1,8 @@
 .form {
-  display: grid;
-  gap: var(--space-16);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--phone-gap);
 }
 
 /* The card sits on a butter field, slightly turned, with its flat edge one tone darker. */
