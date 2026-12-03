@@ -7,20 +7,25 @@
   background: var(--plum);
 }
 
-/* All regions share the original vector's coordinate system, including on a
-   taller projector. The solid field also works while the illustration loads. */
+/* The arch anchors follow the same cover scale and crop as the illustration. */
 .scene {
+  --set-w: max(100vw, calc(100dvh * 1672 / 941));
+  --set-h: calc(var(--set-w) * 941 / 1672);
+  --crop-x: calc((100vw - var(--set-w)) * .8);
+  --crop-y: calc((100dvh - var(--set-h)) * .32);
   position: relative;
-  width: min(100%, calc(100dvh * 1672 / 941));
-  aspect-ratio: 1672 / 941;
-  background: var(--guava) url('/art/scene/recepcion.svg') center / contain no-repeat;
+  width: 100%;
+  height: 100%;
+  background: var(--guava) url('/art/scene/recepcion.svg') 80% 32% / cover no-repeat;
 }
+
+.window { display: contents; }
 
 .signature {
   position: absolute;
   left: 3.5%;
   top: 6%;
-  width: 22%;
+  width: min(22%, 41dvh);
   padding: 1% 1.6%;
   border-radius: calc(var(--u) * 1.6);
   background: var(--cream);
@@ -46,10 +51,10 @@
 /* Invitation, seats and prize read as one column, top to bottom. */
 .column {
   position: absolute;
-  left: 35.25%;
-  top: 22%;
+  left: calc(var(--crop-x) + var(--set-w) * .354);
+  top: max(4dvh, calc(var(--crop-y) + var(--set-h) * .22));
   bottom: 21%;
-  width: 26.3%;
+  width: calc(var(--set-w) * .276);
   display: flex;
   flex-direction: column;
 }
@@ -70,6 +75,8 @@
 }
 
 .copy {
+  text-align: center;
+  text-wrap: balance;
   container-type: inline-size;
 }
 
@@ -138,10 +145,12 @@
 
 .foot {
   position: absolute;
-  left: 58%;
+  left: 60%;
   bottom: 3.4%;
   width: 30%;
   display: grid;
+  justify-items: center;
+  text-align: center;
   gap: calc(var(--u) * 0.4);
   padding: calc(var(--u) * 0.4) calc(var(--u) * 0.85);
   background: var(--plum);
@@ -163,6 +172,7 @@
 
 .langs {
   display: flex;
+  justify-content: center;
   flex-wrap: wrap;
   gap: calc(var(--u) * 0.3) calc(var(--u) * 0.85);
 }
@@ -191,10 +201,10 @@
 
 .plate {
   position: absolute;
-  left: 73%;
-  top: 9%;
-  width: 21.3%;
-  height: 53%;
+  left: calc(var(--crop-x) + var(--set-w) * .73);
+  top: max(2dvh, calc(var(--crop-y) + var(--set-h) * .09));
+  width: calc(var(--set-w) * .213);
+  height: min(64dvh, calc(var(--set-h) * .53));
   container-type: inline-size;
   display: flex;
   flex-direction: column;
@@ -204,7 +214,7 @@
 }
 
 .qr {
-  width: 78%;
+  width: min(78%, 32dvh);
   flex: none;
   aspect-ratio: 1;
 }
@@ -281,4 +291,69 @@
   max-width: 22%;
   font-size: calc(var(--u) * 1.45);
   z-index: 2;
+}
+
+
+@media (max-aspect-ratio: 3/2) and (min-aspect-ratio: 6/5) {
+  .signature { left: 1.5%; width: 18%; }
+  .ramiro { left: -2%; height: 48%; }
+  .bubble { left: 1%; max-width: 19%; bottom: 58%; }
+  .foot { left: auto; right: 5%; width: 42%; }
+}
+
+@media (max-aspect-ratio: 6/5) {
+  .lobby { display: block; overflow-y: auto; background: var(--cream); }
+  .scene {
+    --u: clamp(6px, 1.25vw, 12px);
+    display: grid;
+    grid-template: 'brand' auto 'invitation' auto 'window' minmax(64vw, 1fr) 'counter' auto / 100%;
+    height: auto;
+    min-height: 100%;
+    background: var(--cream);
+  }
+  .window {
+    grid-area: window;
+    display: block;
+    position: relative;
+    container-type: size;
+    overflow: hidden;
+  }
+  .window::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--guava) url('/art/scene/recepcion.svg') right 35% / max(145cqw, 177.69cqh) auto no-repeat;
+  }
+  .signature, .column, .ramiro, .bubble, .foot, .plate { position: relative; inset: auto; }
+  .signature { grid-area: brand; justify-self: center; margin: 4vw 0 0; padding: 0; width: clamp(160px, 36vw, 300px); }
+  .column { grid-area: invitation; width: auto; margin: 3vw 5vw 4vw; }
+  .title { font-size: clamp(34px, 7vw, 60px); }
+  .lead { font-size: clamp(16px, 2.65vw, 23px); }
+  .seats { margin-top: .7em; }
+  .seatName, .seat:not([data-filled]) .seatName { font-size: clamp(16px, 2.6vw, 22px); }
+  .ramiro { position: absolute; bottom: 0; left: 1%; height: 64%; width: 44%; object-fit: contain; object-position: left bottom; }
+  .bubble { position: absolute; left: 3%; top: 4%; max-width: 36%; font-size: clamp(13px, 2.2vw, 19px); }
+  .plate {
+    --draw-w: max(145cqw, 177.69cqh);
+    --draw-h: calc(var(--draw-w) * 941 / 1672);
+    position: absolute;
+    right: calc(var(--draw-w) * .058);
+    top: max(2%, calc((100% - var(--draw-h)) * .35 + var(--draw-h) * .085));
+    width: calc(var(--draw-w) * .215);
+    height: min(65%, calc(var(--draw-h) * .53));
+  }
+  .qr { width: min(88%, 25cqh); }
+  .manual { font-size: clamp(12px, 2vw, 19px); }
+  .manual strong { font-size: min(16px, calc(100cqi / (var(--chars) * .52))); }
+  .scan { font-size: clamp(14px, 2.5vw, 22px); }
+  .code { font-size: clamp(20px, 4vw, 30px); }
+  .foot { grid-area: counter; width: auto; padding: 2.5vw 5vw max(3vw, 16px); border-radius: 0; }
+  .status, .games, .lang { font-size: clamp(14px, 2.25vw, 19px); }
+  .lang { min-height: 38px; }
+}
+
+@media (min-aspect-ratio: 5/2) {
+  /* The counter falls below the crop. Keep its instructions in the central arch. */
+  .foot { left: 35.4%; bottom: 9%; width: 27.6%; background: none; color: var(--ink); padding: 0; }
+  .qr { width: min(78%, 31dvh); }
 }

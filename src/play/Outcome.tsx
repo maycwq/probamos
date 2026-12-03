@@ -2,8 +2,8 @@ import { Marker } from '../art/Marker.tsx';
 import { BrandHeader } from './BrandHeader.tsx';
 import { listNames, useLang, useT, type Lang } from '../i18n/lang.tsx';
 import { ramiroScene } from '../i18n/ramiro.ts';
-import { FarewellScene } from '../art/FarewellScene.tsx';
-import { PhoneLine, SpeechText } from '../ui/Speech.tsx';
+import { FarewellPoster } from '../art/FarewellPoster.tsx';
+import { PhoneLine } from '../ui/Speech.tsx';
 import type { Reset, SessionView, YouView } from '../shared/protocol.ts';
 import type { SeatIndex } from '../shared/seats.ts';
 import { pauseCopy } from '../stage/Pause.tsx';
@@ -89,28 +89,28 @@ export function Ended({ ending, onAgain, lang, onLang }: { ending: { reason: Res
     thanked = false;
   }
   const farewell = thanked && last ? ramiroScene(lang, last, 'farewell') : null;
+  const again = <button type="button" className={styles.secondary} onClick={onAgain}>{t.outcome.typeCode}</button>;
+  if (thanked) {
+    return (
+      <div className={`${styles.phone} ${out.thanked}`}>
+        <BrandHeader lang={lang} onLang={onLang} />
+        <main className={out.poster}>
+          <FarewellPoster title={title} detail={detail} line={farewell?.line} next={t.outcome.again} action={again} />
+        </main>
+      </div>
+    );
+  }
   return (
     <div className={styles.phone}>
       <BrandHeader lang={lang} onLang={onLang} />
       <main className={styles.screen}>
         <h1 className={styles.command}>{title}</h1>
-        {thanked ? (
-          <figure className={out.farewell}>
-            <div className={out.illustratedNote}>
-              <FarewellScene />
-              <p className={out.release}>{detail}</p>
-            </div>
-            {farewell && <figcaption><SpeechText line={farewell.line} /></figcaption>}
-          </figure>
-        ) : <p className={styles.lead}>{detail}</p>}
+        <p className={styles.lead}>{detail}</p>
         <div className={styles.actions}>
           <p className={styles.quiet}>{t.outcome.again}</p>
-          <button type="button" className={styles.secondary} onClick={onAgain}>
-            {t.outcome.typeCode}
-          </button>
+          {again}
         </div>
       </main>
     </div>
   );
 }
-

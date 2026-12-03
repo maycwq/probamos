@@ -44,9 +44,6 @@ export function Lobby({ session, joinUrl, joinCode, send }: { session: SessionVi
     <section className={styles.lobby} aria-label={l.aria}>
       <div className={styles.scene}>
         <div className={styles.signature}><Wordmark className={styles.mark} /></div>
-        <Ramiro act={available ? 'welcome' : 'wait'} className={styles.ramiro} />
-        <Bubble line={available ? ramiroLine(lang, 'reception', session.sessionId) : ''} tail="down-left" className={styles.bubble} delay={900} />
-
         <div className={styles.column} data-blocked={available ? undefined : ''}>
           <div className={styles.copy}>
             <h1 className={styles.title}>{available ? l.title : t.delivery.unavailable}</h1>
@@ -85,26 +82,30 @@ export function Lobby({ session, joinUrl, joinCode, send }: { session: SessionVi
           </RadioGroup>
         </div>
 
-        {available && <div className={styles.plate} data-full={full ? '' : undefined}>
-          {full ? (
-            <div className={styles.full}>
-              <p className={styles.fullTitle}>{l.full}</p>
-              <p className={styles.fullText}>{l.fullText}</p>
-            </div>
-          ) : (
-            <>
-              <div className={styles.qr} role="img" aria-label={l.qr(url)} dangerouslySetInnerHTML={{ __html: qr }} />
-              <p className={styles.scan}>{l.scan}</p>
-              <p className={styles.manual}>
-                {l.orOpen} <strong style={{ '--chars': typed.length } as CSSProperties}>{typed}</strong> {l.andType}
-              </p>
-              {/* The same five cells the phone shows when the code is typed. */}
-              <p className={styles.code} aria-label={l.code(joinCode?.split('').join(' ') ?? '')}>
-                {(joinCode ?? '').split('').map((ch, i) => <span key={i} aria-hidden="true">{ch}</span>)}
-              </p>
-            </>
-          )}
-        </div>}
+        <div className={styles.window}>
+          <Ramiro act={available ? 'welcome' : 'wait'} className={styles.ramiro} />
+          <Bubble line={available ? ramiroLine(lang, 'reception', session.sessionId) : ''} tail="down-left" className={styles.bubble} delay={900} />
+          {available && <div className={styles.plate} data-full={full ? '' : undefined}>
+            {full ? (
+              <div className={styles.full}>
+                <p className={styles.fullTitle}>{l.full}</p>
+                <p className={styles.fullText}>{l.fullText}</p>
+              </div>
+            ) : (
+              <>
+                <div className={styles.qr} role="img" aria-label={l.qr(url)} dangerouslySetInnerHTML={{ __html: qr }} />
+                <p className={styles.scan}>{l.scan}</p>
+                <p className={styles.manual}>
+                  {l.orOpen} <strong style={{ '--chars': typed.length } as CSSProperties}>{typed}</strong> {l.andType}
+                </p>
+                {/* The same five cells the phone shows when the code is typed. */}
+                <p className={styles.code} aria-label={l.code(joinCode?.split('').join(' ') ?? '')}>
+                  {(joinCode ?? '').split('').map((ch, i) => <span key={i} aria-hidden="true">{ch}</span>)}
+                </p>
+              </>
+            )}
+          </div>}
+        </div>
       </div>
     </section>
   );
