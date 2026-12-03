@@ -7,6 +7,12 @@
 }
 .poster {
   --paper: max(100cqw, calc(100cqh * 1672 / 941));
+  --draw-h: calc(var(--paper) * 941 / 1672);
+  --crop-position: .45;
+  --crop: calc((100cqh - var(--draw-h)) * var(--crop-position));
+  /* From the scalloped valance to the pastry on the counter. */
+  --bay-top: max(0px, calc(var(--crop) + var(--draw-h) * .16));
+  --bay-end: min(100cqh, calc(var(--crop) + var(--draw-h) * .70));
   --unit: min(1cqw, 1.78cqh);
   position: relative;
   isolation: isolate;
@@ -14,10 +20,10 @@
   min-height: 100%;
   /* Use the bay between the foreground figure on the left and the whisk on the right. */
   grid-template-columns: max(21%, calc((100% - var(--paper)) / 2 + var(--paper) * .245)) min(33%, calc(var(--paper) * .315)) 1fr;
-  grid-template-rows: 1fr auto auto 1.18fr;
+  grid-template-rows: var(--bay-top) 1fr auto auto auto 1fr max(0px, calc(100cqh - var(--bay-end)));
   color: var(--ink);
 }
-.panorama { display: contents; }
+.panorama, .voiceBay { display: contents; }
 .scene {
   position: absolute;
   inset: 0;
@@ -25,7 +31,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 45%;
+  object-position: center calc(var(--crop-position) * 100%);
 }
 .ramiro {
   position: absolute;
@@ -37,7 +43,7 @@
   transform-origin: 50% 98%;
 }
 .message {
-  grid-area: 2 / 2;
+  grid-area: 3 / 2;
   display: grid;
   justify-items: start;
   align-content: center;
@@ -52,7 +58,7 @@
 }
 .title::first-letter { text-transform: lowercase; }
 .detail, .voice { font: 700 max(16px, calc(var(--unit) * 1.55))/1.24 var(--font); text-wrap: balance; }
-.voice { grid-area: 3 / 2; margin: calc(var(--unit) * 1.3) 0 0; max-width: 35ch; }
+.voice { grid-area: 4 / 2; margin: calc(var(--unit) * 1.3) 0 0; max-width: 35ch; }
 .counter {
   position: absolute;
   bottom: 3%;
@@ -72,7 +78,7 @@
 @container farewell (min-aspect-ratio: 5/2) {
   .counter {
     position: static;
-    grid-area: 4 / 2;
+    grid-area: 5 / 2;
     align-self: start;
     justify-self: start;
     width: fit-content;
@@ -94,17 +100,25 @@
   .mark { width: clamp(170px,40cqw,309px); }
   .title { font-size: clamp(38px,8.4cqw,76px); }
   .detail { max-width: 36ch; font: var(--type-body); }
-  .panorama { grid-area: scene; display: block; position: relative; isolation: isolate; min-height: 230px; container-type: size; }
+  .panorama { grid-area: scene; display: block; position: relative; isolation: isolate; min-height: 16rem; container-type: size; }
   .scene { object-position: 34% 50%; }
-  .ramiro { width: auto; height: 55%; max-width: 36%; object-fit: contain; object-position: left bottom; left: 2%; bottom: 1%; }
-  .voice {
+  .ramiro { width: auto; height: 48%; max-width: 36%; object-fit: contain; object-position: left bottom; left: 2%; bottom: 1%; }
+  .voiceBay {
     /* Follow the centre of the pink wall through the portrait crop. */
     position: absolute;
     left: clamp(36%,calc(34% + max(100cqw,177.68cqh) * .055),48%);
-    top: 33%;
-    transform: translate(-50%, -50%);
+    --draw-h: max(100%, calc(100cqw * 941 / 1672));
+    /* The wall starts below the valance. The approval pose occupies the lower 48%. */
+    inset-block-start: max(0px, calc((100% - var(--draw-h)) * .5 + var(--draw-h) * .22));
+    inset-block-end: 49%;
+    display: grid;
+    align-content: center;
+    transform: translateX(-50%);
     width: 57%;
     max-width: 32ch;
+  }
+  .voice {
+    grid-area: auto;
     margin: 0;
     font-size: clamp(16px,3.8cqw,29px);
   }

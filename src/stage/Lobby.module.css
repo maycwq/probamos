@@ -3,6 +3,7 @@
   inset: 0;
   overflow: hidden;
   display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
   background: var(--plum);
 }
@@ -16,6 +17,12 @@
   position: relative;
   width: 100%;
   height: 100%;
+  /* Usable pink wall between the arch shoulders and the glass cake dome. */
+  --bay-top: max(0px, calc(var(--crop-y) + var(--set-h) * .20));
+  --bay-end: min(100dvh, calc(var(--crop-y) + var(--set-h) * .585));
+  display: grid;
+  grid-template-columns: calc(var(--crop-x) + var(--set-w) * .354) calc(var(--set-w) * .276) 1fr;
+  grid-template-rows: var(--bay-top) 1fr auto auto 1fr max(0px, calc(100dvh - var(--bay-end)));
   background: var(--guava) url('/art/scene/recepcion.svg') 80% 32% / cover no-repeat;
 }
 
@@ -48,19 +55,11 @@
   }
 }
 
-/* Invitation, seats and prize read as one column, top to bottom. */
+/* The three seats and invitation share the available bay, at their natural heights. */
 .column {
-  position: absolute;
-  left: calc(var(--crop-x) + var(--set-w) * .354);
-  top: max(4dvh, calc(var(--crop-y) + var(--set-h) * .22));
-  bottom: 21%;
-  width: calc(var(--set-w) * .276);
+  grid-area: 3 / 2;
   display: flex;
   flex-direction: column;
-}
-
-.column[data-blocked] {
-  justify-content: center;
 }
 
 .title {
@@ -199,9 +198,9 @@
 .plate {
   position: absolute;
   left: calc(var(--crop-x) + var(--set-w) * .73);
-  top: max(2dvh, calc(var(--crop-y) + var(--set-h) * .09));
+  top: max(0px, calc(var(--crop-y) + var(--set-h) * .115));
   width: calc(var(--set-w) * .213);
-  height: min(64dvh, calc(var(--set-h) * .53));
+  bottom: max(0px, calc(100dvh - var(--crop-y) - var(--set-h) * .68));
   container-type: inline-size;
   display: flex;
   flex-direction: column;
@@ -339,9 +338,9 @@
     --draw-h: calc(var(--draw-w) * 941 / 1672);
     position: absolute;
     right: calc(var(--draw-w) * .058);
-    top: max(2%, calc((100% - var(--draw-h)) * .35 + var(--draw-h) * .085));
+    top: max(0px, calc((100% - var(--draw-h)) * .35 + var(--draw-h) * .115));
     width: calc(var(--draw-w) * .215);
-    height: min(65%, calc(var(--draw-h) * .53));
+    bottom: max(0px, calc(100% - (100% - var(--draw-h)) * .35 - var(--draw-h) * .68));
   }
   .qr { width: min(88%, 25cqh); }
   .manual { font-size: clamp(12px, 2vw, 19px); }
@@ -355,6 +354,6 @@
 
 @media (min-aspect-ratio: 5/2) {
   /* The counter falls below the crop. Keep its instructions in the central arch. */
-  .foot { left: 35.4%; bottom: 9%; width: 27.6%; background: none; color: var(--ink); padding: 0; }
+  .foot { position: static; grid-area: 4 / 2; width: auto; margin-top: calc(var(--u) * .85); background: none; color: var(--ink); padding: 0; }
   .qr { width: min(78%, 31dvh); }
 }

@@ -132,6 +132,24 @@ async function rehearse(game, lang, secondLang) {
     if (!game) {
       await stage.goto(origin);
       await stage.getByRole('heading', { name: 'jogos, sabores e descobertas em espanhol.' }).waitFor();
+      const viewport = stage.viewportSize();
+      for (const width of [1920, 2560]) {
+        await stage.setViewportSize({ width, height: 1080 });
+        const fitsArch = await stage.locator('main').evaluate(async home => {
+          await document.fonts.ready;
+          const group = home.querySelector('h1').parentElement.getBoundingClientRect();
+          const counter = home.querySelector('nav').getBoundingClientRect();
+          // Visible crown and counter lip in the 16:9 landing illustration.
+          const artHeight = innerWidth * 9 / 16;
+          const crop = (innerHeight - artHeight) * .42;
+          const above = group.top - Math.max(0, crop + .15 * artHeight);
+          const below = crop + .71 * artHeight - group.bottom;
+          return above > 0 && below > 0 && Math.abs(above - below) < innerHeight * .1
+            && group.bottom < counter.top && counter.bottom < innerHeight;
+        });
+        assert(fitsArch, 'landing copy fits inside the cream arch and both entrances clear the counter edge at ' + width);
+      }
+      await stage.setViewportSize(viewport);
       for (const [route, name] of [['/stage', /palco · notebook/], ['/play', /entrar com um código/]]) {
         const entry = stage.getByRole('link', { name });
         await entry.focus();

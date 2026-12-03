@@ -24,7 +24,11 @@ export function FarewellPoster({ title, detail, line, next, showMark, action }: 
         </div>
         <div className={styles.panorama}>
           <FarewellScene />
-          {line && <p className={styles.voice}><SpeechText line={line} /></p>}
+          {line && (
+            <div className={styles.voiceBay}>
+              <p className={styles.voice}><SpeechText line={line} /></p>
+            </div>
+          )}
         </div>
         <div className={styles.counter}>
           <p>{next}</p>

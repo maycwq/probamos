@@ -1,17 +1,23 @@
 .home {
   /* Both the cream arch and the open hand are part of the same drawing. */
   --paper: max(100vw, 177.78svh);
+  --draw-h: calc(var(--paper) * 9 / 16);
+  --crop-position: .42;
+  --crop: calc((100svh - var(--draw-h)) * var(--crop-position));
+  /* Inside the cream arch: below the curved moulding and above the counter lip. */
+  --arch-top: max(0px, calc(var(--crop) + var(--draw-h) * .15));
+  --counter-top: clamp(var(--arch-top), calc(var(--crop) + var(--draw-h) * .71), 100svh);
   min-height: 100svh;
   display: grid;
-  grid-template-rows: 1fr auto;
+  grid-template-rows: var(--arch-top) minmax(min-content,1fr) minmax(max-content,calc(100svh - var(--counter-top)));
   color: var(--ink);
-  background: var(--cream) url('/art/scene/landing.svg') center 42% / cover no-repeat;
+  background: var(--cream) url('/art/scene/landing.svg') center calc(var(--crop-position) * 100%) / cover no-repeat;
 }
 .hero {
+  grid-area: 2 / 1;
   align-self: center;
   width: calc(var(--paper) * .317);
   margin-left: calc((100% - var(--paper)) / 2 + var(--paper) * .175);
-  padding-block: 4svh 0;
 }
 .mark { width: min(78%, 44svh); }
 .hero h1 {
@@ -26,8 +32,11 @@
   color: var(--plum);
 }
 .links {
+  grid-area: 3 / 1;
+  align-self: center;
   width: min(87%, 190svh);
-  margin: 0 auto 4.6svh;
+  margin-inline: auto;
+  margin-block: clamp(8px, 1.8svh, 24px);
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4%;
@@ -59,6 +68,7 @@
     isolation: isolate;
   }
   .hero {
+    grid-area: 1 / 1;
     width: min(100%, 47rem);
     margin: 0 auto;
     padding: clamp(24px,5vw,44px) clamp(22px,6vw,50px);
