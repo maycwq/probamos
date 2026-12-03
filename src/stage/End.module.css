@@ -54,53 +54,6 @@
 .farewell {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
-  overflow: auto;
-  background: var(--cream);
-}
-
-.poster {
-  position: relative;
-  width: min(100%, calc(100dvh * 16 / 9));
-  container-type: inline-size;
-}
-
-.scene { width: 100%; }
-
-.message {
-  position: absolute;
-  left: 18%;
-  top: 16%;
-  width: 31%;
-  display: grid;
-  gap: 1.15cqi;
-}
-
-.mark { width: 58%; margin-bottom: 0.5cqi; }
-
-.thanks {
-  font: 900 5.1cqi / 0.95 var(--font);
-  letter-spacing: -0.025em;
-  text-wrap: balance;
-}
-
-.thanks::first-letter { text-transform: lowercase; }
-.farewellLine { font: 700 1.7cqi / 1.25 var(--font); }
-.farewellNext { font: 400 1.45cqi / 1.35 var(--font); }
-
-@media (max-aspect-ratio: 1/1) {
-  .poster { width: 100%; display: flex; flex-direction: column; }
-  .message {
-    position: static;
-    order: -1;
-    width: 100%;
-    max-width: 44rem;
-    padding: var(--space-24);
-    gap: var(--space-16);
-  }
-  .mark { width: clamp(180px, 38cqi, 300px); margin-bottom: var(--space-8); }
-  .thanks { font-size: clamp(40px, 8.5cqi, 68px); }
-  .farewellLine { font-size: clamp(18px, 3cqi, 24px); }
-  .farewellNext { font: var(--type-body); }
+  display: flex;
+  flex-direction: column;
 }

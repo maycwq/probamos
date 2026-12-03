@@ -62,7 +62,7 @@ function SweetImage({ id, variant, cx, dim }: { id: SweetId; variant: EyesVarian
       height={SWEET_H}
       preserveAspectRatio="xMidYMax meet"
       opacity={dim ? 0.7 : 1}
-      // The development stand-in flips the master in place; nothing is redrawn.
+      // Flip around this stand so the sweet stays in place.
       transform={variant?.kind === 'mirror' ? `translate(${2 * cx} 0) scale(-1 1)` : undefined}
       className={styles.sweetImage}
     />
@@ -113,18 +113,21 @@ function Room() {
   return (
     <>
       <g data-layer="room / wall">
-        <rect x={-400} y={-400} width={W + 800} height={H + 400} fill="var(--lilac)" />
-        <rect data-layer="room / wainscot" x={-400} y={WAINSCOT} width={W + 800} height={FLOOR - WAINSCOT} fill="var(--scene-lilac-shade)" />
-        {Array.from({ length: 60 }, (_, i) => (
-          <rect key={i} x={-400 + i * 40} y={WAINSCOT + 14} width={4} height={FLOOR - WAINSCOT - 30} fill="var(--scene-lilac-deep)" />
-        ))}
-        <rect data-layer="room / rail" x={-400} y={WAINSCOT - 6} width={W + 800} height={10} rx={4} fill="var(--scene-lilac-light)" />
-        <rect x={-400} y={WAINSCOT + 4} width={W + 800} height={8} fill="var(--scene-lilac-deep)" />
-        <rect data-layer="room / baseboard" x={-400} y={FLOOR - 18} width={W + 800} height={18} fill="var(--scene-plum-1)" />
+        <rect x="-100%" y={-400} width="300%" height={H + 400} fill="var(--lilac)" />
+        <rect data-layer="room / wainscot" x="-100%" y={WAINSCOT} width="300%" height={FLOOR - WAINSCOT} fill="var(--scene-lilac-shade)" />
+        <defs>
+          <pattern id="eyes-panels" width={40} height={FLOOR - WAINSCOT - 30} y={WAINSCOT + 14} patternUnits="userSpaceOnUse">
+            <rect width={4} height={FLOOR - WAINSCOT - 30} fill="var(--scene-lilac-deep)" />
+          </pattern>
+        </defs>
+        <rect x="-100%" y={WAINSCOT + 14} width="300%" height={FLOOR - WAINSCOT - 30} fill="url(#eyes-panels)" />
+        <rect data-layer="room / rail" x="-100%" y={WAINSCOT - 6} width="300%" height={10} rx={4} fill="var(--scene-lilac-light)" />
+        <rect x="-100%" y={WAINSCOT + 4} width="300%" height={8} fill="var(--scene-lilac-deep)" />
+        <rect data-layer="room / baseboard" x="-100%" y={FLOOR - 18} width="300%" height={18} fill="var(--scene-plum-1)" />
       </g>
       <g data-layer="room / floor">
-        <rect x={-400} y={FLOOR} width={W + 800} height={H} fill="var(--scene-wood-3)" />
-        <rect x={-400} y={FLOOR} width={W + 800} height={6} fill="var(--scene-wood-2)" />
+        <rect x="-100%" y={FLOOR} width="300%" height={H} fill="var(--scene-wood-3)" />
+        <rect x="-100%" y={FLOOR} width="300%" height={6} fill="var(--scene-wood-2)" />
       </g>
       <g data-layer="room / windows" aria-hidden="true">
         <ArchedWindow x={30} y={104} width={136} height={186} wallShade="var(--scene-lilac-shade)" />

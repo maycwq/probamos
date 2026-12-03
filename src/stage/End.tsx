@@ -1,7 +1,5 @@
-import { SpeechText } from '../ui/Speech.tsx';
 import { Ramiro } from '../art/Ramiro.tsx';
-import { FarewellScene } from '../art/FarewellScene.tsx';
-import { Wordmark } from '../art/Wordmark.tsx';
+import { FarewellPoster } from '../art/FarewellPoster.tsx';
 import { useLang, useT } from '../i18n/lang.tsx';
 import { ramiroScene } from '../i18n/ramiro.ts';
 import type { SessionView } from '../shared/protocol.ts';
@@ -24,16 +22,8 @@ export function End({ session }: { session: SessionView }) {
     );
   }
   return (
-    <section className={styles.farewell} aria-label={e.endedAria}>
-      <div className={styles.poster}>
-        <FarewellScene className={styles.scene} />
-        <div className={styles.message} role="status">
-          <Wordmark className={styles.mark} />
-          <h1 className={styles.thanks}>{e.thanks}</h1>
-          <p className={styles.farewellLine}><SpeechText line={ramiroScene(lang, session, 'farewell')?.line ?? ''} /></p>
-          <p className={styles.farewellNext}>{e.next}</p>
-        </div>
-      </div>
+    <section className={styles.farewell} role="status" aria-label={e.endedAria}>
+      <FarewellPoster showMark title={e.thanks} line={ramiroScene(lang, session, 'farewell')?.line} next={e.next} />
     </section>
   );
 }

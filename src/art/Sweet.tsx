@@ -8,7 +8,7 @@ export function Sweet({
 }: { id: SweetId; variant?: EyesVariant | null; className?: string; style?: CSSProperties; decorative?: boolean }) {
   const sweet = SWEETS[id];
   const src = variant?.kind === 'asset' ? variant.ref : sweetUrl(id);
-  // The mirror stand-in flips the master without redrawing it (development only).
+  // Mirror challenges use the same master on both sides of the change.
   const mirrored = variant?.kind === 'mirror';
   return (
     <img

@@ -1,46 +1,96 @@
 .home {
-  min-height: 100dvh;
+  /* Both the cream arch and the open hand are part of the same drawing. */
+  --paper: max(100vw, 177.78svh);
+  --draw-h: calc(var(--paper) * 9 / 16);
+  --crop-position: .42;
+  --crop: calc((100svh - var(--draw-h)) * var(--crop-position));
+  /* Inside the cream arch: below the curved moulding and above the counter lip. */
+  --arch-top: max(0px, calc(var(--crop) + var(--draw-h) * .15));
+  --counter-top: clamp(var(--arch-top), calc(var(--crop) + var(--draw-h) * .71), 100svh);
+  min-height: 100svh;
   display: grid;
-  align-content: center;
-  gap: var(--space-24);
-  padding: var(--space-32) var(--space-16);
-  max-width: 560px;
-  margin: 0 auto;
-}
-
-.mark {
-  width: min(86%, 376px);
-}
-
-.lead {
-  font: var(--type-body);
-  color: var(--text-quiet);
-}
-
-/* The ways in, typeset as a list under a rule, like the identity's pages. */
-.links {
-  display: grid;
-  border-top: 2px solid var(--ink);
-}
-
-.links a {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 64px;
-  padding: 0 var(--space-4);
-  border-bottom: 1px solid color-mix(in srgb, var(--ink) 30%, transparent);
+  grid-template-rows: var(--arch-top) minmax(min-content,1fr) minmax(max-content,calc(100svh - var(--counter-top)));
   color: var(--ink);
-  font: 900 24px/1.1 var(--font);
-  letter-spacing: -0.015em;
+  background: var(--cream) url('/art/scene/landing.svg') center calc(var(--crop-position) * 100%) / cover no-repeat;
+}
+.hero {
+  grid-area: 2 / 1;
+  align-self: center;
+  width: calc(var(--paper) * .317);
+  margin-left: calc((100% - var(--paper)) / 2 + var(--paper) * .175);
+}
+.mark { width: min(78%, 44svh); }
+.hero h1 {
+  margin: 3.6svh 0 1.5svh;
+  max-width: 16ch;
+  font: 900 clamp(30px, min(3.55vw, 6.1svh), 98px)/1.04 var(--font);
+  letter-spacing: -.024em;
+}
+.hero p {
+  max-width: 45ch;
+  font: 400 clamp(16px, min(1.45vw, 2.6svh), 38px)/1.28 var(--font);
+  color: var(--plum);
+}
+.links {
+  grid-area: 3 / 1;
+  align-self: center;
+  width: min(87%, 190svh);
+  margin-inline: auto;
+  margin-block: clamp(8px, 1.8svh, 24px);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4%;
+}
+.links a {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: 31% minmax(0,1fr) 6%;
+  align-items: center;
+  gap: 3%;
+  min-height: min(12.3vw, 22svh);
+  padding: 1.25em 4%;
+  background: var(--butter);
+  border-bottom: clamp(5px,.65vw,14px) solid var(--biscuit);
+  border-radius: clamp(19px,2.2vw,48px);
+  color: var(--ink);
   text-decoration: none;
 }
-
-.links a::after {
-  content: '→';
-  font-weight: 400;
+.links a + a { background: var(--guava); border-color: var(--rose); }
+.links a:hover strong, .links a:focus-visible strong { text-decoration: underline; text-underline-offset: .12em; }
+.device { width: 100%; max-height: 24cqw; object-fit: contain; }
+.links span { display: grid; gap: .4em; font: 400 clamp(15px,3.05cqw,34px)/1.26 var(--font); }
+.links strong { font: 900 clamp(20px,5.35cqw,56px)/1.08 var(--font); }
+.arrow { width: 100%; }
+@media (max-aspect-ratio: 4/3), (max-width: 780px) {
+  .home {
+    background: var(--cream);
+    grid-template-rows: auto minmax(158px,1fr) auto;
+    isolation: isolate;
+  }
+  .hero {
+    grid-area: 1 / 1;
+    width: min(100%, 47rem);
+    margin: 0 auto;
+    padding: clamp(24px,5vw,44px) clamp(22px,6vw,50px);
+  }
+  .mark { width: clamp(180px,56vw,335px); }
+  .hero h1 { margin: .57em 0 .25em; font-size: clamp(33px,9.3vw,60px); max-width: 17ch; }
+  .hero p { max-width: 37ch; font-size: clamp(17px,3.9vw,23px); }
+  .home::before {
+    content: '';
+    grid-area: 2 / 1 / 4;
+    align-self: stretch;
+    margin-bottom: clamp(32px,9vw,105px);
+    background: url('/art/scene/landing.svg') 89% 8% / cover no-repeat;
+    z-index: -1;
+  }
+  .links { grid-area: 3 / 1; width: 94%; margin: clamp(26px,8vw,84px) auto clamp(20px,5vw,44px); gap: 3%; }
+  .links a { min-height: 134px; border-radius: 26px; border-bottom-width: 8px; }
 }
-
-.links a:hover {
-  background: color-mix(in srgb, var(--butter) 55%, transparent);
+@media (max-width: 590px) {
+  .links { width: 89%; grid-template-columns: 1fr; gap: 12px; }
+  .links a { min-height: clamp(112px,32vw,152px); padding: 12px 5%; grid-template-columns: 28% 1fr 6%; gap: 4%; }
+  .links span { font-size: max(15px,4.25cqw); }
+  .links strong { font-size: max(21px,6.7cqw); }
+  .home::before { margin-bottom: clamp(125px,35vw,169px); }
 }

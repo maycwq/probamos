@@ -1,0 +1,139 @@
+.frame {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  container: farewell / size;
+  background: var(--guava);
+}
+.poster {
+  --paper: max(100cqw, calc(100cqh * 1672 / 941));
+  --draw-h: calc(var(--paper) * 941 / 1672);
+  --crop-position: .45;
+  --crop: calc((100cqh - var(--draw-h)) * var(--crop-position));
+  /* From the scalloped valance to the pastry on the counter. */
+  --bay-top: max(0px, calc(var(--crop) + var(--draw-h) * .16));
+  --bay-end: min(100cqh, calc(var(--crop) + var(--draw-h) * .70));
+  --unit: min(1cqw, 1.78cqh);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  min-height: 100%;
+  /* Use the bay between the foreground figure on the left and the whisk on the right. */
+  grid-template-columns: max(21%, calc((100% - var(--paper)) / 2 + var(--paper) * .245)) min(33%, calc(var(--paper) * .315)) 1fr;
+  grid-template-rows: var(--bay-top) 1fr auto auto auto 1fr max(0px, calc(100cqh - var(--bay-end)));
+  color: var(--ink);
+}
+.panorama, .voiceBay { display: contents; }
+.scene {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center calc(var(--crop-position) * 100%);
+}
+.ramiro {
+  position: absolute;
+  z-index: -1;
+  bottom: 1.5%;
+  left: .9%;
+  width: min(23%,48cqh);
+  height: auto;
+  transform-origin: 50% 98%;
+}
+.message {
+  grid-area: 3 / 2;
+  display: grid;
+  justify-items: start;
+  align-content: center;
+  gap: calc(var(--unit) * 1.2);
+}
+.mark { width: min(70%, calc(var(--unit) * 19)); margin-bottom: calc(var(--unit) * .8); }
+.title {
+  max-width: 13ch;
+  font: 900 calc(var(--unit) * 4.7)/.99 var(--font);
+  letter-spacing: -.032em;
+  text-wrap: balance;
+}
+.title::first-letter { text-transform: lowercase; }
+.detail, .voice { font: 700 max(16px, calc(var(--unit) * 1.55))/1.24 var(--font); text-wrap: balance; }
+.voice { grid-area: 4 / 2; margin: calc(var(--unit) * 1.3) 0 0; max-width: 35ch; }
+.counter {
+  position: absolute;
+  bottom: 3%;
+  right: 6%;
+  width: 61%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-16);
+  padding: .45em .85em;
+  border-radius: var(--radius-8);
+  color: var(--cream);
+  background: var(--plum);
+  font: 700 max(16px, calc(var(--unit) * 1.5))/1.25 var(--font);
+}
+.counter button { flex: none; background: var(--cream); color: var(--ink); }
+@container farewell (min-aspect-ratio: 5/2) {
+  .counter {
+    position: static;
+    grid-area: 5 / 2;
+    align-self: start;
+    justify-self: start;
+    width: fit-content;
+    margin-top: 3cqh;
+  }
+}
+@container farewell (max-aspect-ratio: 5/4) {
+  .poster {
+    min-height: 100cqh;
+    grid-template: 'copy' auto 'scene' minmax(min(88cqw,54cqh),1fr) 'counter' auto / 100%;
+  }
+  .message {
+    grid-area: copy;
+    background: var(--cream);
+    padding: clamp(20px,5cqw,48px);
+    padding-inline: max(clamp(20px,5cqw,48px), calc((100% - 36rem) / 2));
+    gap: clamp(10px,2cqw,18px);
+  }
+  .mark { width: clamp(170px,40cqw,309px); }
+  .title { font-size: clamp(38px,8.4cqw,76px); }
+  .detail { max-width: 36ch; font: var(--type-body); }
+  .panorama { grid-area: scene; display: block; position: relative; isolation: isolate; min-height: 16rem; container-type: size; }
+  .scene { object-position: 34% 50%; }
+  .ramiro { width: auto; height: 48%; max-width: 36%; object-fit: contain; object-position: left bottom; left: 2%; bottom: 1%; }
+  .voiceBay {
+    /* Follow the centre of the pink wall through the portrait crop. */
+    position: absolute;
+    left: clamp(36%,calc(34% + max(100cqw,177.68cqh) * .055),48%);
+    --draw-h: max(100%, calc(100cqw * 941 / 1672));
+    /* The wall starts below the valance. The approval pose occupies the lower 48%. */
+    inset-block-start: max(0px, calc((100% - var(--draw-h)) * .5 + var(--draw-h) * .22));
+    inset-block-end: 49%;
+    display: grid;
+    align-content: center;
+    transform: translateX(-50%);
+    width: 57%;
+    max-width: 32ch;
+  }
+  .voice {
+    grid-area: auto;
+    margin: 0;
+    font-size: clamp(16px,3.8cqw,29px);
+  }
+  .counter {
+    position: static;
+    grid-area: counter;
+    width: 100%;
+    padding: clamp(16px,4.5cqw,34px);
+    padding-bottom: max(env(safe-area-inset-bottom),clamp(16px,4.5cqw,34px));
+    border-radius: 0;
+    align-items: stretch;
+    padding-inline: max(clamp(20px,5cqw,48px), calc((100% - 36rem) / 2));
+    flex-direction: column;
+    gap: var(--space-12);
+    font: var(--type-body);
+  }
+  .counter button { width: min(100%, 28rem); }
+}

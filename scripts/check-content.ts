@@ -1,6 +1,7 @@
 // Local catalog evidence, never a check of deployment settings or editorial approval.
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { sweetUrl } from '../src/shared/sweets.ts';
 import { EYES_CATALOG } from '../server/content/eyes.ts';
 import { BANCADA_CATALOG } from '../server/content/bancada.ts';
 import { CARDS_CATALOG } from '../server/content/cards.ts';
@@ -32,8 +33,9 @@ for (const game of GAME_IDS) {
 }
 const localAsset = (ref: string | null) => !!ref && ref.startsWith('/art/') && existsSync(resolve('public', ref.slice(1)));
 for (const c of EYES_CATALOG.filter(c => allowed.has(c.status))) {
-  if (c.variant.kind !== 'asset' || !localAsset(c.variant.ref)) {
-    console.log(`${c.id}: derived visual missing or provisional`); ready = false;
+  const ref = c.variant.kind === 'asset' ? c.variant.ref : sweetUrl(c.sweets[c.target]);
+  if (!localAsset(ref)) {
+    console.log(`${c.id}: changed sweet artwork missing`); ready = false;
   }
 }
 for (const c of CARDS_CATALOG.filter(c => allowed.has(c.status))) {

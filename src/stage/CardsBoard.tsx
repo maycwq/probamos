@@ -32,9 +32,9 @@ function Room({ host }: { host?: RamiroAct }) {
         <TilePattern id="cards-tiles" tile="var(--scene-butter-light)" grout="var(--scene-butter-shade)" light="var(--cream)" />
       </defs>
       <g data-layer="room / wall">
-        <rect x={-400} y={-400} width={W + 800} height={H + 400} fill="var(--butter)" />
-        <rect data-layer="room / tiles" x={-400} y={300} width={W + 800} height={BACK - 300} fill="url(#cards-tiles)" />
-        <rect x={-400} y={292} width={W + 800} height={12} rx={4} fill="var(--scene-butter-deep)" />
+        <rect x="-100%" y={-400} width="300%" height={H + 400} fill="var(--butter)" />
+        <rect data-layer="room / tiles" x="-100%" y={300} width="300%" height={BACK - 300} fill="url(#cards-tiles)" />
+        <rect x="-100%" y={292} width="300%" height={12} rx={4} fill="var(--scene-butter-deep)" />
       </g>
       <g data-layer="room / window and shelf">
         <ArchedWindow x={190} y={34} width={230} height={330} wallShade="var(--scene-butter-shade)" />
@@ -50,12 +50,17 @@ function Room({ host }: { host?: RamiroAct }) {
         <image data-layer="ramiro" className={styles.ramiro} href={ramiroUrl(host)} x={330 - rW / 2} y={128} width={rW} height={rH} />
       )}
       <g data-layer="counter">
-        <CabinetFront x={-400} y={FRONT + SLAB} width={W + 800} height={H - FRONT - SLAB + 40} doors={10} tone="plum" />
-        <rect x={-400} y={FRONT + SLAB} width={W + 800} height={12} fill="var(--scene-plum-3)" />
-        <rect data-layer="counter / top" x={-400} y={BACK} width={W + 800} height={FRONT - BACK} fill="var(--scene-cream-2)" />
-        <rect data-layer="counter / back edge" x={-400} y={BACK} width={W + 800} height={8} fill="var(--scene-cream-3)" />
-        <rect data-layer="counter / slab" x={-400} y={FRONT} width={W + 800} height={SLAB} fill="var(--scene-cream-3)" />
-        <rect x={-400} y={FRONT} width={W + 800} height={5} fill="var(--scene-cream-1)" />
+        <defs>
+          <pattern id="cards-cupboards" x={-400} y={FRONT + SLAB} width={W + 800} height={H - FRONT - SLAB + 40} patternUnits="userSpaceOnUse" viewBox={`0 0 ${W + 800} ${H - FRONT - SLAB + 40}`}>
+            <CabinetFront x={0} y={0} width={W + 800} height={H - FRONT - SLAB + 40} doors={10} tone="plum" />
+          </pattern>
+        </defs>
+        <rect x="-100%" y={FRONT + SLAB} width="300%" height={H - FRONT - SLAB + 40} fill="url(#cards-cupboards)" />
+        <rect x="-100%" y={FRONT + SLAB} width="300%" height={12} fill="var(--scene-plum-3)" />
+        <rect data-layer="counter / top" x="-100%" y={BACK} width="300%" height={FRONT - BACK} fill="var(--scene-cream-2)" />
+        <rect data-layer="counter / back edge" x="-100%" y={BACK} width="300%" height={8} fill="var(--scene-cream-3)" />
+        <rect data-layer="counter / slab" x="-100%" y={FRONT} width="300%" height={SLAB} fill="var(--scene-cream-3)" />
+        <rect x="-100%" y={FRONT} width="300%" height={5} fill="var(--scene-cream-1)" />
       </g>
       <g data-layer="counter / props">
         <Contact cx={150} cy={534} rx={44} ry={7} />

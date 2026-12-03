@@ -70,7 +70,7 @@ export function WorktopComposition({
 function Wall() {
   return (
     <g data-layer="wall">
-      <rect x={-400} y={-400} width={W + 800} height={BC.back + 400} fill="var(--moss)" />
+      <rect x="-100%" y={-400} width="300%" height={BC.back + 400} fill="var(--moss)" />
       <ArchedWindow x={60} y={-150} width={220} height={236} wallShade="var(--scene-moss-shade)" />
       <WallShelf x={340} y={60} width={190} />
       <rect x={340} y={80} width={190} height={8} fill="var(--scene-moss-shade)" />
@@ -84,17 +84,18 @@ function Wall() {
 function BackCounter() {
   return (
     <g data-layer="back counter">
-      <rect data-layer="back counter / face" x={-400} y={BC.front} width={W + 800} height={BC.floor - BC.front} fill="var(--butter)" />
-      {Array.from({ length: 12 }, (_, i) => (
-        <g key={i} data-layer="back counter / door">
-          <rect x={-380 + i * 190} y={BC.front + 30} width={168} height={BC.floor - BC.front - 52} rx={10} fill="var(--scene-butter-shade)" />
-          <rect x={-372 + i * 190} y={BC.front + 38} width={152} height={BC.floor - BC.front - 68} rx={7} fill="var(--butter)" />
-        </g>
-      ))}
-      <rect x={-400} y={BC.front} width={W + 800} height={14} fill="var(--scene-butter-deep)" />
-      <rect data-layer="back counter / plinth" x={-400} y={BC.floor - 14} width={W + 800} height={14} fill="var(--scene-butter-deep)" />
-      <rect data-layer="back counter / top" x={-400} y={BC.back} width={W + 800} height={BC.front - BC.back} fill="var(--scene-wood-1)" />
-      <rect data-layer="back counter / edge" x={-400} y={BC.front - 10} width={W + 800} height={12} fill="var(--scene-wood-2)" />
+      <rect data-layer="back counter / face" x="-100%" y={BC.front} width="300%" height={BC.floor - BC.front} fill="var(--butter)" />
+      <defs>
+        <pattern id="bancada-cupboards" x={-380} y={BC.front + 30} width={190} height={BC.floor - BC.front - 52} patternUnits="userSpaceOnUse">
+          <rect width={168} height={BC.floor - BC.front - 52} rx={10} fill="var(--scene-butter-shade)" />
+          <rect x={8} y={8} width={152} height={BC.floor - BC.front - 68} rx={7} fill="var(--butter)" />
+        </pattern>
+      </defs>
+      <rect x="-100%" y={BC.front + 30} width="300%" height={BC.floor - BC.front - 52} fill="url(#bancada-cupboards)" />
+      <rect x="-100%" y={BC.front} width="300%" height={14} fill="var(--scene-butter-deep)" />
+      <rect data-layer="back counter / plinth" x="-100%" y={BC.floor - 14} width="300%" height={14} fill="var(--scene-butter-deep)" />
+      <rect data-layer="back counter / top" x="-100%" y={BC.back} width="300%" height={BC.front - BC.back} fill="var(--scene-wood-1)" />
+      <rect data-layer="back counter / edge" x="-100%" y={BC.front - 10} width="300%" height={12} fill="var(--scene-wood-2)" />
       <g data-layer="back counter / things on it" aria-hidden="true">
         <path d="M246 134 h70 l18 -10 h-70 Z" fill="var(--scene-wood-2)" />
         <Contact cx={216} cy={134} rx={36} ry={6} fill="var(--scene-wood-3)" />
@@ -119,8 +120,8 @@ function Floor() {
           <rect x={64} y={40} width={64} height={40} fill="var(--scene-guava-light)" />
         </pattern>
       </defs>
-      <rect x={-400} y={BC.floor} width={W + 800} height={H} fill="url(#bancada-floor)" />
-      <rect data-layer="floor / shadow of the back counter" x={-400} y={BC.floor} width={W + 800} height={10} fill="var(--scene-guava-shade)" />
+      <rect x="-100%" y={BC.floor} width="300%" height={H} fill="url(#bancada-floor)" />
+      <rect data-layer="floor / shadow of the back counter" x="-100%" y={BC.floor} width="300%" height={10} fill="var(--scene-guava-shade)" />
     </g>
   );
 }
@@ -151,6 +152,7 @@ function OrderTicket({ title, lines, rule }: { title: string; lines: string[]; r
   const y = 12;
   const w = 340;
   const h = 76 + lines.length * 30;
+  const textX = x + 20;
   return (
     <g data-layer="order ticket" className={styles.ticketSwing} style={{ transformOrigin: `${x + w / 2}px ${y}px` }}>
       <rect data-layer="order ticket / shadow" x={x + 12} y={y + 10} width={w} height={h} rx={8} fill="var(--scene-moss-shade)" />
@@ -161,11 +163,13 @@ function OrderTicket({ title, lines, rule }: { title: string; lines: string[]; r
       ))}
       <rect data-layer="order ticket / clip" x={x + w / 2 - 22} y={y - 10} width={44} height={22} rx={6} fill="var(--scene-gold-1)" />
       <rect x={x + w / 2 - 22} y={y + 6} width={44} height={6} rx={3} fill="var(--scene-gold-2)" />
-      <text x={x + 18} y={y + 24} className={styles.ticketTitle}>{title}</text>
-      {lines.map((line, i) => (
-        <text key={i} x={x + 18} y={y + 66 + i * 30} className={i === 0 ? styles.ticketMain : styles.ticketLine}>{line}</text>
-      ))}
-      <text x={x + 18} y={y + h - 18} className={styles.ticketRule}>{rule}</text>
+      <g>
+        <text x={textX} y={y + 24} className={styles.ticketTitle}>{title}</text>
+        {lines.map((line, i) => (
+          <text key={i} x={textX} y={y + 66 + i * 30} className={i === 0 ? styles.ticketMain : styles.ticketLine}>{line}</text>
+        ))}
+        <text x={textX} y={y + h - 18} className={styles.ticketRule}>{rule}</text>
+      </g>
     </g>
   );
 }
