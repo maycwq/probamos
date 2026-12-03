@@ -1,7 +1,7 @@
 .frame {
   flex: 1;
   min-height: 0;
-  container-type: size;
+  container: farewell / size;
   overflow: auto;
   background: var(--cream);
 }
@@ -65,7 +65,7 @@
   font: 700 max(16px, calc(var(--unit) * 1.5))/1.25 var(--font);
 }
 .counter button { flex: none; background: var(--cream); color: var(--ink); }
-@container (min-aspect-ratio: 5/2) {
+@container farewell (min-aspect-ratio: 5/2) {
   .poster { --crop-y: .12; grid-template-rows: 7cqh auto auto 1fr; }
   .counter {
     position: static;
@@ -79,7 +79,7 @@
     font-weight: 400;
   }
 }
-@container (max-aspect-ratio: 5/4) {
+@container farewell (max-aspect-ratio: 5/4) {
   .poster {
     display: grid;
     grid-template: 'copy' minmax(min-content, 1fr) 'scene' min(103cqw, 60cqh) 'counter' auto / 100%;
