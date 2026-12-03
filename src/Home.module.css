@@ -12,7 +12,6 @@
   width: calc(var(--paper) * .317);
   margin-left: calc((100% - var(--paper)) / 2 + var(--paper) * .175);
   padding-block: 4svh 0;
-  text-align: left;
 }
 .mark { width: min(78%, 44svh); }
 .hero h1 {

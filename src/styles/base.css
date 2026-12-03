@@ -14,6 +14,8 @@ body {
   background: var(--surface-canvas);
   color: var(--text-default);
   font: var(--type-body);
+  /* Editorial copy shares a reading edge inside each scenic or functional block. */
+  text-align: start;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }

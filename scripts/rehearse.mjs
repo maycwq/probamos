@@ -74,6 +74,18 @@ async function checkLines(page, lines, stage) {
 
 const linesFor = (...cues) => Object.values(VOICE).flatMap(dict => cues.flatMap(cue => dict[cue]));
 
+// A scenic column may sit in the middle of its panel. Its copy still reads from the left.
+async function checkEditorialCopy(page) {
+  const misaligned = await page.locator('h1, h2, h3, p, label, [data-layer="order ticket"] text').evaluateAll(elements =>
+    elements.filter(element => {
+      if (!element.getClientRects().length) return false;
+      const style = getComputedStyle(element);
+      return element instanceof SVGElement ? style.textAnchor !== 'start' : !['left', 'start'].includes(style.textAlign);
+    }).map(element => element.textContent)
+  );
+  assert.deepEqual(misaligned, [], 'editorial copy must read from a shared leading edge');
+}
+
 async function rehearse(game, lang, secondLang) {
   const allCards = game === 'cards' && process.argv.includes('--all-cards');
   const cardsCount = allCards ? CARDS_CATALOG.length : CARDS_DEFAULT_COUNT;
@@ -171,6 +183,7 @@ async function rehearse(game, lang, secondLang) {
       return;
     }
     await stage.locator('[role="img"] svg').waitFor();
+    await checkEditorialCopy(stage);
     await checkLines(stage, linesFor('reception'), true);
     if (game === 'eyes') {
       breakStageLink();
@@ -236,6 +249,7 @@ async function rehearse(game, lang, secondLang) {
     for (let n = 1; n <= regularRoundCount(game, cardsCount); n++) {
       await eventually(() => session.phase === 'active' && session.view('stage').session.challenge.number === n, game + ' start ' + n);
       const data = session.view('stage').session.challenge.data;
+      if (n === 1) await Promise.all([stage, a].map(checkEditorialCopy));
       if (game === 'eyes') {
         const control = a.getByRole('radio').nth(data.change.position);
         await control.click();
@@ -368,6 +382,7 @@ async function rehearse(game, lang, secondLang) {
       const bakery = page.locator('img[src="/art/scene/confeitaria.svg"]');
       await bakery.waitFor();
       await bakery.evaluate(image => image.decode());
+      await checkEditorialCopy(page);
       await page.locator('img[src="/art/ramiro/aprovacao-polegar.svg"]').waitFor();
     }));
     await eventually(() => station.session.sessionId !== session.sessionId, 'fresh round');

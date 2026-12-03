@@ -75,7 +75,6 @@
 }
 
 .copy {
-  text-align: center;
   text-wrap: balance;
   container-type: inline-size;
 }
@@ -149,8 +148,7 @@
   bottom: 3.4%;
   width: 30%;
   display: grid;
-  justify-items: center;
-  text-align: center;
+  justify-items: start;
   gap: calc(var(--u) * 0.4);
   padding: calc(var(--u) * 0.4) calc(var(--u) * 0.85);
   background: var(--plum);
@@ -172,7 +170,6 @@
 
 .langs {
   display: flex;
-  justify-content: center;
   flex-wrap: wrap;
   gap: calc(var(--u) * 0.3) calc(var(--u) * 0.85);
 }
@@ -208,12 +205,12 @@
   container-type: inline-size;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   justify-content: center;
-  text-align: center;
 }
 
 .qr {
+  align-self: center;
   width: min(78%, 32dvh);
   flex: none;
   aspect-ratio: 1;
@@ -224,6 +221,9 @@
   height: 100%;
   display: block;
 }
+
+.scan, .manual, .full { margin-inline: 4%; }
+.code { margin-inline-start: 4%; }
 
 .scan {
   margin-top: calc(var(--u) * 0.45);
@@ -247,7 +247,7 @@
   white-space: nowrap;
   font-weight: 700;
   /* as big as the plate allows for this address, never more than the reading size */
-  font-size: min(calc(var(--u) * 1.45), calc(100cqi / (var(--chars) * 0.6)));
+  font-size: min(calc(var(--u) * 1.45), calc(92cqi / (var(--chars) * 0.6)));
   line-height: 1.3;
   color: var(--ink);
 }
@@ -262,6 +262,7 @@
 }
 
 .code span {
+  text-align: center; /* One character per underlined cell. */
   padding-bottom: calc(var(--u) * 0.5);
   border-bottom: calc(var(--u) * 0.3) solid var(--ink);
 }
@@ -344,7 +345,7 @@
   }
   .qr { width: min(88%, 25cqh); }
   .manual { font-size: clamp(12px, 2vw, 19px); }
-  .manual strong { font-size: min(16px, calc(100cqi / (var(--chars) * .52))); }
+  .manual strong { font-size: min(16px, calc(92cqi / (var(--chars) * .52))); }
   .scan { font-size: clamp(14px, 2.5vw, 22px); }
   .code { font-size: clamp(20px, 4vw, 30px); }
   .foot { grid-area: counter; width: auto; padding: 2.5vw 5vw max(3vw, 16px); border-radius: 0; }

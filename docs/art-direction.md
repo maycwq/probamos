@@ -7,7 +7,7 @@ The identity comes from the Figma file. This page records how the illustrated un
 The horizontal signature uses the [official brand masters](https://www.figma.com/design/tl4WTXeOWDWKUZEbFZyDiG/?node-id=761-4614). The live library names the set `Brand / Wordmark / Horizontal`. The Ink and Cream component nodes are `761:4618` and `761:4620`. Their SVG export is 1389 × 356. Both question marks and the lower stroke belong to the single drawing. Use the intrinsic ratio, a minimum rendered width of 160 px and clearance of at least the upper dot of the opening question mark. The [identity presentation](https://www.figma.com/design/tl4WTXeOWDWKUZEbFZyDiG/?node-id=10-3) describes the colour pairings and protection area.
 
 - Entry, manual code and the released phone use the same `BrandHeader`: Ink on Guava, one centred wordmark and four equal language targets. Inside a match the identity bar reserves its height even when the leave action disappears. The screen owns its page margins, rhythm and bottom safe area. End actions share a flow-based footer, so a short screen can scroll to them without covering the game controls.
-- The stage gives the horizontal signature its own space above Ramiro at reception. At farewell the signature and the closing title sit together on the illustrated cream arch. During voting, play, reveals and scoring the available space belongs to the game.
+- The stage gives the horizontal signature its own space above Ramiro at reception. At farewell the signature and the closing title share a reading edge in the pink bakery arch. During voting, play, reveals and scoring the available space belongs to the game.
 - The SVG favicon and the 16, 32 and 48 px PNG frames in `favicon.ico` derive from the Guava browser master (`761:4627`). The 180 px Apple touch icon derives from the full-bleed standard app master (`770:13349`). The site currently has no install manifest or service worker.
 
 ## the language of the masters
@@ -64,7 +64,7 @@ The identity's own pages show a different way to set information: the poster's b
 | **one action** | a tall ink pill with a flat plum edge that sinks when pressed; secondary actions are outline pills | phone, station key |
 | **small and big moments** | a receipt is a small moment: a moss stamp, tilted, that lands. A reveal is bigger: the field rises with the verdict and the points land in weight. A win is the biggest: your color floods from the bottom and the words swell from light to Black | phone receipt, reveal, result |
 | **phone and stage share objects** | the ojos positions are the vitrine's price tags on a lilac shelf; the cards controller holds the same card on its butter table, and its reveal is the guava back; the round code is the same five cells on the stage and on the phone | ojos, cards, code entry |
-| **calm while waiting** | when the phone has nothing to do it shows one command, centered, under a small "look" mark: the stage is where things happen | waiting states |
+| **calm while waiting** | when the phone has nothing to do it places a left-aligned command near the vertical centre under a small "look" mark: the stage is where things happen | waiting states |
 
 ### what each reference taught
 
@@ -124,3 +124,9 @@ The lobby uses the native vector group [782:15410](https://www.figma.com/design/
 The public home at `/` implements [the interactive landing poster, 797:11515](https://www.figma.com/design/tl4WTXeOWDWKUZEbFZyDiG/?node-id=797-11515). Its cream arch, open hand and Ramiro belong to the same landscape vector. The signature, invitation and two illustrated links are HTML. The notebook opens the stage and the phone opens code entry. Portrait moves the editorial text above the landscape and stacks the links on smaller screens.
 
 The stage and phone thank-you screens use [the separate bakery scenery, 787:16026](https://www.figma.com/design/tl4WTXeOWDWKUZEbFZyDiG/?node-id=787-16026). An independent approval pose stands at the left. The pink wall holds the farewell, with the next-round instruction on the counter. Portrait keeps the localized title above the bakery and Ramiro’s line inside the arch. Cancellation and departure retain their distinct functional copy.
+
+## editorial alignment
+
+Use the inherited `text-align: start` for headings, descriptions, instructions, status messages and dialogue. All four supported languages read left to right. Position the whole column in the clear part of the illustration, then line its contents up to one leading edge. Apply the same rule to SVG copy, including the kitchen order ticket. When the composition reflows, keep a readable column and its gutters.
+
+A compact control can centre its label within its target. Code cells, seat markers, countdowns and vitrine tags centre on the slot or sweet they identify. The timer keeps a fixed numeric edge as the seconds change. Illustrations, QR codes and signatures can also sit centrally within their own panels.

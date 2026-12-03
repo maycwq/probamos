@@ -1,7 +1,6 @@
 .slot {
   display: grid;
-  place-items: center;
-  text-align: center;
+  align-items: center;
 }
 .slot > * {
   grid-area: 1 / 1;

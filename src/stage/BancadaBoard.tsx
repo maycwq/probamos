@@ -152,6 +152,7 @@ function OrderTicket({ title, lines, rule }: { title: string; lines: string[]; r
   const y = 12;
   const w = 340;
   const h = 76 + lines.length * 30;
+  const textX = x + 20;
   return (
     <g data-layer="order ticket" className={styles.ticketSwing} style={{ transformOrigin: `${x + w / 2}px ${y}px` }}>
       <rect data-layer="order ticket / shadow" x={x + 12} y={y + 10} width={w} height={h} rx={8} fill="var(--scene-moss-shade)" />
@@ -162,12 +163,12 @@ function OrderTicket({ title, lines, rule }: { title: string; lines: string[]; r
       ))}
       <rect data-layer="order ticket / clip" x={x + w / 2 - 22} y={y - 10} width={44} height={22} rx={6} fill="var(--scene-gold-1)" />
       <rect x={x + w / 2 - 22} y={y + 6} width={44} height={6} rx={3} fill="var(--scene-gold-2)" />
-      <g textAnchor="middle">
-        <text x={x + w / 2} y={y + 24} className={styles.ticketTitle}>{title}</text>
+      <g>
+        <text x={textX} y={y + 24} className={styles.ticketTitle}>{title}</text>
         {lines.map((line, i) => (
-          <text key={i} x={x + w / 2} y={y + 66 + i * 30} className={i === 0 ? styles.ticketMain : styles.ticketLine}>{line}</text>
+          <text key={i} x={textX} y={y + 66 + i * 30} className={i === 0 ? styles.ticketMain : styles.ticketLine}>{line}</text>
         ))}
-        <text x={x + w / 2} y={y + h - 18} className={styles.ticketRule}>{rule}</text>
+        <text x={textX} y={y + h - 18} className={styles.ticketRule}>{rule}</text>
       </g>
     </g>
   );
