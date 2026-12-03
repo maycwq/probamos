@@ -78,12 +78,12 @@ export class TestClient {
   }
 }
 
-export function setup(options: { approvedOnly?: boolean; cardsCount?: number; seed?: number; publicUrl?: string | null; stageOrigin?: string } = {}) {
+export function setup(options: { emptyCatalog?: boolean; approvedOnly?: boolean; cardsCount?: number; seed?: number; publicUrl?: string | null; stageOrigin?: string } = {}) {
   const clock = new ManualClock();
   const station = new Station({
     timings: T,
     cardsCount: options.cardsCount ?? 5,
-    catalog: { eyes: EYES_CATALOG, bancada: BANCADA_CATALOG, cards: CARDS_CATALOG },
+    catalog: options.emptyCatalog ? { eyes: [], bancada: [], cards: [] } : { eyes: EYES_CATALOG, bancada: BANCADA_CATALOG, cards: CARDS_CATALOG },
     allowedContent: new Set(options.approvedOnly ? ['approved'] : ['approved', 'development']),
     clock,
     stationKey: KEY,

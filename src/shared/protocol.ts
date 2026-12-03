@@ -160,9 +160,8 @@ export interface VoteView {
 
 /**
  * How the target sweet looks after the change.
- * - asset: an approved derived SVG produced from the master (the production path).
- * - mirror: the master flipped horizontally. Development stand-in only, so the
- *   engine can run before any derived variant exists; it is never approved content.
+ * - asset: a derived SVG produced from the master.
+ * - mirror: the master flipped horizontally, as used in the first fair edition.
  */
 export type EyesVariant = { kind: 'asset'; ref: string } | { kind: 'mirror' };
 

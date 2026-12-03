@@ -30,7 +30,7 @@ function scores(env: Env) {
 
 describe('entry and lobby', () => {
   it('blocks entry and hides the invitation when the approved catalog has no game', () => {
-    const { station, session, stage } = setup({ approvedOnly: true, publicUrl: 'https://example.org' });
+    const { station, session, stage } = setup({ approvedOnly: true, emptyCatalog: true, publicUrl: 'https://example.org' });
     const phone = new TestClient(station, 'play').hello({ joinCode: session.joinCode });
     expect(stage.view().session?.eligibleGames).toEqual([]);
     expect(stage.view().joinUrl).toBeUndefined();
@@ -38,6 +38,14 @@ describe('entry and lobby', () => {
     expect(phone.view().join?.status).toBe('unavailable');
     expect(phone.send({ c: 'join', nickname: 'Ana', joinCode: session.joinCode }).code).toBe('not-eligible');
     expect(session.view('stage').session.seats).toHaveLength(0);
+  });
+
+  it('opens the fair invitation and seats a phone with only released challenges', () => {
+    const env = setup({ approvedOnly: true, publicUrl: 'https://example.org' });
+    expect(env.stage.view().session?.eligibleGames).toEqual(['eyes', 'bancada', 'cards']);
+    expect(env.stage.view().joinUrl).toBe('https://example.org/play?c=' + env.session.joinCode);
+    env.phone('Ana');
+    expect(env.stage.view().session?.seats).toHaveLength(1);
   });
 
   it('shares the same partial catalog at entry and voting', () => {

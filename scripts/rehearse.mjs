@@ -91,8 +91,8 @@ async function rehearse(game, lang, secondLang) {
   const cardsCount = allCards ? CARDS_CATALOG.length : CARDS_DEFAULT_COUNT;
   let previous = new Set();
   const station = new Station({
-    catalog, cardsCount, stationKey: 'rehearsal', lang,
-    allowedContent: new Set(game ? ['development', 'approved'] : ['approved']),
+    catalog: game ? catalog : { eyes: [], bancada: [], cards: [] }, cardsCount, stationKey: 'rehearsal', lang,
+    allowedContent: new Set(['approved']),
     clock: { ...systemClock, setTimeout: (fn, ms) => setTimeout(fn, ms).unref() },
     timings: { ...DEFAULT_TIMINGS, introHold: 900, leadIn: 350, eyesObserve: 450, eyesChange: 200,
       eyesAnswer: 6500, cardsGuess: 15000, bancadaAssemble: 14000, cardsFlip: 450, revealHold: 3200, resultHold: 2000, nextRoundDelay: 950 },

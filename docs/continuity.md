@@ -123,3 +123,7 @@ The web client and referee must be released together. Serving new illustrations 
 ## 3 December 2026 · separate landing and farewell handoffs
 
 The interactive poster (797:11515) belongs to the public landing. Its two links open the notebook stage or manual code entry. The completed game uses the bakery illustration (787:16026) and the independent approval pose. Both the stage and the released phone keep their own thank-you and next-step copy. The separate reception for an open room continues to use its QR and live seats. See [art direction](art-direction.md) for the asset roles and portrait layouts.
+
+## fair release · 3 December 2026
+
+The product owner released the current three games for public play. This edition includes 11 Ojos challenges using the mirrored asymmetric sweets, 7 Bancada assemblies and 32 illustrated Cocina cards with their existing Portuguese answer keys. A regular match draws five verbs. Production continues to admit only approved entries. This release records the decision to use these materials at the fair. Independent linguistic review and physical-device rehearsal are separate checks.

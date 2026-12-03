@@ -62,7 +62,7 @@ function SweetImage({ id, variant, cx, dim }: { id: SweetId; variant: EyesVarian
       height={SWEET_H}
       preserveAspectRatio="xMidYMax meet"
       opacity={dim ? 0.7 : 1}
-      // The development stand-in flips the master in place; nothing is redrawn.
+      // Flip around this stand so the sweet stays in place.
       transform={variant?.kind === 'mirror' ? `translate(${2 * cx} 0) scale(-1 1)` : undefined}
       className={styles.sweetImage}
     />
