@@ -119,3 +119,7 @@ The new card branch builds on the UX implementation. Its source is the two sets 
 The integration branch combines the illustrated five-card game and private referee receipts with the official identity, shared phone header, reception and farewell. The lobby's QR and seats follow the referee's eligible games. Normal farewells use the poster with the session's own Ramiro line. Interrupted rounds keep their recovery copy. The welcome character uses the approved 09:05 eye contours.
 
 The web client and referee must be released together. Serving new illustrations alone does not update the referee's vocabulary or the meaning of a draft receipt. The stand's content policy and the pending Portuguese answer review continue to apply.
+
+## 3 December 2026 · separate landing and farewell handoffs
+
+The interactive poster (797:11515) belongs to the public landing. Its two links open the notebook stage or manual code entry. The completed game uses the bakery illustration (787:16026) and the independent approval pose. Both the stage and the released phone keep their own thank-you and next-step copy. The separate reception for an open room continues to use its QR and live seats. See [art direction](art-direction.md) for the asset roles and portrait layouts.

@@ -117,6 +117,17 @@ async function rehearse(game, lang, secondLang) {
       reconnects++;
       breakStageLink = () => { referee.close(); route.close(); };
     });
+    if (!game) {
+      await stage.goto(origin);
+      await stage.getByRole('heading', { name: 'jogos, sabores e descobertas em espanhol.' }).waitFor();
+      for (const [route, name] of [['/stage', /palco · notebook/], ['/play', /entrar com um código/]]) {
+        const entry = stage.getByRole('link', { name });
+        await entry.focus();
+        await stage.keyboard.press('Enter');
+        await stage.waitForURL(origin + route);
+        await stage.goBack();
+      }
+    }
     await stage.goto(origin + '/stage#key=rehearsal');
     const a = await pageFor(lang, 320, 568);
     let holdReceipts = false;
@@ -353,6 +364,12 @@ async function rehearse(game, lang, secondLang) {
     await checkLines(stage, linesFor('win-'+game, 'draw'), true);
     await checkLines(a, linesFor('win-'+game, 'lost-'+game, 'draw', 'farewell-'+game), false);
     assert.equal(session.view('stage').session.result.winnerSeat, 0);
+    await Promise.all([stage, a].map(async page => {
+      const bakery = page.locator('img[src="/art/scene/confeitaria.svg"]');
+      await bakery.waitFor();
+      await bakery.evaluate(image => image.decode());
+      await page.locator('img[src="/art/ramiro/aprovacao-polegar.svg"]').waitFor();
+    }));
     await eventually(() => station.session.sessionId !== session.sessionId, 'fresh round');
     console.log(game + ': all regular challenges, private receipts, stage reveals, winner and next round (' + lang + '/' + secondLang + ')');
     previous = seen;

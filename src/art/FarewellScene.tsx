@@ -1,5 +1,12 @@
-// The isolated vector instance from the official interactive poster. All copy,
-// controls and the signature belong to the surface that hosts the illustration.
-export function FarewellScene({ className }: { className?: string }) {
-  return <img className={className} src="/art/scene/despedida.svg" width={1920} height={1080} alt="" draggable={false} />;
+import { Ramiro } from './Ramiro.tsx';
+import styles from './FarewellPoster.module.css';
+
+// The illustrated bakery has its own architecture. Ramiro performs in front of it.
+export function FarewellScene() {
+  return (
+    <>
+      <img className={styles.scene} src="/art/scene/confeitaria.svg" width={1672} height={941} alt="" draggable={false} />
+      <Ramiro act="approve" className={styles.ramiro} />
+    </>
+  );
 }

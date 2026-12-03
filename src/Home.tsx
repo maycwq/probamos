@@ -1,15 +1,25 @@
 import { Wordmark } from './art/Wordmark.tsx';
 import styles from './Home.module.css';
 
-// Visitors arrive through the QR on /play. This page is for whoever sets up the stand.
 export function Home() {
   return (
     <main className={styles.home}>
-      <Wordmark className={styles.mark} />
-      <p className={styles.lead}>Experiência de jogos da barraca. Visitantes entram pelo QR do palco.</p>
-      <nav className={styles.links} aria-label="superfícies">
-        <a href="/stage">palco · notebook</a>
-        <a href="/play">entrar com um código</a>
+      <div className={styles.hero}>
+        <Wordmark className={styles.mark} />
+        <h1>jogos, sabores e descobertas em espanhol.</h1>
+        <p>uma experiência interativa de feira cultural para jogar em grupo, aprender e se divertir.</p>
+      </div>
+      <nav className={styles.links} aria-label="acessos ao jogo">
+        <a href="/stage">
+          <img className={styles.device} src="/art/access/notebook.svg" alt="" width="218" height="182" />
+          <span><strong>palco · notebook</strong>abrir a tela do evento para receber os participantes.</span>
+          <img className={styles.arrow} src="/art/access/arrow.svg" alt="" width="36" height="36" />
+        </a>
+        <a href="/play">
+          <img className={styles.device} src="/art/access/celular.svg" alt="" width="119" height="198" />
+          <span><strong>entrar com um código</strong>participar do jogo com o seu celular.</span>
+          <img className={styles.arrow} src="/art/access/arrow.svg" alt="" width="36" height="36" />
+        </a>
       </nav>
     </main>
   );
