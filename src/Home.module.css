@@ -152,3 +152,63 @@
   .links strong { font-size: max(21px,6.7cqw); }
   .home::before { margin-bottom: clamp(125px,35vw,169px); }
 }
+
+/* A small actor beside the drawn set. The invitation and access cards retain
+   their own layout and never move when Ramiro changes his mind. */
+.host {
+  position: absolute;
+  top: 19%;
+  right: max(4%, calc((100vw - var(--paper)) / 2 + var(--paper) * .025));
+  width: min(20vw, 34svh);
+  min-height: 24svh;
+  z-index: 1;
+  pointer-events: none;
+}
+.hostRamiro {
+  display: block;
+  width: auto;
+  max-width: 55%;
+  height: min(20svh, 18vw);
+  margin-left: auto;
+  object-fit: contain;
+  object-position: bottom;
+}
+.hostBubble {
+  position: absolute;
+  right: 26%;
+  top: 0;
+  width: max-content;
+  max-width: min(30ch, 25vw);
+  font-size: clamp(13px, 1.18vw, 21px);
+  box-shadow: 0 3px 0 var(--biscuit);
+}
+@media (max-aspect-ratio: 4/3), (max-width: 780px) {
+  .host {
+    position: relative;
+    grid-area: 2 / 1;
+    align-self: end;
+    justify-self: end;
+    top: auto;
+    right: auto;
+    width: min(69%, 23rem);
+    min-height: 0;
+    height: 165px;
+    margin-right: 4%;
+    margin-bottom: 14px;
+  }
+  .hostRamiro {
+    height: 140px;
+    max-width: 35%;
+  }
+  .hostBubble {
+    top: 2px;
+    right: 29%;
+    max-width: min(27ch, 65vw);
+    font-size: 14px;
+  }
+}
+@media (max-width: 590px) {
+  .host { width: 76%; height: 150px; margin-bottom: 8px; }
+  .hostRamiro { height: 125px; }
+  .hostBubble { max-width: min(25ch, 59vw); font-size: 13px; }
+}
