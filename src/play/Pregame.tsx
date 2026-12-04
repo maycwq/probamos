@@ -145,7 +145,8 @@ export function Voting({ session, you, now, send }: { session: SessionView; you:
               }}
             >
               <span className={pre.optionVerb}>{copy.verb}</span>
-              <span className={pre.optionName}>{copy.name}{game === 'cards' ? ` · ${t.answersInPt}` : ''}</span>
+              <span className={pre.optionName}>{copy.name}</span>
+              {game === 'cards' && <span className={pre.optionNote}>{t.answersInPt}</span>}
               <span className={pre.optionState}>{!eligible ? t.vote.off : chosen ? (pending ? t.vote.registering : t.vote.yours) : ''}</span>
               <span className={pre.radio} aria-hidden="true">
                 <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>

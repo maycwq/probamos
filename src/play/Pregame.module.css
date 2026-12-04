@@ -102,6 +102,14 @@
   text-wrap: balance;
 }
 
+/* Supporting rule under the name: plain text, smaller than the name, not part of it. */
+.optionNote {
+  grid-column: 1;
+  margin-top: var(--space-4);
+  font: 500 15px/1.35 var(--font);
+  text-wrap: pretty;
+}
+
 .optionState {
   grid-column: 1;
   min-height: 1.2em;
@@ -119,6 +127,10 @@
   border: 3px solid var(--ink);
   border-radius: 50%;
   transition: background 140ms linear;
+}
+
+.option:has(.optionNote) .radio {
+  grid-row: 1 / span 4;
 }
 
 .radio svg {
