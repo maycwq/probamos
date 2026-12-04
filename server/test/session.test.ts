@@ -1172,4 +1172,69 @@ describe('final resolution', () => {
     expect(env.stage.view().session!.result).toBeUndefined();
     expect(choose).not.toHaveBeenCalled();
   });
+
+  it('a refreshed stage reads the decided result; late and repeated commands leave it alone', () => {
+    const choose = vi.fn(() => 1);
+    const { env, phones } = table(2, { finalDrawIndex: choose });
+    passRound(env, phones);
+    passRound(env, phones);
+    // Last extra: both phones lock a pass, one retransmits the same event after the decision.
+    const challengeId = env.ackAll(phones);
+    env.clock.advance(T.leadIn);
+    const eventId = 'retransmitted-pass';
+    expectOk(phones[0]!.send({ c: 'commit', challengeId, payload: { pass: true } }, eventId));
+    expectOk(phones[1]!.send({ c: 'commit', challengeId, payload: { pass: true } }));
+    env.clock.advance(T.cardsFlip + T.revealHold);
+    const result = env.stage.view().session!.result!;
+    expect(result).toMatchObject({ winnerSeat: 1, technicalDraw: false, resolution: { method: 'final-draw', selectedIndex: 1 } });
+
+    phones[0]!.send({ c: 'commit', challengeId, payload: { pass: true } }, eventId);
+    phones[1]!.send({ c: 'commit', challengeId, payload: { guess: 'amassar' } });
+    phones[0]!.send({ c: 'start' });
+    env.clock.advance(1);
+    const refreshed = new TestClient(env.station, 'stage').hello();
+    expect(refreshed.view().session!.result).toEqual(result);
+    expect(env.stage.view().session!.result).toEqual(result);
+    for (const phone of phones) expect(phone.view().session!.result).toEqual(result);
+    expect(choose).toHaveBeenCalledTimes(1);
+  });
+
+  it('the real draw gives each remaining finalist an equal chance', () => {
+    // No injected index: the referee's own cryptographic draw. Bounds sit about five standard
+    // deviations from the expected count, so a fair draw practically never fails them.
+    for (const [size, trials, low, high] of [[2, 400, 150, 250], [3, 600, 140, 260]] as const) {
+      const wins = new Array<number>(size).fill(0);
+      for (let n = 0; n < trials; n++) {
+        const { env, phones } = table(size);
+        for (let round = 0; round < 3; round++) passRound(env, phones);
+        const result = env.stage.view().session!.result!;
+        expect(result.resolution).toMatchObject({ method: 'final-draw', drawReason: 'extra-limit-reached' });
+        wins[result.winnerSeat!]!++;
+      }
+      for (const count of wins) {
+        expect(count).toBeGreaterThanOrEqual(low);
+        expect(count).toBeLessThanOrEqual(high);
+      }
+    }
+  });
+
+  it('the distributed result carries no credential and no private guess', () => {
+    const { env, phones } = table(2, { finalDrawIndex: () => 0 });
+    const secret = ['pistache-roxo', 'merengue-azul'];
+    for (let round = 0; round < 3; round++) {
+      const challengeId = env.ackAll(phones);
+      env.clock.advance(T.leadIn);
+      phones.forEach((phone, i) => expectOk(phone.send({ c: 'commit', challengeId, payload: { guess: secret[i]! } })));
+      env.clock.advance(T.cardsFlip + T.revealHold);
+    }
+    expect(env.stage.view().session!.result).toMatchObject({ resolution: { method: 'final-draw' } });
+    const tokens = phones.map(phone => phone.resume!.token);
+    const stage = JSON.stringify(env.stage.view());
+    for (const value of [...tokens, ...secret]) expect(stage).not.toContain(value);
+    phones.forEach((phone, i) => {
+      const own = JSON.stringify(phone.view());
+      expect(own).not.toContain(tokens[1 - i]!);
+      expect(own).not.toContain(secret[1 - i]!);
+    });
+  });
 });
