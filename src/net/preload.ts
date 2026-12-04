@@ -24,28 +24,29 @@ export function preloadImages(urls: string[]): Promise<void> {
   return Promise.all(urls.map(loadImage)).then(() => undefined);
 }
 
-/** What a surface needs on screen before it can honestly say it is ready. */
-export function challengeAssets(challenge: ChallengeView, role: 'stage' | 'play'): string[] {
+/**
+ * What a surface needs decoded before it can honestly show the challenge. Every
+ * phone draws the scene itself now, so phones and screens need the same images.
+ * A card's illustration is only sent with the reveal, so nothing here can leak it.
+ */
+export function challengeAssets(challenge: ChallengeView): string[] {
   const data = challenge.data;
   if (data.game === 'eyes') {
-    // Phones answer with positions only; the sweets are watched on the stage.
-    if (role === 'play') return [];
     const urls = data.sweets.map((s) => sweetUrl(s));
     if (data.change?.variant.kind === 'asset') urls.push(data.change.variant.ref);
     return urls;
   }
   if (data.game === 'bancada') return [...new Set(data.pieces.map((p) => sweetUrl(p.sweet)))];
-  return role === 'stage' && data.illustrationPreload ? [data.illustrationPreload] : [];
+  return [];
 }
 
 /**
- * While the server lists this surface as still loading, decode the challenge's
- * assets and the fonts, then ACK. The server starts no clock without every ACK,
- * and a preparation that restarts after a pause simply asks again.
+ * While the server lists this phone as still loading, decode the challenge's
+ * assets and the fonts, then ACK. The server starts no clock without every phone
+ * in play, and a preparation that restarts after a pause simply asks again.
  */
 export function useAssetAck(
   session: SessionView | null | undefined,
-  role: 'stage' | 'play',
   loading: boolean,
   send: (cmd: Command) => Promise<Reply>,
 ): void {
@@ -59,7 +60,7 @@ export function useAssetAck(
     inFlight.current = challengeId;
     const attempt = async (tries: number): Promise<void> => {
       try {
-        await Promise.all([preloadImages(challengeAssets(challenge, role)), document.fonts.ready]);
+        await Promise.all([preloadImages(challengeAssets(challenge)), document.fonts.ready]);
         await send({ c: 'ack', challengeId });
       } catch {
         if (tries > 0) {
@@ -71,5 +72,15 @@ export function useAssetAck(
     attempt(2).finally(() => {
       inFlight.current = null;
     });
-  }, [needed, challenge, challengeId, role, send]);
+  }, [needed, challenge, challengeId, send]);
+}
+
+/** A screen never holds the table: it just decodes what is coming, as early as it can. */
+export function usePreloadChallenge(session: SessionView | null | undefined): void {
+  const challenge = session?.challenge;
+  const key = challenge ? challenge.challengeId + (challenge.data.game === 'eyes' && challenge.data.change ? '+' : '') : '';
+  useEffect(() => {
+    if (challenge) preloadImages(challengeAssets(challenge)).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
 }

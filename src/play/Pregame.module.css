@@ -212,3 +212,113 @@
     animation: none;
   }
 }
+
+/* The invitation: a cream page of its own, ruled like the identity's lists. */
+.invite {
+  display: grid;
+  gap: var(--space-16);
+  padding-top: var(--space-16);
+  border-top: 2px solid var(--ink);
+}
+
+.inviteHead {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.inviteBody {
+  display: grid;
+  grid-template-columns: minmax(0, 42%) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-16);
+}
+
+.qr {
+  aspect-ratio: 1;
+  border-radius: var(--radius-16);
+  overflow: hidden;
+  background: var(--cream);
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.qr svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.code {
+  display: grid;
+  gap: var(--space-8);
+}
+
+/* The same five underlined cells the code field and the big screen show. */
+.codeCells {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-4);
+  font: 900 clamp(26px, 8vw, 36px) / 1 var(--font);
+  text-align: center;
+}
+
+.codeCells span {
+  padding-bottom: var(--space-4);
+  border-bottom: 3px solid var(--ink);
+}
+
+.codeWhere {
+  font: 400 14px/1.35 var(--font);
+  color: var(--plum);
+  overflow-wrap: anywhere;
+}
+
+.inviteActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-16);
+}
+
+.link {
+  flex-basis: 100%;
+  font: 700 15px/1.35 var(--font);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+/* A big screen is a bonus: one quiet line, with a small screen drawn before it. */
+.screenNote {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-12);
+  font: 400 15px/1.45 var(--font);
+  color: var(--plum);
+}
+
+.screenIcon {
+  width: 28px;
+  height: 20px;
+  margin-top: 2px;
+  border: 2.5px solid currentColor;
+  border-radius: 4px;
+  box-shadow: 0 5px 0 -2px var(--cream), 0 6px 0 -1px currentColor;
+}
+
+.screenNote[data-on] {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.screenNote[data-on] .screenIcon {
+  background: var(--moss);
+}
+
+@media (max-width: 340px) {
+  .inviteBody {
+    grid-template-columns: 1fr;
+  }
+  .qr {
+    width: min(100%, 220px);
+  }
+}

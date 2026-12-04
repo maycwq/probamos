@@ -1,7 +1,7 @@
 import { randomInt } from 'node:crypto';
 import { CARDS_DEFAULT_COUNT } from '../../src/shared/rules.ts';
 
-/** A station remembers only the last standard hand actually dealt. Each
+/** A room remembers only the last standard hand actually dealt. Each
  * session owns its private permutation and cursor until that match ends. */
 export class CardDealer {
   private recent: string[] = [];

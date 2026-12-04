@@ -113,6 +113,17 @@
   height: auto;
 }
 
+/* At a reveal Ramiro comes back to the centre: he takes a third of the page. */
+.phone[data-size='large'] {
+  grid-template-columns: minmax(104px, 34%) minmax(0, 1fr);
+  align-items: center;
+}
+
+.phone[data-size='large'] .phoneBubble {
+  font-size: 17px;
+  margin-bottom: 0;
+}
+
 .phoneBubble {
   font-size: 15px;
   margin-bottom: var(--space-16);

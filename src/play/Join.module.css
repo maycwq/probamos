@@ -49,3 +49,8 @@
   outline-offset: 6px;
   border-radius: var(--radius-16);
 }
+
+/* "I have a code" sits under the lead, before the field: a different way in, not a second action. */
+.switch {
+  margin-top: calc(var(--space-8) * -1);
+}

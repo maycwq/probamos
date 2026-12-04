@@ -48,12 +48,13 @@ export function createCardsEngine(catalog: CardContent[]): GameEngine {
 
     revealLead: (t) => t.cardsFlip,
 
-    publicData(run, audience, seatOf): CardsPublic {
+    disclosures: () => [],
+
+    publicData(run, _now, seatOf): CardsPublic {
       const c = content(run.contentId);
       const data: CardsPublic = { game: 'cards', card: { cardId: c.cardId, lemmaEs: c.lemmaEs } };
-      // The stage decodes the illustration while preparing, so the flip never waits on the network.
-      if (audience === 'stage' && !run.closed && c.illustrationRef) data.illustrationPreload = c.illustrationRef;
-      // The back of the card and the answer list exist only after the window closes.
+      // The back of the card and the answer list exist only after the window closes, for
+      // every surface at once: the illustration loads during the flip.
       if (run.closed) {
         const acceptedBySeat: Partial<Record<SeatIndex, boolean>> = {};
         for (const pid of run.inPlay) {
@@ -63,7 +64,7 @@ export function createCardsEngine(catalog: CardContent[]): GameEngine {
         data.reveal = {
           canonicalPt: c.canonicalPt,
           illustration: { ref: c.illustrationRef, status: c.illustrationStatus, descriptionPt: c.semanticScope },
-          ...(audience === 'stage' && { stageLine: CARD_LINES[c.lemmaEs] }),
+          stageLine: CARD_LINES[c.lemmaEs],
           flipEndsAt: run.marks.flipEndsAt ?? 0,
           accepted: acceptedBySeat,
         };

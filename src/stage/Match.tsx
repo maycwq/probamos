@@ -90,7 +90,7 @@ export function Match({ session, now }: { session: SessionView; now: number }) {
           <div className={styles.waiting}>
             <Ramiro act="wait" className={styles.waitRamiro} />
             <p className={styles.waitText}>
-              {session.stageLoading ? t.stage.match.stageLoading : t.stage.match.phonesLoading}
+              {t.stage.match.phonesLoading}
             </p>
           </div>
         )}

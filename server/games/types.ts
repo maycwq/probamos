@@ -6,8 +6,6 @@ import type { SeatIndex } from '../../src/shared/seats.ts';
 import type { Timings } from '../../src/shared/timings.ts';
 import type { Pool } from '../content/types.ts';
 
-export type Audience = 'stage' | 'play';
-
 export interface CommittedAnswer {
   payload: AnswerPayload;
   receipt: Receipt;
@@ -59,5 +57,11 @@ export interface GameEngine {
   score(run: ChallengeRun, participantId: string): number;
   /** Extra reveal time before results show (the card flip). */
   revealLead(timings: Timings): number;
-  publicData(run: ChallengeRun, audience: Audience, seatOf: (participantId: string) => SeatIndex | undefined): ChallengePublic;
+  /**
+   * Instants after the start when the public data grows (the change, the order): the
+   * session sends a fresh snapshot at each, so no surface learns anything before it is shown.
+   */
+  disclosures(run: ChallengeRun): number[];
+  /** What every surface may know at `now`. Phones and screens get exactly the same. */
+  publicData(run: ChallengeRun, now: number, seatOf: (participantId: string) => SeatIndex | undefined): ChallengePublic;
 }

@@ -1,66 +1,116 @@
-/* The vitrine's shelf, on the phone: a lilac field with three price tags on it. */
-.shelf {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-8);
-  padding: var(--space-24) var(--space-12) var(--space-24);
+/* The command and the clock share one line above the scene, so the scene keeps the height. */
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8) var(--space-16);
 }
 
-.position {
+.top > h1 {
+  flex: 1 1 11ch;
+}
+
+.clock {
+  flex: 0 0 auto;
+  width: 132px;
+  font-size: 17px;
+}
+
+.detail {
+  margin-top: calc(var(--space-8) * -1);
+  font: var(--type-small);
+  color: var(--plum);
+}
+
+/* The reveal: the lit vitrine at the left edge, what changed beside it, large. */
+.reveal {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: stretch;
+  margin-inline-start: calc(var(--phone-gutter) * -1);
+}
+
+.revealRoom {
+  --chrome: 430px;
+  margin-inline: 0;
+  padding: var(--space-8) var(--space-8) 0;
+  border-radius: 0 var(--radius-28) var(--radius-28) 0;
+}
+
+.compare {
   display: grid;
   align-content: center;
-  justify-items: center;
+  gap: var(--space-12);
+  padding: var(--space-12) 0 var(--space-12) var(--space-12);
+}
+
+.compareTitle {
+  display: flex;
+  align-items: center;
   gap: var(--space-8);
-  min-height: 148px;
-  padding: var(--space-16) var(--space-4);
-  border: none;
+  font: 900 22px/1 var(--font);
+  letter-spacing: -0.01em;
+  animation: appear 360ms var(--ease-out) 380ms both;
+}
+
+.compareNumber {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--butter);
+  font: 900 26px/1 var(--font);
+}
+
+.card {
+  margin: 0;
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-8) var(--space-8) var(--space-8);
   border-radius: var(--radius-16);
   background: var(--cream);
-  transform: translateY(0);
-  transition:
-    transform 160ms var(--ease-out),
-    background 120ms linear,
-    color 120ms linear;
-}
-
-/* A tag is held: it lifts and turns ink, like the lit niche on the stage. */
-.position[aria-checked='true'] {
-  background: var(--ink);
-  color: var(--cream);
-  transform: translateY(-8px);
-}
-
-.position:active:not(:disabled) {
-  transform: translateY(2px);
-}
-
-.position[aria-checked='true']:active:not(:disabled) {
-  transform: translateY(-5px);
-}
-
-.position:disabled {
-  opacity: 0.5;
-}
-
-.number {
-  font: 900 60px/0.85 var(--font);
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
-  transition: font-variation-settings 220ms var(--ease-out);
-}
-
-.position[aria-checked='true'] .number {
-  font-variation-settings: 'ROND' 100;
-}
-
-.name {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ink) 14%, transparent), 0 5px 0 var(--biscuit);
   font: 700 13px/1.2 var(--font);
-  text-align: center;
   overflow-wrap: anywhere;
+  animation: card-in 380ms var(--ease-out) 520ms both;
+}
+
+.card[data-now] {
+  background: var(--butter);
+  box-shadow: 0 5px 0 var(--scene-butter-deep);
+  animation-delay: 660ms;
+}
+
+.cardImage {
+  display: block;
+  width: 100%;
+  aspect-ratio: 192 / 121;
+  object-fit: contain;
+  object-position: bottom;
+}
+
+.cardImage[data-mirror] {
+  transform: scaleX(-1);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateX(14px) rotate(2deg);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .position,
-  .number {
-    transition: none;
+  .compareTitle,
+  .card {
+    animation: none;
   }
 }

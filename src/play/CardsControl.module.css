@@ -5,21 +5,59 @@
   gap: var(--phone-gap);
 }
 
-/* The card sits on a butter field, slightly turned, with its flat edge one tone darker. */
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8) var(--space-16);
+}
+
+.top > h1 {
+  flex: 1 1 11ch;
+}
+
+.clock {
+  flex: 0 0 auto;
+  width: 132px;
+  font-size: 17px;
+}
+
+/* The card stands on its butter table, edge to edge, as on the stage's counter. */
 .table {
-  padding: var(--space-24) var(--space-32);
+  --chrome: 400px;
+  --w: min(66vw, 300px, calc((100dvh - var(--chrome)) * 5 / 7));
+  display: grid;
+  justify-items: center;
+  margin-inline: calc(var(--phone-gutter) * -1);
+  padding: var(--space-24) var(--phone-gutter) calc(var(--space-24) + 10px);
+  background:
+    linear-gradient(to bottom, transparent calc(100% - 22px), var(--scene-cream-3) calc(100% - 22px) calc(100% - 16px), var(--scene-cream-2) calc(100% - 16px)),
+    var(--butter);
+  perspective: 160vh;
+}
+
+[data-step='watch'] .table {
+  --chrome: 330px;
 }
 
 .card {
-  display: grid;
-  container-type: inline-size;
-  gap: var(--space-12);
-  padding: var(--space-24) var(--space-16) var(--space-32);
-  border-radius: var(--radius-16);
-  background: var(--cream);
-  box-shadow: 0 6px 0 var(--biscuit);
+  position: relative;
+  width: max(150px, var(--w));
+  aspect-ratio: 5 / 7;
+  transform-style: preserve-3d;
   transform: rotate(-1.2deg);
   animation: deal 420ms var(--ease-out) both;
+}
+
+/* The turn of a real card: it lifts, turns, settles; joined at the point the shared clock says. */
+.card[data-flipped] {
+  animation: flip var(--flip) var(--ease-in-out) var(--into) both;
+}
+
+.card[data-settled] {
+  animation: none;
+  transform: rotateY(180deg) rotate(1deg);
 }
 
 @keyframes deal {
@@ -29,47 +67,107 @@
   }
 }
 
+@keyframes flip {
+  0% {
+    transform: rotateY(0deg) translateY(0) scale(1);
+  }
+  30% {
+    transform: rotateY(35deg) translateY(-5%) scale(1.07);
+  }
+  100% {
+    transform: rotateY(180deg) rotate(1deg) translateY(0) scale(1);
+  }
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  container-type: inline-size;
+  padding: 9%;
+  border-radius: 7% / 5%;
+  background: var(--cream);
+  box-shadow: 0 6px 0 var(--biscuit);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.back {
+  transform: rotateY(180deg);
+  justify-content: flex-start;
+  gap: 4%;
+  background: var(--guava);
+  box-shadow: 0 6px 0 var(--rose);
+}
+
 .question {
-  font: 700 14px/1 var(--font);
+  position: absolute;
+  top: 8%;
+  left: 9%;
+  font: 700 max(12px, 6cqi) / 1 var(--font);
   color: var(--plum);
 }
 
 .verb {
-  font: 900 min(50px, calc(151cqi / var(--letters))) / 1 var(--font);
+  font: 900 min(19cqi, calc(150cqi / var(--letters))) / 1 var(--font);
   letter-spacing: -0.01em;
   text-transform: uppercase;
   overflow-wrap: anywhere;
+  animation: appear 260ms var(--ease-out) both;
 }
 
-.verbLine {
-  font: 900 26px/1 var(--font);
-  text-transform: uppercase;
-}
-
-/* Reveal: the back of the card, guava, as it lands on the stage. */
-.turned {
-  display: grid;
-  gap: var(--space-8);
-  padding: var(--space-24);
-  border-radius: var(--radius-16);
-  background: var(--guava);
-  box-shadow: 0 6px 0 var(--rose);
-  transform: rotate(1deg);
+/* Face down: the card's pattern, nothing to read yet. */
+.facedown {
+  position: absolute;
+  inset: 16% 9% 9%;
+  border-radius: 6%;
+  background:
+    radial-gradient(circle at 50% 50%, var(--scene-butter-deep) 18%, transparent 19%) 0 0 / 22% 16%,
+    var(--scene-butter-light);
 }
 
 .illustration {
   width: 100%;
-  height: clamp(112px, 22svh, 200px);
+  height: 58%;
+  flex: none;
+  font-size: max(11px, 5.5cqi);
 }
 
-.verbSmall {
-  font: 900 18px/1 var(--font);
+.lemma {
+  margin-top: auto;
+  font: 700 max(12px, 6cqi) / 1 var(--font);
   text-transform: uppercase;
 }
 
 .meaning {
-  font: 900 clamp(32px, 10vw, 42px) / 1 var(--font);
+  margin-bottom: auto;
+  font: 900 min(15cqi, 44px) / 1 var(--font);
   letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.found {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-height: 40px;
+  animation: appear 320ms var(--ease-out) 200ms both;
+}
+
+.foundLabel {
+  font: 700 16px/1.3 var(--font);
+}
+
+.markers {
+  display: flex;
+  gap: var(--space-8);
+}
+
+.markers > svg {
+  width: 36px;
+  height: 36px;
 }
 
 .yourGuess {
@@ -77,8 +175,21 @@
   overflow-wrap: anywhere;
 }
 
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .card {
+  .card,
+  .verb,
+  .found {
+    animation: none;
+  }
+
+  /* No turn: the back simply replaces the front when the turn ends. */
+  .card[data-flipped] {
     animation: none;
   }
 }

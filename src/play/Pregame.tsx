@@ -1,11 +1,14 @@
 import { RadioGroup, radioTab } from '../ui/RadioGroup.tsx';
 import { useRef, useState } from 'react';
+import { ramiroScene } from '../i18n/ramiro.ts';
+import { PhoneLine } from '../ui/Speech.tsx';
+import { useQr } from '../ui/useQr.ts';
 import { EmptySeat, Marker } from '../art/Marker.tsx';
 import { GAME_SURFACE } from '../copy.ts';
 import { listNames, useLang, useT } from '../i18n/lang.tsx';
 import { checkNickname } from '../shared/nickname.ts';
-import type { Command, Reply, SessionView, YouView } from '../shared/protocol.ts';
-import { GAME_IDS, MIN_PLAYERS, NICKNAME_MAX_GRAPHEMES, NICKNAME_MIN_GRAPHEMES } from '../shared/rules.ts';
+import type { Command, Reply, RoomView, SessionView, YouView } from '../shared/protocol.ts';
+import { GAME_IDS, MAX_PLAYERS, MIN_PLAYERS, NICKNAME_MAX_GRAPHEMES, NICKNAME_MIN_GRAPHEMES } from '../shared/rules.ts';
 import { MARKERS, SEATS } from '../shared/seats.ts';
 import { TimeLeft } from '../ui/TimeLeft.tsx';
 import styles from './phone.module.css';
@@ -13,7 +16,72 @@ import pre from './Pregame.module.css';
 
 type Send = (c: Command) => Promise<Reply>;
 
-export function Lobby({ session, you, send }: { session: SessionView; you: YouView; send: Send }) {
+/**
+ * Bringing friends in, the three ways a room is reached: a link to send, the QR for
+ * someone right here, and the code to type. A big screen, if any, watches by the same code.
+ */
+function Invite({ room, seats }: { room: RoomView; seats: number }) {
+  const t = useT();
+  const url = room.joinUrl;
+  const qr = useQr(url);
+  const [copied, setCopied] = useState<'yes' | 'no' | ''>('');
+  const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+  const host = url ? new URL(url).host : location.host;
+  const l = t.lobby;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url!);
+      setCopied('yes');
+    } catch {
+      setCopied('no');
+    }
+  };
+  return (
+    <section className={pre.invite} aria-labelledby="invite-title">
+      <div className={pre.inviteHead}>
+        <h2 id="invite-title" className={styles.titleSmall}>{l.inviteTitle(MAX_PLAYERS - seats)}</h2>
+        <p className={styles.text}>{l.inviteText}</p>
+      </div>
+      <div className={pre.inviteBody}>
+        {qr && <div className={pre.qr} role="img" aria-label={l.qr} dangerouslySetInnerHTML={{ __html: qr }} />}
+        <div className={pre.code}>
+          <span className={styles.label}>{l.codeLabel}</span>
+          <span className={pre.codeCells} aria-label={room.code.split('').join(' ')}>
+            {room.code.split('').map((ch, i) => <span key={i} aria-hidden="true">{ch}</span>)}
+          </span>
+          {host && <span className={pre.codeWhere}>{l.typeAt(host)}</span>}
+        </div>
+      </div>
+      {url && (
+        <div className={pre.inviteActions}>
+          {canShare && (
+            <button type="button" className={styles.secondary} onClick={() => navigator.share({ title: '¿probamos?', text: l.shareText(room.code), url }).catch(() => {})}>
+              {l.share}
+            </button>
+          )}
+          <button type="button" className={canShare ? styles.textButton : styles.secondary} onClick={copy}>
+            {copied === 'yes' ? l.copied : l.copy}
+          </button>
+          {copied === 'no' && <p className={pre.link}>{url}</p>}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** Whether a big screen shows this room, and how to put it on one. Never required. */
+function ScreenNote({ room }: { room: RoomView }) {
+  const t = useT();
+  const host = room.joinUrl ? new URL(room.joinUrl).host : location.host;
+  return (
+    <p className={pre.screenNote} data-on={room.screens > 0 ? '' : undefined}>
+      <span className={pre.screenIcon} aria-hidden="true" />
+      <span>{room.screens > 0 ? t.lobby.screenOn(room.screens) : t.lobby.screenHint(host, room.code)}</span>
+    </p>
+  );
+}
+
+export function Lobby({ session, you, room, send }: { session: SessionView; you: YouView; room?: RoomView; send: Send }) {
   const [editing, setEditing] = useState(!!you.nicknameNotice);
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState('');
@@ -21,12 +89,14 @@ export function Lobby({ session, you, send }: { session: SessionView; you: YouVi
   const [error, setError] = useState('');
   const others = session.seats.filter((s) => s.participantId !== you.participantId);
   const t = useT();
+  const lang = useLang();
+  const host = ramiroScene(lang, session, 'lobby');
   const nickMessage = (p: NonNullable<ReturnType<typeof checkNickname>['problem']>) => (p === 'too-short' ? t.nickname['too-short'](NICKNAME_MIN_GRAPHEMES) : p === 'too-long' ? t.nickname['too-long'](NICKNAME_MAX_GRAPHEMES) : t.nickname[p]);
 
   return (
     <main className={styles.screen}>
       <p className={styles.folio}>
-        <span>{t.lobby.table}</span>
+        <span>{room ? t.join.roomCode(room.code) : t.lobby.table}</span>
         <span>{t.join.seatsTaken(session.seats.length)}</span>
       </p>
       {/* Your seat, in your color: the marker you'll find on the stage. */}
@@ -80,6 +150,9 @@ export function Lobby({ session, you, send }: { session: SessionView; you: YouVi
         })}
       </ul>
       {others.length === 0 && <p className={styles.quiet}>{t.lobby.nobody}</p>}
+      {room && session.seats.length < MAX_PLAYERS && room.open && <Invite room={room} seats={session.seats.length} />}
+      {host && <PhoneLine {...host} />}
+      {room && <ScreenNote room={room} />}
       {session.eligibleGames?.length === 0 ? <p role="status" className={styles.lead}>{t.delivery.unavailable} {t.delivery.unavailableDetail}</p> : session.seats.length >= MIN_PLAYERS ? (
         <div className={styles.actions}>
           <p className={styles.quiet} role="status">{t.lobby.selfTwo}</p>
@@ -168,6 +241,7 @@ export function ReadyCheck({ session, now }: { session: SessionView; now: number
   const t = useT();
   const lang = useLang();
   const copy = t.games[game];
+  const choice = ramiroScene(lang, session, 'choice');
   return (
     <main className={styles.screen}>
       {/* The chosen game takes the page: its color, its name, how to play it. */}
@@ -182,6 +256,7 @@ export function ReadyCheck({ session, now }: { session: SessionView; now: number
           {session.extraLimit && <span>{t.competition.policy(session.extraLimit)}</span>}
         </p>
       </section>
+      {choice && <PhoneLine {...choice} />}
       {/* No second confirmation: the vote was it. How to play, then the match starts by itself. */}
       <div className={pre.countdown} role="status">
         <p className={styles.text}>{t.ready.starts}</p>

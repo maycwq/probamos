@@ -85,3 +85,35 @@
   font: 700 14px/1.25 var(--font);
 }
 .result[data-lottery], .result[data-lottery] .resultTitle { animation: none; }
+
+/* Ramiro's little stage from the big screen's result, held on the page in ink. */
+.podium {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  padding-top: var(--space-48, 48px);
+  border-radius: var(--radius-28);
+  background: var(--ink);
+  overflow: hidden;
+}
+
+.podiumArt {
+  display: block;
+  width: min(100%, 300px);
+  height: auto;
+  aspect-ratio: 800 / 900;
+}
+
+.podiumBubble {
+  position: absolute;
+  left: var(--space-16);
+  right: var(--space-16);
+  top: var(--space-16);
+  max-width: none;
+  font-size: 16px;
+}
+
+.endActions {
+  display: grid;
+  gap: var(--space-8);
+}

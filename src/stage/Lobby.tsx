@@ -1,40 +1,125 @@
 import { RadioGroup, radioTab } from '../ui/RadioGroup.tsx';
 import { ramiroScene } from '../i18n/ramiro.ts';
 import { Bubble } from '../ui/Speech.tsx';
-import { LANG_NAME, LANGS, useLang, useT, type Lang } from '../i18n/lang.tsx';
-import { useEffect, useState, type CSSProperties } from 'react';
-import QRCode from 'qrcode';
+import { LANG_NAME, LANG_TAG, LANGS, useT, type Lang } from '../i18n/lang.tsx';
+import { useRef, useState, type CSSProperties } from 'react';
+import { useQr } from '../ui/useQr.ts';
 import { EmptySeat, Marker } from '../art/Marker.tsx';
 import { Ramiro } from '../art/Ramiro.tsx';
 import { Wordmark } from '../art/Wordmark.tsx';
-import type { Command, Reply, SessionView } from '../shared/protocol.ts';
+import type { RoomView, SessionView } from '../shared/protocol.ts';
 import { GAME_IDS, MAX_PLAYERS } from '../shared/rules.ts';
 import { SEATS } from '../shared/seats.ts';
 import styles from './Lobby.module.css';
 
-/**
- * The QR code, the address shown and the code all come from one link the server
- * builds from the public address (PUBLIC_URL), so they always lead to the same
- * open round. The page's own address is never used here.
- */
-export function Lobby({ session, joinUrl, joinCode, send }: { session: SessionView; joinUrl?: string; joinCode?: string; send: (c: Command) => Promise<Reply> }) {
-  const [qr, setQr] = useState<string>('');
-  const [error, setError] = useState('');
-  const url = joinUrl ?? '';
+/** This screen's own language. Every phone and every other screen keeps its own. */
+function Languages({ lang, onLang }: { lang: Lang; onLang: (lang: Lang) => void }) {
+  const t = useT();
+  return (
+    <RadioGroup className={styles.langs} aria-label={t.stage.lobby.language}>
+      {LANGS.map((code: Lang) => (
+        <button key={code} type="button" role="radio" aria-checked={code === lang} tabIndex={radioTab(code === lang, true, false)} lang={LANG_TAG[code]} className={styles.lang} onClick={() => onLang(code)}>
+          {LANG_NAME[code]}
+        </button>
+      ))}
+    </RadioGroup>
+  );
+}
 
-  useEffect(() => {
-    if (!url) return setQr('');
-    QRCode.toString(url, { type: 'svg', margin: 4, errorCorrectionLevel: 'M', color: { dark: '#351E30', light: '#FFF5E7' } })
-      .then(setQr)
-      .catch(() => setQr(''));
-  }, [url]);
+/**
+ * A screen that watches no room yet. Its QR starts a room on the phone that reads
+ * it, and this screen shows that room; a room that already exists is watched by
+ * typing its code. Nothing typed here can touch a match: a screen only watches.
+ */
+export function Pairing({ pairUrl, missing, online, onCode, lang, onLang }: { pairUrl?: string; missing?: string; online: boolean; onCode: (code: string) => void; lang: Lang; onLang: (lang: Lang) => void }) {
+  const qr = useQr(pairUrl);
+  const t = useT();
+  const p = t.stage.pairing;
+  const [code, setCode] = useState('');
+  const input = useRef<HTMLInputElement>(null);
+  return (
+    <section className={styles.lobby} aria-label={p.aria}>
+      <div className={styles.scene}>
+        <div className={styles.signature}><Wordmark className={styles.mark} /></div>
+        <div className={styles.column}>
+          <div className={styles.copy}>
+            <h1 className={styles.title}>{p.title}</h1>
+            <p className={styles.lead}>{p.lead}</p>
+          </div>
+          <form
+            className={styles.watch}
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (/^[A-Z]{5}$/.test(code)) onCode(code);
+              else input.current?.focus();
+            }}
+          >
+            <label className={styles.watchLabel} htmlFor="watch-code">{p.codeLabel}</label>
+            {/* Five underlined cells, the same the phones show; the real field takes the typing. */}
+            <div className={styles.watchCells} data-invalid={missing && code === '' ? '' : undefined}>
+              {Array.from({ length: 5 }, (_, i) => (
+                <span key={i} aria-hidden="true" data-next={i === code.length ? '' : undefined}>{code[i] ?? ''}</span>
+              ))}
+              <input
+                ref={input}
+                id="watch-code"
+                className={styles.watchInput}
+                value={code}
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                onChange={(e) => {
+                  const next = e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5);
+                  setCode(next);
+                  if (next.length === 5) onCode(next);
+                }}
+              />
+            </div>
+            <button type="submit" className={styles.watchGo} disabled={!online || code.length !== 5}>{p.watch}</button>
+          </form>
+        </div>
+
+        <div className={styles.foot}>
+          <p className={styles.status} role="status">
+            {!online ? t.stage.offline : missing ? p.missing(missing) : p.only}
+          </p>
+          <Languages lang={lang} onLang={onLang} />
+        </div>
+
+        <div className={styles.window}>
+          <Ramiro act="welcome" className={styles.ramiro} />
+          <div className={styles.plate}>
+            {pairUrl ? (
+              <>
+                <div className={styles.qr} role="img" aria-label={p.qr} dangerouslySetInnerHTML={{ __html: qr }} />
+                <p className={styles.scan}>{t.stage.lobby.scan}</p>
+                <p className={styles.manual}>{p.scanText}</p>
+              </>
+            ) : (
+              <p className={styles.manual}>{p.noQr}</p>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * The room's entrance on a big screen. The QR code, the address shown and the code
+ * all come from one link the server builds from the public address (PUBLIC_URL),
+ * so they always lead to this room. The page's own address is never used here.
+ */
+export function Lobby({ session, room, online, lang, onLang, onLeave }: { session: SessionView; room?: RoomView; online: boolean; lang: Lang; onLang: (lang: Lang) => void; onLeave: () => void }) {
+  const url = room?.joinUrl ?? '';
+  const qr = useQr(url);
+  const joinCode = room?.code ?? '';
 
   const taken = session.seats.length;
   const full = taken >= MAX_PLAYERS;
   // What a person types: the public host and /play, then the code (the QR carries the code already).
   const typed = url ? `${new URL(url).host}/play` : '';
   const t = useT();
-  const lang = useLang();
   const l = t.stage.lobby;
 
   const games = session.eligibleGames ?? GAME_IDS;
@@ -65,22 +150,16 @@ export function Lobby({ session, joinUrl, joinCode, send }: { session: SessionVi
           </ol>}
         </div>
 
-        {/* The counter carries the shared room status, games and language controls. */}
+        {/* The counter carries the room's status, its games and this screen's language. */}
         <div className={styles.foot}>
           <p className={styles.status} role="status">
-            {error || (available ? occupancy : '')}
+            {!online ? t.stage.offline : available ? occupancy : ''}
           </p>
           {available && <p className={styles.games}>
             {games.map((g) => <span key={g}>{t.games[g].verb}</span>)}
           </p>}
-          {/* The notebook's language, chosen here between rounds; each phone chooses its own. */}
-          <RadioGroup className={styles.langs} aria-label={l.language}>
-            {LANGS.map((code: Lang) => (
-              <button key={code} type="button" role="radio" aria-checked={code === lang} tabIndex={radioTab(code === lang, true, false)} lang={code} className={styles.lang} onClick={async () => { const reply = await send({ c: 'set-lang', lang: code }); setError(reply.ok ? '' : (reply.code && t.reject[reply.code]) || t.common.retry); }}>
-                {LANG_NAME[code]}
-              </button>
-            ))}
-          </RadioGroup>
+          <Languages lang={lang} onLang={onLang} />
+          <button type="button" className={styles.leave} onClick={onLeave}>{l.otherRoom}</button>
         </div>
 
         <div className={styles.window}>
@@ -100,8 +179,8 @@ export function Lobby({ session, joinUrl, joinCode, send }: { session: SessionVi
                   {l.orOpen} <strong style={{ '--chars': typed.length } as CSSProperties}>{typed}</strong> {l.andType}
                 </p>
                 {/* The same five cells the phone shows when the code is typed. */}
-                <p className={styles.code} aria-label={l.code(joinCode?.split('').join(' ') ?? '')}>
-                  {(joinCode ?? '').split('').map((ch, i) => <span key={i} aria-hidden="true">{ch}</span>)}
+                <p className={styles.code} aria-label={l.code(joinCode.split('').join(' '))}>
+                  {joinCode.split('').map((ch, i) => <span key={i} aria-hidden="true">{ch}</span>)}
                 </p>
               </>
             )}

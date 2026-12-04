@@ -53,7 +53,7 @@ describe('performances belong to one event on one surface', () => {
     expect(one?.id).toContain('/lobby-one/');
     first.disconnect();
     expect(lobby()).toEqual(one);
-    const returned = new TestClient(env.station, 'play').hello({ resume: first.resume });
+    const returned = new TestClient(env.hub, 'play').hello({ resume: first.resume });
     const second = env.phone('Bruno');
     expect(lobby()?.id).toContain('/lobby-pair/');
     env.lock();

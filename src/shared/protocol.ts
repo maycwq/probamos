@@ -1,6 +1,8 @@
-// Wire contract between the server and the three surfaces.
+// Wire contract between the referee and the surfaces of a room.
 // The server sends a complete, role-filtered snapshot on every revision, so a
 // client that missed a message never has to rebuild state from deltas.
+// Phones play; screens ('stage') only watch a room: no seat, no command, and the
+// same public information every phone has at the same moment.
 
 import type { GameId } from './rules.ts';
 import type { SeatIndex } from './seats.ts';
@@ -27,11 +29,17 @@ export interface Resume {
 export interface Hello {
   t: 'hello';
   role: Role;
-  /** The stage only: the key that opens the shared screen. */
-  stationKey?: string;
   resume?: Resume;
-  /** Phones that haven't joined yet: the code from the QR, to learn whether that room is open. */
+  /**
+   * The room code. Phones that haven't joined yet: to learn whether that room has a seat.
+   * Screens: the room to watch.
+   */
   joinCode?: string;
+  /**
+   * A big screen's own random token, kept on that screen. A phone that opens the
+   * screen's QR sends it back, so the room it starts appears on that screen.
+   */
+  screen?: string;
 }
 
 export type EyesAnswer = { position: 0 | 1 | 2 };
@@ -40,7 +48,11 @@ export type CardsAnswer = { guess: string } | { pass: true };
 export type AnswerPayload = EyesAnswer | BancadaAnswer | CardsAnswer;
 
 export type PlayCommand =
+  /** Anyone may start a room and take its first seat. From a screen's QR, the room appears on that screen. */
+  | { c: 'create'; nickname: string; screen?: string }
   | { c: 'join'; joinCode: string; nickname: string }
+  /** After a result: take a seat at the room's next table, with the same name and, when free, the same seat. */
+  | { c: 'again' }
   | { c: 'rename'; nickname: string }
   | { c: 'leave'; from?: SessionPhase }
   | { c: 'vote'; gameId: GameId }
@@ -51,13 +63,12 @@ export type PlayCommand =
   /** In the lobby, any seated phone may start the round once enough people are in. */
   | { c: 'start' };
 
-/** Language of the shared screen, chosen on the stage between rounds. Phones choose their own. */
+/** Every surface chooses its own language; the referee keeps none. Card lines come in all four. */
 export type StageLang = 'pt' | 'es' | 'en' | 'fr';
 export const STAGE_LANGS: readonly StageLang[] = ['pt', 'es', 'en', 'fr'];
 
-export type StageCommand = { c: 'next-round'; sessionId: string } | { c: 'ack'; challengeId: string } | { c: 'set-lang'; lang: StageLang };
-
-export type Command = PlayCommand | StageCommand;
+/** Screens send no commands: they cannot start, answer, vote or end anything. */
+export type Command = PlayCommand;
 
 export interface CommandEnvelope {
   t: 'cmd';
@@ -82,7 +93,7 @@ export type RejectCode =
   | 'bad-request' | 'unauthorized' | 'no-session' | 'session-ended' | 'join-closed'
   | 'join-code' | 'full' | 'wrong-phase' | 'not-in-play' | 'stale-challenge'
   | 'deadline' | 'already-committed' | 'invalid-answer' | 'not-eligible'
-  | 'need-players' | 'not-connected';
+  | 'need-players' | 'not-connected' | 'busy';
 
 export interface Receipt {
   receiptId: string;
@@ -170,7 +181,10 @@ export interface EyesPublic {
   sweets: [SweetId, SweetId, SweetId];
   observeEndsAt: number;
   changeEndsAt: number;
-  /** Stage only, from preparation, so the swap lands exactly on the shared clock. */
+  /**
+   * Every surface, from the moment the change starts (observeEndsAt): the swap lands
+   * halfway through the change, under the covers, on the shared clock.
+   */
   change?: { position: 0 | 1 | 2; variant: EyesVariant };
   reveal?: {
     correct: 0 | 1 | 2;
@@ -197,7 +211,7 @@ export interface BancadaPublic {
   game: 'bancada';
   board: { aspect: number; slots: BancadaSlot[] };
   pieces: BancadaPiece[];
-  /** Stage only during assembly: the target composition. */
+  /** Every surface, from the start of the assembly: the order to rebuild. */
   reference?: Record<string, string>;
   reveal?: {
     answerMap: Record<string, string>;
@@ -209,11 +223,11 @@ export interface BancadaPublic {
 export interface CardsPublic {
   game: 'cards';
   card: { cardId: string; lemmaEs: string };
-  /** Stage only, before the flip: the action illustration to preload. Phones never get it early. */
-  illustrationPreload?: string;
+  /** The back of the card exists only once the guesses close, on every surface at once. */
   reveal?: {
     canonicalPt: string;
     illustration: { ref: string | null; status: 'approved' | 'pending'; descriptionPt?: string };
+    /** Ramiro's line for this verb, in every language: each surface picks its own. */
     stageLine?: Record<StageLang, string>;
     flipEndsAt: number;
     accepted: Partial<Record<SeatIndex, boolean>>;
@@ -236,7 +250,7 @@ export interface ChallengeView {
 }
 
 export interface PauseView {
-  reason: 'connection' | 'stage' | 'assets';
+  reason: 'connection' | 'assets';
   seats: SeatIndex[];
   since: number;
   invalidated: boolean;
@@ -275,8 +289,6 @@ export interface SessionView {
   /** Same catalog predicate used to open voting; no answer keys. */
   eligibleGames: GameId[];
   seats: SeatView[];
-  /** The stage still has to confirm the assets of the challenge being prepared. */
-  stageLoading: boolean;
   contentStatus: ContentStatus;
   /** The server's current durations, so displays can draw proportions; deadlines still come as timestamps. */
   timings: Timings;
@@ -291,7 +303,7 @@ export interface SessionView {
   revealUntil?: number;
   pause?: PauseView;
   result?: ResultView;
-  /** 'gone': someone (or the stage) didn't come back before the pause gave up. */
+  /** 'gone': someone didn't come back before the pause gave up. */
   endedReason?: 'closed' | 'participant-left' | 'gone' | 'failures' | 'no-content' | 'resolution-failed';
 }
 
@@ -311,19 +323,32 @@ export interface YouView {
   lastPoints?: number;
 }
 
+export interface RoomView {
+  /** One code for the link, the QR and typing. It stays the room's for every table it plays. */
+  code: string;
+  /** Where phones join this room: the QR, the shared link and the code all lead here. */
+  joinUrl?: string;
+  /** A seat can be taken now, at the table being formed. */
+  open: boolean;
+  /** Big screens watching this room right now. They never hold a seat. */
+  screens: number;
+  /** After a result: the room's next table, and who has already sat down at it. */
+  next?: { seats: { seat: SeatIndex; nickname: string }[] };
+}
+
 export interface StationView {
   role: Role;
-  /** Stage: the station key was missing or wrong. */
-  denied?: boolean;
+  /** Phones: their own table. Screens: the table the room is presenting. */
   session: SessionView | null;
-  /** Phones before joining: what the scanned code leads to. */
-  join?: { code?: string; status: 'open' | 'full' | 'closed' | 'unknown' | 'unavailable' };
-  /** Stage only: the public origin phones reach (PUBLIC_URL; the page's own origin only in development). */
-  publicOrigin?: string;
-  /** Stage only: where phones join the open round. The QR code, the link shown and the code all lead here. */
-  joinUrl?: string;
-  joinCode?: string;
-  /** Stage: the language of the shared screen. */
-  lang?: StageLang;
+  room?: RoomView;
+  /**
+   * Phones before joining: what the code leads to. 'new': no code, the phone may start a room
+   * (from a screen's QR, the room will appear on that screen).
+   */
+  join?: { code?: string; status: 'open' | 'full' | 'closed' | 'unknown' | 'unavailable' | 'new'; fromScreen?: boolean };
+  /** Screens: what they follow. 'idle': no room yet; 'unknown': no room has that code (or it has closed). */
+  watch?: { status: 'idle' | 'watching' | 'unknown'; code?: string };
+  /** Screens with no room: the link a phone opens to start a room that this screen then shows. */
+  pairUrl?: string;
   you?: YouView;
 }

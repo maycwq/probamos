@@ -1,12 +1,12 @@
-// Drives a real Station with a manual clock and in-process connections, so tests
-// go through the same routing, credentials and views as the WebSocket server.
+// Drives a real Hub with a manual clock and in-process connections, so tests
+// go through the same routing, rooms, credentials and views as the WebSocket server.
 
 import type { ContentCatalog } from '../content/types.ts';
 import { ManualClock } from '../clock.ts';
 import { BANCADA_CATALOG } from '../content/bancada.ts';
 import { CARDS_CATALOG } from '../content/cards.ts';
 import { EYES_CATALOG } from '../content/eyes.ts';
-import { Station, type Connection } from '../station.ts';
+import { Hub, type Connection, type HubLimits } from '../hub.ts';
 import type {
   AnswerPayload, Command, Reply, Resume, Role, ServerMessage, StationView,
 } from '../../src/shared/protocol.ts';
@@ -14,7 +14,6 @@ import type { GameId } from '../../src/shared/rules.ts';
 import { DEFAULT_TIMINGS } from '../../src/shared/timings.ts';
 
 export const T = DEFAULT_TIMINGS;
-const KEY = 'test-key';
 
 /** Small deterministic PRNG so draws and content picks repeat between runs. */
 export function seeded(seed = 7): () => number {
@@ -32,21 +31,21 @@ export class TestClient {
   readonly conn: Connection;
   resume?: Resume;
   readonly role: Role;
-  private readonly station: Station;
+  private readonly station: Hub;
   private n = 0;
 
-  constructor(station: Station, role: Role, origin?: string) {
+  constructor(station: Hub, role: Role, origin?: string, address?: string) {
     this.station = station;
     this.role = role;
-    this.conn = station.connect((m) => {
+    this.conn = station.connect((m: ServerMessage) => {
       this.inbox.push(m);
       if (m.t === 'credentials') this.resume = m.resume;
       if (m.t === 'reset') this.resume = undefined;
-    }, origin);
+    }, origin, address);
   }
 
   hello(extra: Record<string, unknown> = {}): this {
-    this.station.receive(this.conn, { t: 'hello', role: this.role, stationKey: KEY, ...extra });
+    this.station.receive(this.conn, { t: 'hello', role: this.role, resume: this.resume, ...extra });
     return this;
   }
 
@@ -79,26 +78,28 @@ export class TestClient {
   }
 }
 
-export function setup(options: { catalog?: ContentCatalog; finalDrawIndex?: (count: number) => number; emptyCatalog?: boolean; approvedOnly?: boolean; cardsCount?: number; seed?: number; publicUrl?: string | null; stageOrigin?: string } = {}) {
+export function setup(options: { catalog?: ContentCatalog; finalDrawIndex?: (count: number) => number; emptyCatalog?: boolean; approvedOnly?: boolean; cardsCount?: number; seed?: number; publicUrl?: string | null; stageOrigin?: string; limits?: Partial<HubLimits> } = {}) {
   const clock = new ManualClock();
-  const station = new Station({
+  const hub = new Hub({
     timings: T,
     cardsCount: options.cardsCount ?? 5,
     finalDrawIndex: options.finalDrawIndex,
     catalog: options.catalog ?? (options.emptyCatalog ? { eyes: [], bancada: [], cards: [] } : { eyes: EYES_CATALOG, bancada: BANCADA_CATALOG, cards: CARDS_CATALOG }),
     allowedContent: new Set(options.approvedOnly ? ['approved'] : ['approved', 'development']),
     clock,
-    stationKey: KEY,
     random: seeded(options.seed),
     publicUrl: options.publicUrl,
+    limits: options.limits,
   });
-  const session = station.openSession();
-  const stage = new TestClient(station, 'stage', options.stageOrigin).hello();
+  // One room, opened empty so tests can watch it before anyone sits; a screen follows it.
+  const room = hub.openRoom();
+  const session = room.current;
+  const stage = new TestClient(hub, 'stage', options.stageOrigin).hello({ joinCode: room.code });
 
   const seated: TestClient[] = [];
   const phone = (nickname: string) => {
-    const client = new TestClient(station, 'play').hello({ joinCode: session.joinCode });
-    const reply = client.send({ c: 'join', joinCode: session.joinCode, nickname });
+    const client = new TestClient(hub, 'play').hello({ joinCode: room.code });
+    const reply = client.send({ c: 'join', joinCode: room.code, nickname });
     if (!reply.ok) throw new Error(`join failed: ${reply.code}`);
     seated.push(client);
     return client;
@@ -106,7 +107,7 @@ export function setup(options: { catalog?: ContentCatalog; finalDrawIndex?: (cou
 
   /** Closes the group the way the table does: a full table already started; otherwise a seated phone taps "start". */
   const lock = (): Reply => {
-    if (station.session!.phase !== 'lobby') return { t: 'reply', eventId: 'auto-start', ok: true };
+    if (room.current.phase !== 'lobby') return { t: 'reply', eventId: 'auto-start', ok: true };
     const someone = seated.find((c) => c.view().you) ?? seated[0];
     if (!someone) throw new Error('nobody is seated');
     return someone.send({ c: 'start' });
@@ -119,17 +120,16 @@ export function setup(options: { catalog?: ContentCatalog; finalDrawIndex?: (cou
     clock.advance(T.introHold);
   };
 
-  /** Everyone in play and the stage confirm the assets; the shared countdown starts. */
+  /** Everyone in play confirms the assets; the shared countdown starts. Screens never confirm anything. */
   const ackAll = (phones: TestClient[]) => {
     const challengeId = stage.view().session!.challenge!.challengeId;
-    stage.send({ c: 'ack', challengeId });
     for (const p of phones) if (p.view().session?.seats.find((s) => s.participantId === p.view().you?.participantId)?.inPlay) p.send({ c: 'ack', challengeId });
     return challengeId;
   };
 
-  const phase = () => station.session!.phase;
+  const phase = () => room.current.phase;
 
-  return { clock, station, session, stage, phone, lock, startGame, ackAll, phase };
+  return { clock, hub, room, session, stage, phone, lock, startGame, ackAll, phase };
 }
 
 export function expectOk(reply: Reply): Reply {

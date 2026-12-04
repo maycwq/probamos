@@ -8,13 +8,13 @@ import styles from './Pause.module.css';
 export function pauseCopy(session: SessionView, now: number, t: Dict) {
   const pause = session.pause!;
   const who = listNames(session.seats.filter((s) => pause.seats.includes(s.seat)).map((s) => s.nickname), t);
-  const reason = pause.reason === 'connection' || pause.reason === 'assets' ? t.pause.reason[pause.reason](who) : t.pause.reason[pause.reason]();
+  const reason = t.pause.reason[pause.reason](who);
   const kept = t.pause.kept;
   let next: string;
   if (pause.resumeAt) {
     next = t.pause.resuming(Math.max(1, Math.ceil((pause.resumeAt - now) / 1000)));
   } else {
-    // Nobody runs the stand: the pause says how long it waits before giving up.
+    // Nobody runs the room: the pause says how long it waits before giving up.
     const left = Math.max(1, Math.ceil((pause.giveUpAt - now) / 1000));
     next = `${pause.invalidated ? t.pause.invalidated : t.pause.same} ${t.pause.giveUp(left)}`;
   }

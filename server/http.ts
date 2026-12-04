@@ -2,7 +2,7 @@ import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { extname, join, normalize } from 'node:path';
 import { WebSocketServer, type WebSocket } from 'ws';
-import type { Station } from './station.ts';
+import type { Hub } from './hub.ts';
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -44,7 +44,7 @@ function serveStatic(root: string, req: IncomingMessage, res: ServerResponse): v
   createReadStream(file).pipe(res);
 }
 
-export function startServer(station: Station, options: { port: number; host?: string; staticRoot?: string; pagesOrigin?: string | null }): Server {
+export function startServer(hub: Hub, options: { port: number; host?: string; staticRoot?: string; pagesOrigin?: string | null }): Server {
   const server = createServer((req, res) => {
     const path = new URL(req.url ?? '/', 'http://local').pathname;
     // The host's health check, with or without the pages.
@@ -68,9 +68,12 @@ export function startServer(station: Station, options: { port: number; host?: st
   wss.on('connection', (socket, request) => {
     alive.set(socket, true);
     socket.on('pong', () => alive.set(socket, true));
-    const connection = station.connect((message) => {
+    // Behind the host's proxy the first forwarded address is the visitor's; it only limits room creation.
+    const forwarded = request.headers['x-forwarded-for'];
+    const address = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(',')[0]?.trim() || request.socket.remoteAddress;
+    const connection = hub.connect((message) => {
       if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(message));
-    }, request.headers.origin);
+    }, request.headers.origin, address);
     socket.on('message', (data) => {
       let parsed: unknown;
       try {
@@ -78,9 +81,9 @@ export function startServer(station: Station, options: { port: number; host?: st
       } catch {
         return;
       }
-      station.receive(connection, parsed);
+      hub.receive(connection, parsed);
     });
-    socket.on('close', () => station.disconnect(connection));
+    socket.on('close', () => hub.disconnect(connection));
     socket.on('error', () => socket.terminate());
   });
 

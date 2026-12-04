@@ -155,19 +155,27 @@ function SideFurniture() {
   );
 }
 
-export function EyesBoard({ session, now }: { session: SessionView; now: number }) {
+/**
+ * Where the vitrine stands on the shared clock: covers down before the start and
+ * through the change, the swap halfway through it. Every surface draws the same moment.
+ */
+export function eyesMoment(session: SessionView, now: number) {
   const challenge = session.challenge!;
   const data = challenge.data as EyesPublic;
-  const t = useT();
-  const e = t.stage.eyes;
   const started = !!challenge.startAt && now >= challenge.startAt;
-  const changing = now >= data.observeEndsAt && now < data.changeEndsAt;
+  const changing = started && now >= data.observeEndsAt && now < data.changeEndsAt;
   const covered = session.phase === 'active' && (!started || changing);
-  // The swap lands halfway through the change, while every cover is down.
   const swapAt = (data.observeEndsAt + data.changeEndsAt) / 2;
   const change = data.reveal ? { position: data.reveal.correct, variant: data.reveal.variant } : data.change;
   const swapped = !!change && (session.phase === 'reveal' || now >= swapAt);
   const reveal = session.phase === 'reveal' ? data.reveal : undefined;
+  return { data, started, changing, covered, change, swapped, reveal };
+}
+
+export function EyesBoard({ session, now }: { session: SessionView; now: number }) {
+  const t = useT();
+  const e = t.stage.eyes;
+  const { data, covered, change, swapped, reveal } = eyesMoment(session, now);
 
   return (
     <div className={styles.scene}>

@@ -1,0 +1,174 @@
+/* The scoreboard typeset under a rule, columns split by hairlines, like the stage's rail. */
+.rail {
+  margin: 0;
+  padding: var(--space-8) 0 0;
+  list-style: none;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  border-top: 2px solid var(--ink);
+}
+
+.seat {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  column-gap: 6px;
+  row-gap: 2px;
+  align-items: center;
+  padding: 0 var(--space-8);
+}
+
+.seat + .seat {
+  border-left: 1px solid color-mix(in srgb, var(--ink) 28%, transparent);
+}
+
+.seat:first-child {
+  padding-left: 0;
+}
+
+.seat:last-child {
+  padding-right: 0;
+}
+
+.seat > svg {
+  grid-row: span 2;
+  width: 26px;
+  height: 26px;
+}
+
+.name {
+  font: 900 14px/1.1 var(--font);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Your own column carries a rule under your name. */
+.seat[data-you] .name {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.status {
+  grid-column: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 15px;
+  min-width: 0;
+  font: 700 11px/1.15 var(--font);
+  color: var(--plum);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.status[data-done] {
+  color: var(--ink);
+}
+
+.dot {
+  display: grid;
+  place-items: center;
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+
+.dot svg {
+  width: 80%;
+  height: 80%;
+  fill: none;
+  stroke: transparent;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.status[data-done] .dot {
+  background: var(--ink);
+  border-color: var(--ink);
+  animation: fill 300ms var(--ease-out);
+}
+
+.status[data-done] .dot svg {
+  stroke: var(--cream);
+}
+
+.gain {
+  font: 900 13px/1 var(--font);
+  color: var(--ink);
+  animation: gain 420ms var(--ease-out) both;
+}
+
+.gain[data-zero] {
+  font-weight: 700;
+  color: var(--plum);
+}
+
+.score {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  display: grid;
+  justify-items: end;
+  font: 900 26px/1 var(--font);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.score small {
+  font: 700 10px/1.2 var(--font);
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+.bump {
+  display: inline-block;
+  animation: bump 520ms var(--ease-out) both;
+}
+
+.seat[data-out] {
+  opacity: 0.45;
+}
+
+.seat[data-offline] .name {
+  opacity: 0.6;
+}
+
+@keyframes fill {
+  from {
+    transform: scale(0.5);
+  }
+  70% {
+    transform: scale(1.2);
+  }
+}
+
+@keyframes gain {
+  from {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+}
+
+@keyframes bump {
+  0% {
+    transform: scale(0.88);
+  }
+  45% {
+    transform: scale(1.14);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bump,
+  .gain,
+  .status[data-done] .dot {
+    animation: none;
+  }
+}

@@ -4,9 +4,10 @@ import { Marker } from '../art/Marker.tsx';
 import type { SeatView, SessionView } from '../shared/protocol.ts';
 import styles from './SeatRail.module.css';
 
-type RailMode = 'vote' | 'ready' | 'match';
+export type RailMode = 'vote' | 'ready' | 'match';
 
-function status(seat: SeatView, session: SessionView, mode: RailMode, t: Dict): { text: string; done: boolean } {
+/** What a seat is doing right now, in words: the same on the big screen and on every phone. */
+export function seatStatus(seat: SeatView, session: SessionView, mode: RailMode, t: Dict): { text: string; done: boolean } {
   const r = t.stage.rail;
   if (!seat.connected) return { text: r.offline, done: false };
   if (mode === 'vote') return seat.voted ? { text: r.voted, done: true } : { text: r.choosing, done: false };
@@ -25,7 +26,7 @@ export function SeatRail({ session, mode, points, showPoints = true }: { session
   return (
     <ol className={styles.rail} aria-label={t.stage.rail.aria}>
       {session.seats.map((seat) => {
-        const s = status(seat, session, mode, t);
+        const s = seatStatus(seat, session, mode, t);
         const delta = points?.[seat.seat];
         const gained = showPoints ? delta : undefined;
         const withheld = showPoints ? 0 : delta ?? 0;

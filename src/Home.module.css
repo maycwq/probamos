@@ -38,8 +38,8 @@
   margin-inline: auto;
   margin-block: clamp(8px, 1.8svh, 24px);
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2.5%;
 }
 .links a {
   container-type: inline-size;
@@ -56,6 +56,7 @@
   text-decoration: none;
 }
 .links a + a { background: var(--guava); border-color: var(--rose); }
+.links a:nth-child(3) { background: var(--lilac); border-color: var(--scene-lilac-deep); }
 .links a:hover strong, .links a:focus-visible strong { text-decoration: underline; text-underline-offset: .12em; }
 .device { width: 100%; max-height: 24cqw; object-fit: contain; }
 .links span { display: grid; gap: .4em; font: 400 clamp(15px,3.05cqw,34px)/1.26 var(--font); }
@@ -84,11 +85,13 @@
     background: url('/art/scene/landing.svg') 89% 8% / cover no-repeat;
     z-index: -1;
   }
-  .links { grid-area: 3 / 1; width: 94%; margin: clamp(26px,8vw,84px) auto clamp(20px,5vw,44px); gap: 3%; }
+  .links { grid-area: 3 / 1; width: 94%; margin: clamp(26px,8vw,84px) auto clamp(20px,5vw,44px); gap: 12px 2%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .links a:nth-child(3) { grid-column: 1 / -1; }
   .links a { min-height: 134px; border-radius: 26px; border-bottom-width: 8px; }
 }
 @media (max-width: 590px) {
   .links { width: 89%; grid-template-columns: 1fr; gap: 12px; }
+  .links a:nth-child(3) { grid-column: auto; }
   .links a { min-height: clamp(112px,32vw,152px); padding: 12px 5%; grid-template-columns: 28% 1fr 6%; gap: 4%; }
   .links span { font-size: max(15px,4.25cqw); }
   .links strong { font-size: max(21px,6.7cqw); }

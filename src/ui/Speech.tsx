@@ -66,11 +66,11 @@ function SpokenLine({ line, intensity, eventId, tail = 'left', className, style,
 }
 
 /** On the phone: a small Ramiro and his line, under the functional text, never instead of it. */
-export function PhoneLine({ act, line, id, intensity }: { intensity?: 1 | 2 | 3; act: RamiroAct; line: string; id?: string }) {
+export function PhoneLine({ act, line, id, intensity, size }: { intensity?: 1 | 2 | 3; act: RamiroAct; line: string; id?: string; size?: 'large' }) {
   const available = useContext(SpeechAvailable);
   if (!available || !line) return null;
   return (
-    <div className={styles.phone}>
+    <div className={styles.phone} data-size={size}>
       <Ramiro act={act} className={styles.phoneRamiro} />
       <Bubble intensity={intensity} eventId={id} line={line} tail="left" className={styles.phoneBubble} delay={200} />
     </div>

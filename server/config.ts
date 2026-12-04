@@ -1,5 +1,4 @@
 import { checkPublicUrl } from '../src/shared/publicUrl.ts';
-import type { StageLang } from '../src/shared/protocol.ts';
 import type { ContentStatus } from '../src/shared/protocol.ts';
 import { CARDS_DEFAULT_COUNT } from '../src/shared/rules.ts';
 import { DEFAULT_TIMINGS, type Timings } from '../src/shared/timings.ts';
@@ -7,12 +6,8 @@ import { DEFAULT_TIMINGS, type Timings } from '../src/shared/timings.ts';
 export interface ServerConfig {
   port: number;
   production: boolean;
-  stationKey: string;
-  stationKeyGenerated: boolean;
   timings: Timings;
   cardsCount: number;
-  /** Language of the shared screen at boot (STAGE_LANG: pt, es, en or fr). */
-  stageLang: StageLang;
   /** Public origin phones reach (PUBLIC_URL). Required in production; in development, null means the stage's own origin. */
   publicUrl: string | null;
   allowedContent: ReadonlySet<ContentStatus>;
@@ -36,8 +31,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
   // Development content (unapproved challenges) runs locally by default and never in
   // production unless someone opts in explicitly.
   const allowDevelopment = env.ALLOW_DEVELOPMENT_CONTENT ? env.ALLOW_DEVELOPMENT_CONTENT === '1' : !production;
-  const stationKey = env.STATION_KEY ?? (production ? '' : 'dev');
-  if (!stationKey) throw new Error('STATION_KEY is required in production');
+  // STATION_KEY and STAGE_LANG belonged to the single stand: screens now watch a room by
+  // its code without any key and choose their own language. They are ignored if still set.
   // Phones join through this address (QR code, link and typed code). No default: the deploy sets it.
   let publicUrl: string | null = null;
   if (env.PUBLIC_URL) {
@@ -50,12 +45,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
   return {
     port: int(env.PORT, production ? 3000 : 8787),
     production,
-    stationKey,
-    stationKeyGenerated: !env.STATION_KEY,
     timings,
     cardsCount: int(env.CARDS_COUNT, CARDS_DEFAULT_COUNT),
     publicUrl,
-    stageLang: (['pt', 'es', 'en', 'fr'].includes(env.STAGE_LANG ?? '') ? env.STAGE_LANG : 'pt') as StageLang,
     allowedContent: new Set<ContentStatus>(allowDevelopment ? ['approved', 'development'] : ['approved']),
   };
 }

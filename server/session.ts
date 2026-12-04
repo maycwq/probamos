@@ -1,7 +1,8 @@
-// One competition round: from the QR on the stage to the winner.
-// The session is the referee. Clients send intentions; only this file decides
-// phases, deadlines, which answers count, scores and results. Nobody operates it:
-// every wait ends by itself (a seat left empty, a pause nobody resolves).
+// One competition at one table of a room: from the first seat to the winner.
+// The session is the referee. Phones send intentions; only this file decides
+// phases, deadlines, which answers count, scores and results. Screens only watch:
+// they are not part of any rule. Nobody operates it: every wait ends by itself
+// (a seat left empty, a pause nobody resolves).
 
 import { randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { checkNickname, containsBlocked } from '../src/shared/nickname.ts';
@@ -18,9 +19,9 @@ import type { Clock } from './clock.ts';
 import { eligibleGames } from './content/readiness.ts';
 import type { Pool } from './content/types.ts';
 import type { CardDealer } from './games/card-dealer.ts';
-import type { Audience, ChallengeRun, GameEngine } from './games/types.ts';
+import type { ChallengeRun, GameEngine } from './games/types.ts';
 
-export type Actor = { role: 'play'; participantId: string } | { role: 'stage' };
+export type Actor = { role: 'play'; participantId: string };
 
 export interface SessionOptions {
   sessionId: string;
@@ -33,7 +34,6 @@ export interface SessionOptions {
   clock: Clock;
   random: () => number;
   finalDrawIndex?: (count: number) => number;
-  isStageConnected: () => boolean;
   notify: () => void;
   revoke: (participantId: string, reason: Reset['reason'], ended?: SessionView['endedReason']) => void;
   /** Told once, synchronously, when the round has ended for good (closed or cancelled). */
@@ -69,7 +69,6 @@ interface PauseState extends PauseView {
 
 const MATCH_PHASES: ReadonlySet<SessionPhase> = new Set(['preparing', 'active', 'reveal']);
 const TERMINAL: ReadonlySet<SessionPhase> = new Set(['closed', 'cancelled']);
-const STAGE = 'stage';
 
 // Round codes are read off a screen and typed by hand: letters only, without the ones
 // that pass for each other or for digits (I/L/1, O/0, U/V), and never an offensive word.
@@ -119,7 +118,8 @@ export class Session {
   private endedReason?: SessionView['endedReason'];
 
   private timer: unknown;
-  private boundaryTimer: unknown;
+  /** Fresh snapshots at the instants a challenge discloses something or opens answers. */
+  private boundaryTimers: unknown[] = [];
   private resumeTimer: unknown;
   private giveUpTimer: unknown;
   private graceTimers = new Map<string, unknown>();
@@ -162,7 +162,8 @@ export class Session {
 
   seatOf = (participantId: string): SeatIndex | undefined => this.participant(participantId)?.seat;
 
-  view(audience: Audience, participantId?: string): { session: SessionView; you?: YouView } {
+  /** The same public view for every surface; a phone also gets its own private part. */
+  view(participantId?: string): { session: SessionView; you?: YouView } {
     const run = this.challenge;
     const session: SessionView = {
       sessionId: this.sessionId,
@@ -183,7 +184,6 @@ export class Session {
         score: p.score,
         tiebreakScore: p.tiebreakScore,
       })),
-      stageLoading: this.phase === 'preparing' && this.pendingAcks.has(STAGE),
       contentStatus: this.o.allowedContent.has('development') ? 'development' : 'approved',
       timings: this.o.timings,
       game: this.game,
@@ -199,7 +199,7 @@ export class Session {
       session.vote = { eligible: this.vote.eligible, deadlineAt: this.vote.deadlineAt, closed: this.vote.closed };
       if (this.vote.closed) Object.assign(session.vote, { tally: this.vote.tally, selected: this.vote.selected, drawn: this.vote.drawn });
     }
-    if (run && !run.invalidated) session.challenge = this.challengeView(run, audience);
+    if (run && !run.invalidated) session.challenge = this.challengeView(run);
     if (this.pause) {
       const { from: _from, ...pause } = this.pause;
       session.pause = pause;
@@ -224,7 +224,7 @@ export class Session {
     return { session, you };
   }
 
-  private challengeView(run: ChallengeRun, audience: Audience): ChallengeView {
+  private challengeView(run: ChallengeRun): ChallengeView {
     return {
       challengeId: run.challengeId,
       mode: run.mode,
@@ -234,17 +234,19 @@ export class Session {
       startAt: run.startAt,
       deadlineAt: run.deadlineAt,
       closed: run.closed,
-      data: this.o.engines[run.game].publicData(run, audience, this.seatOf),
+      data: this.o.engines[run.game].publicData(run, this.o.clock.now(), this.seatOf),
     };
   }
 
   // ---------- entry ----------
 
-  join(nickname: string): { ok: true; participant: Participant } | { ok: false; code: RejectCode; message: string } {
+  /** `preferredSeat`: someone coming back for another match keeps their letter and marker when it is free. */
+  join(nickname: string, preferredSeat?: SeatIndex): { ok: true; participant: Participant } | { ok: false; code: RejectCode; message: string } {
     if (this.isTerminal()) return { ok: false, code: 'session-ended', message: 'esta rodada já terminou.' };
     if (this.phase !== 'lobby') return { ok: false, code: 'join-closed', message: 'o grupo desta rodada já fechou.' };
     if (!this.eligibleGames.length) return { ok: false, code: 'not-eligible', message: 'nenhum jogo tem conteúdo liberado.' };
-    const seat = SEATS.find((s) => !this.participants.some((p) => p.seat === s));
+    const free = (s: SeatIndex) => !this.participants.some((p) => p.seat === s);
+    const seat = preferredSeat !== undefined && SEATS.includes(preferredSeat) && free(preferredSeat) ? preferredSeat : SEATS.find(free);
     if (seat === undefined || this.participants.length >= MAX_PLAYERS) {
       return { ok: false, code: 'full', message: 'a mesa já está completa.' };
     }
@@ -288,28 +290,21 @@ export class Session {
     this.touch();
   }
 
-  stageConnection(connected: boolean): void {
-    if (connected) this.clearGrace(STAGE);
-    else this.startGraceIfAffected(STAGE);
-    this.reconsiderResume();
-    this.touch();
-  }
-
   /**
    * A dropped connection only threatens fairness while a challenge is open and
-   * the person (or the stage everyone watches) still has something to do.
-   * A short blip inside the grace period changes nothing.
+   * the person still has something to do. A short blip inside the grace period
+   * changes nothing. A screen that drops changes nothing at all: every phone
+   * shows the whole match.
    */
   private startGraceIfAffected(key: string): void {
     const run = this.challenge;
     if (this.phase !== 'active' || !run || run.closed) return;
-    if (key !== STAGE && (!run.inPlay.includes(key) || run.answers.has(key))) return;
-    if (key === STAGE && run.inPlay.every((pid) => run.answers.has(pid))) return;
+    if (!run.inPlay.includes(key) || run.answers.has(key)) return;
     this.clearGrace(key);
     this.graceTimers.set(key, this.o.clock.setTimeout(() => {
       this.graceTimers.delete(key);
-      const seat = key === STAGE ? undefined : this.participant(key)?.seat;
-      this.pauseMatch(key === STAGE ? 'stage' : 'connection', seat === undefined ? [] : [seat]);
+      const seat = this.participant(key)?.seat;
+      this.pauseMatch('connection', seat === undefined ? [] : [seat]);
     }, this.o.timings.disconnectGrace));
   }
 
@@ -342,7 +337,7 @@ export class Session {
   // ---------- commands ----------
 
   command(actor: Actor, eventId: string, cmd: Command): Reply {
-    const cacheKey = `${actor.role === 'play' ? actor.participantId : actor.role}:${eventId}`;
+    const cacheKey = `${actor.participantId}:${eventId}`;
     const cached = this.replies.get(cacheKey);
     if (cached) return cached;
     const reply = this.apply(actor, eventId, cmd);
@@ -357,7 +352,7 @@ export class Session {
 
     if (this.isTerminal()) return no('session-ended', 'esta rodada já terminou.');
 
-    if (actor.role === 'play') {
+    {
       const p = this.participant(actor.participantId);
       if (!p) return no('unauthorized', 'esta vaga não existe mais.');
       switch (cmd.c) {
@@ -395,9 +390,6 @@ export class Session {
           return no('bad-request', 'comando desconhecido.');
       }
     }
-
-    if (cmd.c !== 'ack') return no('bad-request', 'comando desconhecido.');
-    return this.ack(STAGE, cmd.challengeId) ? ok() : no('stale-challenge', 'esse desafio não está sendo preparado.');
   }
 
   private leave(p: Participant, reason: Reset['reason'] = 'session-ended'): void {
@@ -547,13 +539,16 @@ export class Session {
     this.enterPreparing();
   }
 
-  /** Assets must be ready on every phone in play and on the stage before any clock starts. */
+  /**
+   * Assets must be ready on every phone in play before any clock starts. Screens
+   * load on their own: a slow or absent screen never holds the table.
+   */
   private enterPreparing(): void {
     const run = this.challenge!;
     this.phase = 'preparing';
-    this.pendingAcks = new Set([...run.inPlay, STAGE]);
+    this.pendingAcks = new Set(run.inPlay);
     this.setTimer(this.o.timings.preloadTimeout, () => {
-      const missing = [...this.pendingAcks].filter((k) => k !== STAGE).map((pid) => this.participant(pid)?.seat).filter((s): s is SeatIndex => s !== undefined);
+      const missing = [...this.pendingAcks].map((pid) => this.participant(pid)?.seat).filter((s): s is SeatIndex => s !== undefined);
       this.pauseMatch('assets', missing);
     });
     this.touch();
@@ -576,11 +571,15 @@ export class Session {
     engine.schedule(run, startAt, this.o.timings);
     this.phase = 'active';
     this.setTimer(run.deadlineAt! - this.o.clock.now(), () => this.closeChallenge());
-    // Clients follow the timestamps, but a fresh snapshot when answers open keeps
-    // every surface on the same revision even if a device clock drifts.
-    const opensAt = engine.answersOpenAt(run);
+    // Clients follow the timestamps, but a fresh snapshot when something is disclosed or
+    // answers open keeps every surface on the same revision even if a device clock drifts,
+    // and is the only way the change or the order reaches anyone.
     this.clearBoundary();
-    if (opensAt > startAt) this.boundaryTimer = this.o.clock.setTimeout(() => this.touch(), opensAt - this.o.clock.now());
+    const instants = new Set([startAt, engine.answersOpenAt(run), ...engine.disclosures(run)]);
+    for (const at of [...instants].sort((a, b) => a - b)) {
+      if (!Number.isFinite(at) || at <= this.o.clock.now()) continue;
+      this.boundaryTimers.push(this.o.clock.setTimeout(() => this.touch(), at - this.o.clock.now()));
+    }
   }
 
   private commit(p: Participant, eventId: string, challengeId: string, payload: AnswerPayload): Reply {
@@ -769,8 +768,8 @@ export class Session {
       tiebreakScores: Object.freeze(tiebreakScores),
       finalizedAt: this.o.clock.now(),
     });
-    // The winner is celebrated on the stage and the phones; then the round closes
-    // and the next one opens by itself.
+    // The winner is celebrated on every phone and screen. Whoever wants another match
+    // takes a seat at the room's next table; this one closes by itself.
     this.phase = 'result';
     this.setTimer(this.o.timings.resultHold, () => this.close());
     this.touch();
@@ -814,7 +813,7 @@ export class Session {
     const needed = this.challenge && this.pause && MATCH_PHASES.has(this.pause.from)
       ? this.challenge.inPlay
       : this.participants.map((p) => p.participantId);
-    return needed.every((pid) => this.participant(pid)?.connected) && this.o.isStageConnected();
+    return needed.every((pid) => this.participant(pid)?.connected);
   }
 
   /** Automatic resume once everyone is back. */
@@ -918,8 +917,8 @@ export class Session {
   }
 
   private clearBoundary(): void {
-    if (this.boundaryTimer !== undefined) this.o.clock.clearTimeout(this.boundaryTimer);
-    this.boundaryTimer = undefined;
+    for (const handle of this.boundaryTimers) this.o.clock.clearTimeout(handle);
+    this.boundaryTimers = [];
   }
 
   private clearAllTimers(): void {
@@ -945,8 +944,9 @@ export class Session {
     });
   }
 
-  stagePending(): boolean {
-    return this.phase === 'preparing' && this.pendingAcks.has(STAGE);
+  /** Everyone seated, in seat order: who may follow into the room's next table. */
+  seated(): readonly { participantId: string; seat: SeatIndex; nickname: string; connected: boolean }[] {
+    return this.participants;
   }
 }
 

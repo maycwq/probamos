@@ -1,7 +1,206 @@
+/* The command and clock on the left, the order ticket on the right: the reference never leaves sight. */
 .top {
   display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  align-items: start;
+  gap: var(--space-12);
+}
+
+.order {
+  display: grid;
   gap: var(--space-8);
-  font-size: 18px;
+  font-size: 17px;
+}
+
+/* The comanda: cream paper hanging from a gold clip, the reference composition on it. */
+.ticket {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 18px 10px 12px;
+  border: none;
+  border-radius: 8px;
+  background: var(--cream);
+  box-shadow:
+    inset 0 0 0 2px color-mix(in srgb, var(--ink) 12%, transparent),
+    0 6px 0 var(--scene-cream-3);
+  color: var(--ink);
+  text-align: left;
+  transform: rotate(1.2deg);
+  transform-origin: 50% 0;
+}
+
+.ticket[data-arrived] {
+  animation: swing 620ms var(--ease-out) both;
+}
+
+.ticket:disabled {
+  cursor: default;
+}
+
+.clip {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  width: 40px;
+  height: 18px;
+  margin-left: -20px;
+  border-radius: 6px;
+  background: var(--scene-gold-1);
+  box-shadow: inset 0 -5px 0 var(--scene-gold-2);
+}
+
+.ticketTitle {
+  font: 900 13px/1 var(--font);
+  letter-spacing: 0.02em;
+}
+
+/* Perforation under the title, as on the stage's ticket. */
+.ticketTitle::after {
+  content: '';
+  display: block;
+  height: 4px;
+  margin-top: 6px;
+  background: radial-gradient(circle, var(--scene-cream-3) 1.6px, transparent 2px) 0 0 / 10px 4px repeat-x;
+}
+
+.ticketPlate {
+  --rim: 4px;
+  width: 100%;
+  background: var(--scene-cream-2);
+}
+
+.ticketWait {
+  display: block;
+  width: 100%;
+  border-radius: 7% / 10.5%;
+  background: repeating-linear-gradient(-45deg, var(--scene-cream-2) 0 8px, var(--scene-cream-1) 8px 16px);
+}
+
+.zoomMark {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  width: 22px;
+  height: 22px;
+}
+
+.zoomMark svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.zoomPlate {
+  --rim: 8px;
+  width: 100%;
+  margin-bottom: var(--space-12);
+}
+
+@keyframes swing {
+  0% {
+    transform: translateY(-24px) rotate(-7deg);
+    opacity: 0;
+  }
+  45% {
+    transform: rotate(4deg);
+    opacity: 1;
+  }
+  75% {
+    transform: rotate(-0.4deg);
+  }
+  100% {
+    transform: rotate(1.2deg);
+  }
+}
+
+/* Reveal: the order and each attempt hang as tickets, two by two. */
+.tickets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-24) var(--space-12);
+  margin: 0;
+  padding: 12px 0 0;
+  list-style: none;
+}
+
+.card {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 16px 8px 10px;
+  border-radius: 8px;
+  background: var(--cream);
+  box-shadow:
+    inset 0 0 0 2px color-mix(in srgb, var(--ink) 12%, transparent),
+    0 6px 0 var(--scene-cream-3);
+  transform: rotate(var(--tilt, -0.8deg));
+  transform-origin: 50% 0;
+  animation: swing-card 560ms var(--ease-out) calc(var(--k) * 140ms) both;
+}
+
+.card:nth-child(2n) {
+  --tilt: 1deg;
+}
+
+.card[data-order] {
+  background: var(--scene-butter-light);
+}
+
+/* Your own ticket carries an ink frame: the one outline that says "yours". */
+.card[data-you] {
+  box-shadow:
+    inset 0 0 0 3px var(--ink),
+    0 6px 0 var(--scene-cream-3);
+}
+
+.cardHead {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  min-height: 22px;
+}
+
+.cardHead > svg {
+  width: 22px;
+  height: 22px;
+}
+
+.cardName {
+  font: 900 14px/1.1 var(--font);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cardCount {
+  font: 900 14px/1 var(--font);
+  font-variant-numeric: tabular-nums;
+}
+
+.cardPlate {
+  --rim: 4px;
+  width: 100%;
+}
+
+@keyframes swing-card {
+  0% {
+    transform: translateY(-18px) rotate(-6deg);
+    opacity: 0;
+  }
+  55% {
+    transform: rotate(calc(var(--tilt, -0.8deg) * -2));
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(var(--tilt, -0.8deg));
+  }
 }
 
 .hint {
@@ -229,5 +428,10 @@
   .snap {
     animation: none;
     opacity: 0;
+  }
+
+  .ticket[data-arrived],
+  .card {
+    animation: none;
   }
 }

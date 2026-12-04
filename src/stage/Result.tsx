@@ -1,12 +1,12 @@
 import { ramiroScene } from '../i18n/ramiro.ts';
 import { Bubble } from '../ui/Speech.tsx';
-import { useState, type CSSProperties } from 'react';
+import { useId, type CSSProperties } from 'react';
 import { Marker } from '../art/Marker.tsx';
 import { RAMIRO, ramiroUrl } from '../art/Ramiro.tsx';
 import { Awning } from '../art/scene/parts.tsx';
 import { Contact } from '../art/scene/room.tsx';
 import { drawExplanation, listNames, useLang, useT } from '../i18n/lang.tsx';
-import type { Command, Reply, SessionView } from '../shared/protocol.ts';
+import type { RoomView, SessionView } from '../shared/protocol.ts';
 import type { SeatIndex } from '../shared/seats.ts';
 import styles from './Result.module.css';
 
@@ -31,22 +31,24 @@ function Pennant({ x, y }: { x: number; y: number }) {
   );
 }
 
-function RamiroStage({ host }: { host: 'victory' | 'doubt' }) {
+/** Ramiro's own little stage; the phone's result uses the same drawing. */
+export function RamiroStage({ host, className }: { host: 'victory' | 'doubt'; className?: string }) {
   const r = RAMIRO[host];
   const rH = 560;
   const rW = (r.w / r.h) * rH;
   const outer = `M40 ${SH} V330 C40 150 210 70 400 70 C590 70 760 150 760 330 V${SH} Z`;
+  const clip = `stage-inner-${useId().replace(/[^A-Za-z0-9_-]/g, '')}`;
   const inner = `M96 ${SH} V340 C96 196 236 126 400 126 C564 126 704 196 704 340 V${SH} Z`;
   return (
-    <svg className={styles.stage} viewBox={`0 0 ${SW} ${SH}`} preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">
+    <svg className={className ?? styles.stage} viewBox={`0 0 ${SW} ${SH}`} preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">
       <g data-layer="proscenium">
         <path d={outer} transform="translate(14 12)" fill="var(--scene-plum-3)" />
         <path d={outer} fill="var(--scene-plum-2)" />
         <path d={`M40 ${SH} V330 C40 150 210 70 400 70 C300 84 150 150 70 300 V${SH} Z`} fill="var(--scene-plum-1)" />
-        <clipPath id="stage-inner">
+        <clipPath id={clip}>
           <path d={inner} />
         </clipPath>
-        <g clipPath="url(#stage-inner)">
+        <g clipPath={`url(#${clip})`}>
           <rect data-layer="backdrop" x={0} y={0} width={SW} height={SH} fill="var(--butter)" />
           {Array.from({ length: 9 }, (_, i) => (
             <rect key={i} x={96 + i * 72} y={0} width={36} height={SH} fill="var(--scene-butter-light)" />
@@ -83,9 +85,7 @@ function RamiroStage({ host }: { host: 'victory' | 'doubt' }) {
   );
 }
 
-export function Result({ session, send, online, now }: { now: number; session: SessionView; send: (cmd: Command) => Promise<Reply>; online: boolean }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+export function Result({ session, now, room }: { now: number; session: SessionView; room?: RoomView }) {
   const result = session.result!;
   const t = useT();
   const lang = useLang();
@@ -142,13 +142,10 @@ export function Result({ session, send, online, now }: { now: number; session: S
             </li>
           ))}
         </ol>
-        <button className={styles.next} type="button" disabled={busy || !online} onClick={async () => {
-          setBusy(true);
-          const reply = await send({ c: 'next-round', sessionId: session.sessionId });
-          if (!reply.ok) setError((reply.code && t.reject[reply.code]) || t.common.retry);
-          setBusy(false);
-        }}>{r.next}</button>
-        {error && <p role="alert">{error}</p>}
+        {/* Nobody plays from here: another match starts when people choose it on their phones. */}
+        <p className={styles.again} role="status">
+          {room?.next?.seats.length ? r.back(listNames(room.next.seats.map((s) => s.nickname), t), room.next.seats.length) : r.again}
+        </p>
 
       </div>
     </section>
