@@ -1,4 +1,5 @@
 .home {
+  position: relative;
   /* Both the cream arch and the open hand are part of the same drawing. */
   --paper: max(100vw, 177.78svh);
   --draw-h: calc(var(--paper) * 9 / 16);
