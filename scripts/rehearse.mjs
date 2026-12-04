@@ -303,6 +303,9 @@ async function rehearse(game, lang, secondLang, ending) {
         await stage.getByRole('heading', { name: ending === 'draw' ? t.stage.result.draw : 'María da Luz' }).waitFor();
         assert.equal(session.view('stage').session.result.technicalDraw, ending === 'draw');
         assert.equal(await stage.locator('li').filter({ hasText: 'Sol' }).locator('small').count(), 0);
+        assert(await stage.getByText('Sol', { exact: true }).evaluate(el =>
+          el.getBoundingClientRect().height <= parseFloat(getComputedStyle(el).lineHeight) + 1
+        ), 'a short name fits on one line in the third score column');
         if (ending === 'draw') assert(!(await stage.getByText(/seguiram empatados/).innerText()).includes('Sol'));
         if (process.env.REHEARSAL_SHOTS) await stage.screenshot({ path: join(process.env.REHEARSAL_SHOTS, ending+'.png'), animations: 'disabled' });
         await stage.getByRole('button', { name: t.stage.result.next }).click();
