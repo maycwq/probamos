@@ -73,7 +73,25 @@
   background: var(--plum);
   font: 700 max(16px, calc(var(--unit) * 1.5))/1.25 var(--font);
 }
-.counter button { flex: none; background: var(--cream); color: var(--ink); }
+/*
+ * With actions (a phone's farewell), the counter spans from the bay to the right
+ * margin: the line on top, the buttons in a row under it, never squeezed beside it.
+ */
+.poster[data-action] {
+  /* The copy and the counter both start clear of Ramiro, on one left edge. */
+  --bay-left: max(calc(3% + min(23%, 48cqh)), calc((100% - var(--paper)) / 2 + var(--paper) * .245));
+  grid-template-columns: var(--bay-left) min(33%, calc(var(--paper) * .315)) 1fr;
+}
+.poster[data-action] .counter {
+  left: var(--bay-left);
+  right: 4%;
+  width: auto;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-12);
+  padding: var(--space-16) var(--space-24) var(--space-24);
+  border-radius: var(--radius-16);
+}
 @container farewell (min-aspect-ratio: 5/2) {
   .counter {
     position: static;
@@ -82,10 +100,10 @@
     justify-self: start;
     width: fit-content;
     margin-top: 3cqh;
-  }
+  }  .poster[data-action] .counter { grid-column: 2 / 4; margin-right: 4%; }
 }
 @container farewell (max-aspect-ratio: 5/4) {
-  .poster {
+  .poster, .poster[data-action] {
     min-height: 100cqh;
     grid-template: 'copy' auto 'scene' minmax(min(88cqw,54cqh),1fr) 'counter' auto / 100%;
   }
@@ -97,6 +115,7 @@
     gap: clamp(10px,2cqw,18px);
   }
   .mark { width: clamp(170px,40cqw,309px); }
+  .frame[data-mark='wide'] .mark { display: none; }
   .title { font-size: clamp(38px,8.4cqw,76px); }
   .detail { max-width: 36ch; font: var(--type-body); }
   .panorama { grid-area: scene; display: block; position: relative; isolation: isolate; min-height: 16rem; container-type: size; }
@@ -121,7 +140,7 @@
     margin: 0;
     font-size: clamp(16px,3.8cqw,29px);
   }
-  .counter {
+  .counter, .poster[data-action] .counter {
     position: static;
     grid-area: counter;
     width: 100%;

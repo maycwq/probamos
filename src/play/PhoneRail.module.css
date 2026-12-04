@@ -147,7 +147,10 @@
  */
 .rail[data-seats='3'] .seat {
   grid-template-columns: 22px minmax(0, 1fr) auto;
-  grid-template-rows: 22px auto;
+  grid-template-rows: minmax(22px, auto) auto;
+  align-items: center;
+  /* Columns are equally tall; the scores keep one line even when one name takes two. */
+  align-content: space-between;
   row-gap: 4px;
 }
 
@@ -157,8 +160,15 @@
   height: 22px;
 }
 
+/* A whole name on two lines rather than "María da …" on one. */
 .rail[data-seats='3'] .name {
   grid-column: 2 / -1;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.05;
 }
 
 .rail[data-seats='3'] .status {

@@ -122,11 +122,12 @@ export function Ended({ ending, onRoom, onNew, onCode, lang, onLang }: {
   }
   const farewell = thanked && last ? ramiroScene(lang, last, 'farewell') : null;
   const room = ending.reason !== 'unknown' ? ending.room : undefined;
+  // On the farewell poster the actions sit on the plum counter, so they take its colors.
   const actions = (
-    <div className={out.endActions}>
+    <div className={out.endActions} data-on={thanked ? 'plum' : undefined}>
       {room && onRoom && <button type="button" className={styles.primary} onClick={onRoom}>{t.outcome.backToRoom(room)}</button>}
       <button type="button" className={room ? styles.secondary : styles.primary} onClick={onNew}>{t.outcome.newRoom}</button>
-      <button type="button" className={styles.textButton} onClick={onCode}>{t.outcome.typeCode}</button>
+      <button type="button" className={`${styles.textButton} ${out.codeLink}`} onClick={onCode}>{t.outcome.typeCode}</button>
     </div>
   );
   if (thanked) {
@@ -134,7 +135,7 @@ export function Ended({ ending, onRoom, onNew, onCode, lang, onLang }: {
       <div className={`${styles.phone} ${out.thanked}`}>
         <BrandHeader lang={lang} onLang={onLang} />
         <main className={out.poster}>
-          <FarewellPoster title={title} detail={detail || undefined} line={farewell?.line} next={room ? t.outcome.roomStays(room) : t.outcome.again} action={actions} />
+          <FarewellPoster showMark="wide" title={title} detail={detail || undefined} line={farewell?.line} next={room ? t.outcome.roomStays(room) : t.outcome.again} action={actions} />
         </main>
       </div>
     );

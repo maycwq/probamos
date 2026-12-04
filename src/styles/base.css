@@ -48,6 +48,11 @@ img {
   outline-offset: 3px;
 }
 
+/* A heading takes focus when the screen changes, for screen readers; it is not a control, so no ring. */
+:is(h1, h2, main)[tabindex='-1']:focus {
+  outline: none;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;

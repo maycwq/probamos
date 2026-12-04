@@ -279,13 +279,12 @@
 }
 
 /* A screen with no room: the code of a room that already exists, in five cells. */
+/* Label, cells, then the button under them, all on the copy's left edge and inside the arch. */
 .watch {
   margin-top: calc(var(--u) * 1.4);
   display: grid;
-  grid-template-columns: auto auto;
-  justify-content: start;
-  align-items: end;
-  gap: calc(var(--u) * 0.5) calc(var(--u) * 1.2);
+  justify-items: start;
+  gap: calc(var(--u) * 0.8);
 }
 
 .watchLabel {
@@ -349,9 +348,11 @@
   cursor: pointer;
 }
 
+/* Until five letters are in, an outline on the wall's own color, not a grey pill. */
 .watchGo:disabled {
-  background: color-mix(in srgb, var(--ink) 22%, var(--cream));
-  color: var(--ink);
+  background: transparent;
+  box-shadow: inset 0 0 0 calc(var(--u) * 0.16) color-mix(in srgb, var(--ink) 40%, transparent);
+  color: color-mix(in srgb, var(--ink) 60%, transparent);
   cursor: default;
 }
 

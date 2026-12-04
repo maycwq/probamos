@@ -9,14 +9,15 @@ interface Props {
   detail?: string;
   line?: string;
   next: string;
-  showMark?: boolean;
+  /** The wordmark in the message: always, or only when the poster is wide (a phone page shows its own header when tall). */
+  showMark?: boolean | 'wide';
   action?: ReactNode;
 }
 
 export function FarewellPoster({ title, detail, line, next, showMark, action }: Props) {
   return (
-    <div className={styles.frame}>
-      <div className={styles.poster}>
+    <div className={styles.frame} data-mark={showMark === 'wide' ? 'wide' : undefined}>
+      <div className={styles.poster} data-action={action ? '' : undefined}>
         <div className={styles.message}>
           {showMark && <Wordmark className={styles.mark} />}
           <h1 className={styles.title}>{title}</h1>

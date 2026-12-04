@@ -211,8 +211,9 @@
 }
 
 .primary:disabled {
-  background: color-mix(in srgb, var(--ink) 22%, var(--cream));
-  color: var(--ink);
+  /* Translucent ink takes the color of whatever is behind it, instead of a grey of its own. */
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  color: color-mix(in srgb, var(--ink) 60%, transparent);
   box-shadow: none;
   cursor: not-allowed;
 }
@@ -239,7 +240,10 @@
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
+  /* A link sits at the start of the line, in a grid or a column, never stretched and centered. */
   justify-self: start;
+  width: fit-content;
+  text-align: start;
 }
 
 .inputGroup {

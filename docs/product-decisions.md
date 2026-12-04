@@ -124,6 +124,17 @@ Taken further, the review's direction leaves nobody to operate the game at all: 
 - The original vote, competition and autonomous progression remain in force. For groups with mixed language abilities, options for review include retaining Portuguese with informed game choice, offering a separate discovery activity, or approving multilingual answer sets and a scoring policy. Interface locale alone cannot establish language ability. Equivalent access to spatial puzzles also needs trials with the visitors concerned.
 - The drawing of Ramiro remains decorative. His optional words have a single static reading, with language tags for Spanish inserts. Pose, timing and text now depend on the public reveal or the private phone result.
 
+### page-by-page review · 4 December 2026
+
+Rules that came out of going through every screen, so the same weaknesses don't come back:
+
+- **A link starts the line.** Text links (`textButton`) sit at the start, whatever the container; nothing in a column of left-aligned text is centered on its own.
+- **The other way in sits under the main action.** Both entry screens end the same way: the main button, a hairline, a question and an outlined button ("sem código? … criar uma sala", "recebeu um link ou um código? … entrar com um código").
+- **Controls take the color of what is behind them.** A disabled button is translucent ink, not a grey of its own; on the plum counter the actions are cream (the main one), cream outline and cream text.
+- **Focus moved for screen readers draws no ring.** A heading that receives focus on a screen change is not a control.
+- **The farewell is the whole scene when the screen is wide,** with the wordmark in the bay and the actions in a row on the counter; when tall, the phone header, the scene, then the counter. The copy and the counter share one left edge clear of Ramiro.
+- **Each access card on the home page has its own drawing** (a phone opening a room, a ticket with a code, a notebook with the scene and the QR) on a disc of the card's lighter tint. Tablets show the three as equal columns, phones as one column.
+
 ## open
 
 - Approved derived variants for ojos: at least six regular challenges, extras and reserves, with legibility tested at the stand's real distance.

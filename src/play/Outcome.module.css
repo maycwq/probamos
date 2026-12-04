@@ -117,3 +117,35 @@
   display: grid;
   gap: var(--space-8);
 }
+
+/* On the plum counter: cream for the main action, cream outline and cream text for the rest. */
+.endActions[data-on='plum'] > button {
+  color: var(--cream);
+}
+.endActions[data-on='plum'] > button:first-child {
+  border: none;
+  background: var(--cream);
+  color: var(--ink);
+  box-shadow: 0 5px 0 var(--scene-plum-3);
+}
+.endActions[data-on='plum'] > button:not(:first-child):not(.codeLink) {
+  border-color: var(--cream);
+  background: transparent;
+}
+.endActions[data-on='plum'] > .codeLink {
+  justify-self: start;
+  width: auto;
+  background: none;
+}
+
+/* A wide farewell is the whole scene, with the wordmark in it; the buttons stand in a row. */
+@media (min-aspect-ratio: 5/4) {
+  .thanked > header { display: none; }
+  .endActions[data-on='plum'] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-12) var(--space-16);
+  }
+  .endActions[data-on='plum'] > button:not(.codeLink) { min-height: 56px; padding-inline: var(--space-24); font-size: 18px; }
+}

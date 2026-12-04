@@ -11,9 +11,9 @@ import join from './Join.module.css';
 type Send = (c: Command) => Promise<Reply>;
 
 /** The one question before a seat: what to call you. Shared by starting a room and joining one. */
-function NicknameForm({ folio, title, lead, action, busyLabel, onSubmit, connectionNote, children }: {
+function NicknameForm({ folio, title, lead, action, busyLabel, onSubmit, connectionNote, alternate }: {
   folio?: ReactNode; title: string; lead: string; action: string; busyLabel: string;
-  onSubmit: (nickname: string) => Promise<Reply>; connectionNote: ReactNode; children?: ReactNode;
+  onSubmit: (nickname: string) => Promise<Reply>; connectionNote: ReactNode; alternate?: ReactNode;
 }) {
   const t = useT();
   const [nickname, setNickname] = useState('');
@@ -42,7 +42,6 @@ function NicknameForm({ folio, title, lead, action, busyLabel, onSubmit, connect
       {folio}
       <h1 className={styles.command}>{title}</h1>
       <p className={styles.lead}>{lead}</p>
-      {children}
       <div className={styles.inputGroup}>
         <label className={styles.label} htmlFor="nickname">{t.join.nickLabel}</label>
         <input
@@ -70,6 +69,7 @@ function NicknameForm({ folio, title, lead, action, busyLabel, onSubmit, connect
         <button className={styles.primary} type="submit" disabled={busy || !!connectionNote}>
           {busy ? busyLabel : action}
         </button>
+        {alternate}
       </div>
     </form>
   );
@@ -100,6 +100,13 @@ export function Join({
   const connectionNote = status !== 'open' ? <p role="status" className={styles.quiet}>{status === 'offline' ? t.delivery.offline : t.delivery.connecting}</p> : null;
   const createButton = (
     <button type="button" className={styles.secondary} onClick={onCreate}>{t.join.createInstead}</button>
+  );
+  // The other way in, under the main action: a question and an outlined button, on both entry screens.
+  const other = (question: string, button: ReactNode) => (
+    <div className={join.other}>
+      <p className={styles.quiet}>{question}</p>
+      {button}
+    </div>
   );
 
   // What this phone was asked to do: a typed or linked code, a big screen's QR, a new room, or nothing yet.
@@ -135,9 +142,10 @@ export function Join({
           busyLabel={t.join.creating}
           connectionNote={connectionNote}
           onSubmit={(nickname) => send({ c: 'create', nickname, screen: screen || undefined })}
-        >
-          {!fromScreen && <button type="button" className={`${styles.textButton} ${join.switch}`} onClick={() => { setCode(''); setManual(true); onCode(''); }}>{t.join.haveCode}</button>}
-        </NicknameForm>
+          alternate={fromScreen ? undefined : other(t.join.haveCode, (
+            <button type="button" className={styles.secondary} onClick={() => { setCode(''); setManual(true); onCode(''); }}>{t.join.enterCode}</button>
+          ))}
+        />
       </div>
     );
   }
@@ -156,8 +164,9 @@ export function Join({
           <h1 className={styles.command}>{joinStatus === 'unavailable' ? t.delivery.unavailable : joinStatus === 'full' ? t.join.full : t.join.closed}</h1>
           <p className={styles.lead}>{joinStatus === 'unavailable' ? t.delivery.unavailableDetail : joinStatus === 'full' ? t.join.fullText : t.join.closedText}</p>
           {connectionNote}
+          {/* This room can't take you: a new room is the main way on, another code the quiet one. */}
           <div className={styles.actions}>
-            {createButton}
+            <button type="button" className={styles.primary} onClick={onCreate}>{t.join.createInstead}</button>
             <button type="button" className={styles.textButton} onClick={() => { setCode(''); setManual(true); onCode(''); }}>{t.delivery.another}</button>
           </div>
         </main>
@@ -237,8 +246,7 @@ export function Join({
             <button className={styles.primary} type="submit" disabled={status !== 'open'}>
               {t.join.continue}
             </button>
-            <p className={styles.quiet}>{t.join.noCode}</p>
-            {createButton}
+            {other(t.join.noCode, createButton)}
           </div>
         </form>
       </div>
