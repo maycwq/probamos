@@ -44,7 +44,7 @@ export function useRamiroPresence({ place, lang, sceneId = '', base, enabled = t
       const ms = actual.step === 0 ? 14000 : actual.topic ? 16000 : actual.step === stepsToSilence - 1 ? 18000 : 23000;
       timer = window.setTimeout(() => {
         setState(old => old.key === key
-          ? { key, step: Math.min(old.step + 1, stepsToSilence) }
+          ? { key, step: Math.min(old.step + 1, stepsToSilence), topic: undefined }
           : old);
       }, ms);
     };
