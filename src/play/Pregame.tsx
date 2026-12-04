@@ -2,6 +2,7 @@ import { RadioGroup, radioTab } from '../ui/RadioGroup.tsx';
 import { useRef, useState } from 'react';
 import { ramiroScene } from '../i18n/ramiro.ts';
 import { PhoneLine } from '../ui/Speech.tsx';
+import { useRamiroPresence } from '../ui/useRamiroPresence.ts';
 import { useQr } from '../ui/useQr.ts';
 import { EmptySeat, Marker } from '../art/Marker.tsx';
 import { GAME_SURFACE } from '../copy.ts';
@@ -91,6 +92,13 @@ export function Lobby({ session, you, room, send }: { session: SessionView; you:
   const t = useT();
   const lang = useLang();
   const host = ramiroScene(lang, session, 'lobby');
+  const { performance: conversation } = useRamiroPresence({
+    place: session.seats.length < 2 ? 'phone-one' : 'phone-pair',
+    lang,
+    sceneId: session.sessionId,
+    base: host,
+    enabled: !editing && session.eligibleGames.length > 0 && session.seats.length < MAX_PLAYERS,
+  });
   const nickMessage = (p: NonNullable<ReturnType<typeof checkNickname>['problem']>) => (p === 'too-short' ? t.nickname['too-short'](NICKNAME_MIN_GRAPHEMES) : p === 'too-long' ? t.nickname['too-long'](NICKNAME_MAX_GRAPHEMES) : t.nickname[p]);
 
   return (
@@ -151,7 +159,7 @@ export function Lobby({ session, you, room, send }: { session: SessionView; you:
       </ul>
       {others.length === 0 && <p className={styles.quiet}>{t.lobby.nobody}</p>}
       {room && session.seats.length < MAX_PLAYERS && room.open && <Invite room={room} seats={session.seats.length} />}
-      {host && <PhoneLine {...host} />}
+      {conversation && <PhoneLine {...conversation} />}
       {room && <ScreenNote room={room} />}
       {session.eligibleGames?.length === 0 ? <p role="status" className={styles.lead}>{t.delivery.unavailable} {t.delivery.unavailableDetail}</p> : session.seats.length >= MIN_PLAYERS ? (
         <div className={styles.actions}>
