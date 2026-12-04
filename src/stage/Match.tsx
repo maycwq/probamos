@@ -1,3 +1,4 @@
+import { verdictVisible } from '../shared/reveal.ts';
 import { ramiroScene } from '../i18n/ramiro.ts';
 import { Bubble } from '../ui/Speech.tsx';
 import type { CSSProperties } from 'react';
@@ -15,7 +16,7 @@ import styles from './Match.module.css';
 import { SeatRail } from './SeatRail.tsx';
 
 /** Points each seat earned in the challenge being revealed, once the reveal is visible. */
-export function revealedPoints(session: SessionView, now: number): Partial<Record<SeatIndex, number>> | undefined {
+export function revealedPoints(session: SessionView): Partial<Record<SeatIndex, number>> | undefined {
   const data = session.challenge?.data;
   if (session.phase !== 'reveal' || !data) return undefined;
   if (data.game === 'eyes' && data.reveal) {
@@ -25,7 +26,7 @@ export function revealedPoints(session: SessionView, now: number): Partial<Recor
   if (data.game === 'bancada' && data.reveal) {
     return Object.fromEntries(Object.entries(data.reveal.correctSlots).map(([seat, slots]) => [seat, slots?.length ?? 0]));
   }
-  if (data.game === 'cards' && data.reveal && now >= data.reveal.flipEndsAt) {
+  if (data.game === 'cards' && data.reveal) {
     return Object.fromEntries(Object.entries(data.reveal.accepted).map(([seat, ok]) => [seat, ok ? 1 : 0]));
   }
   return undefined;
@@ -75,7 +76,7 @@ export function Match({ session, now }: { session: SessionView; now: number }) {
           {/* Never cut: a long command shrinks only as much as it needs to fit, and wraps as a last resort. */}
           <p key={line.label} className={styles.phase} style={{ '--chars': line.label.length } as CSSProperties} aria-live="polite">{line.label}</p>
         </div>
-        {performance && <div className={styles.reaction}><Ramiro act={performance.act} /><Bubble line={performance.line} delay={500} /></div>}
+        {performance && <div className={styles.reaction}><Ramiro act={performance.act} /><Bubble intensity={performance?.intensity} eventId={performance?.id} line={performance.line} delay={500} /></div>}
         <div className={styles.time} hidden={!!performance}>
           {line.endsAt && line.total ? <TimeLeft now={now} endsAt={line.endsAt} total={line.total} label={line.label} /> : null}
         </div>
@@ -97,11 +98,14 @@ export function Match({ session, now }: { session: SessionView; now: number }) {
 
       {leadIn > 0 && (
         <div className={styles.leadIn} aria-live="assertive">
-          <span key={leadIn} className={styles.leadNumber}>{leadIn}</span>
+          <div className={styles.countdown} data-extra={challenge.tiebreak || undefined}>
+            {challenge.tiebreak && <span className={styles.extra}>{t.round.tiebreak(challenge.number)}</span>}
+            <span key={leadIn} className={styles.leadNumber}>{leadIn}</span>
+          </div>
         </div>
       )}
 
-      <SeatRail session={session} mode="match" points={revealedPoints(session, now)} />
+      <SeatRail session={session} mode="match" points={revealedPoints(session)} showPoints={verdictVisible(session, now)} />
     </section>
   );
 }

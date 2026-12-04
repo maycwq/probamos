@@ -1,3 +1,4 @@
+import { SpeechAvailable } from '../ui/Speech.tsx';
 import { useEffect, useRef, useState } from 'react';
 import { Marker } from '../art/Marker.tsx';
 import { useAssetAck } from '../net/preload.ts';
@@ -140,14 +141,14 @@ export function Play() {
       screen = <Paused session={session} now={now} />;
       break;
     case 'result':
-      screen = <Result session={session} you={you} />;
+      screen = <Result session={session} you={you} now={now} />;
       break;
     default:
       screen = null;
   }
 
   return (
-    <LangProvider lang={lang}><div className={styles.phone} data-color={marker.color}>
+    <LangProvider lang={lang}><SpeechAvailable.Provider value={station.status === 'open'}><div className={styles.phone} data-color={marker.color}>
       <header className={styles.identity}>
         <Marker seat={you.seat} size={40} />
         <div className={styles.who}>
@@ -177,6 +178,6 @@ export function Play() {
           }}
         />
       )}
-    </div></LangProvider>
+    </div></SpeechAvailable.Provider></LangProvider>
   );
 }

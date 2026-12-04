@@ -56,7 +56,6 @@
   letter-spacing: -.032em;
   text-wrap: balance;
 }
-.title::first-letter { text-transform: lowercase; }
 .detail, .voice { font: 700 max(16px, calc(var(--unit) * 1.55))/1.24 var(--font); text-wrap: balance; }
 .voice { grid-area: 4 / 2; margin: calc(var(--unit) * 1.3) 0 0; max-width: 35ch; }
 .counter {

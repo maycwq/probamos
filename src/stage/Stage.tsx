@@ -1,3 +1,4 @@
+import { SpeechAvailable } from '../ui/Speech.tsx';
 import { isLang, LANG_TAG, LangProvider, type Lang } from '../i18n/lang.tsx';
 import { UI } from '../i18n/ui.ts';
 import { useEffect } from 'react';
@@ -75,7 +76,7 @@ export function Stage() {
         scene = <Pause session={session} now={now} />;
         break;
       case 'result':
-        scene = <Result session={session} />;
+        scene = <Result session={session} now={now} send={station.send} online={station.status === 'open'} />;
         break;
       case 'closed':
       case 'cancelled':
@@ -85,7 +86,7 @@ export function Stage() {
   }
 
   return (
-    <LangProvider lang={lang}><div className={styles.stage} lang={LANG_TAG[lang]}>
+    <LangProvider lang={lang}><SpeechAvailable.Provider value={station.status === 'open'}><div className={styles.stage} lang={LANG_TAG[lang]}>
       {scene}
       {station.status !== 'open' && session?.phase !== 'lobby' && (
         <p className={styles.link} role="status">
@@ -93,6 +94,6 @@ export function Stage() {
         </p>
       )}
       {session?.contentStatus === 'development' && <p className={styles.devNote} data-reception={session.phase === 'lobby' || undefined}>{t.stage.devContent}</p>}
-    </div></LangProvider>
+    </div></SpeechAvailable.Provider></LangProvider>
   );
 }

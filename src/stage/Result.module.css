@@ -186,6 +186,8 @@
 }
 
 .points small {
+  display: block;
+  white-space: nowrap;
   font-size: 0.55em;
   font-weight: 700;
 }
@@ -197,3 +199,19 @@
   max-width: calc(var(--u) * 34);
   font-size: calc(var(--u) * 1.6);
 }
+
+.next {
+  align-self: flex-start;
+  margin-block-start: calc(var(--u) * 1.6);
+  padding: .55em 1.1em;
+  border: 2px solid currentColor;
+  border-radius: var(--radius-pill, 999px);
+  background: transparent;
+  color: var(--cream);
+  font: 700 max(16px, calc(var(--u) * 1.35)) / 1.2 var(--font);
+}
+.next:focus-visible { outline: 3px solid var(--butter); outline-offset: 4px; }
+.next:disabled { opacity: .55; }
+.score { min-width: 0; }
+.scoreName { overflow-wrap: anywhere; }
+.name[data-long] { font-size: calc(var(--u) * 5.1); }

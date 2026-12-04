@@ -3,81 +3,81 @@ import type { StageLang } from '../../src/shared/protocol.ts';
 // Spoken after the flip. Keep action-specific clues out of the client bundle.
 export const CARD_LINES: Partial<Record<string, Record<StageLang, string>>> = {
   "amasar": {
-    "pt": "*Amasar*. Braço na massa. Minha academia tem farinha até no teto.",
-    "es": "Amasar. Le he dado a la masa una charla muy seria con las dos manos.",
-    "en": "Kneading. That was a full workout in a very small gym made of dough.",
-    "fr": "Pétrir. Mes deux mains au travail, ma toque à la direction."
+    "pt": "*amasar*. braço na massa. minha academia tem farinha até no teto.",
+    "es": "amasar. le he dado a la masa una charla muy seria con las dos manos.",
+    "en": "kneading. that was a full workout in a very small gym made of dough.",
+    "fr": "pétrir. mes deux mains au travail, ma toque à la direction."
   },
   "hornear": {
-    "pt": "O forno abre a porta. Sai um doce bronzeado exigindo cachê de estrela.",
-    "es": "¡Al horno! La masa entra de incógnito y sale con corteza de marquesa.",
-    "en": "Baking. The oven door doubles as my stage door. Mind the hot reviews.",
-    "fr": "Au four ! Un petit pâle entre en coulisses, une vedette dorée en sort."
+    "pt": "o forno abre a porta. sai um doce bronzeado exigindo cachê de estrela.",
+    "es": "¡al horno! la masa entra de incógnito y sale con corteza de marquesa.",
+    "en": "baking. the oven door doubles as my stage door. mind the hot reviews.",
+    "fr": "au four ! un petit pâle entre en coulisses, une vedette dorée en sort."
   },
   "rellenar": {
-    "pt": "Sua Excelência, o Pimentão, acaba de receber o recheio em audiência.",
-    "es": "El pimiento recibe al relleno en su salón privado. ¡Qué señorío!",
-    "en": "The pepper has a guest room. The filling just moved in.",
-    "fr": "Le poivron ouvre son salon privé. La farce prend ses aises."
+    "pt": "sua excelência, o pimentão, acaba de receber o recheio em audiência.",
+    "es": "el pimiento recibe al relleno en su salón privado. ¡qué señorío!",
+    "en": "the pepper has a guest room. the filling just moved in.",
+    "fr": "le poivron ouvre son salon privé. la farce prend ses aises."
   },
   "mezclar": {
-    "pt": "Misturar. Uma reunião de ingredientes sem qualquer respeito pelo espaço pessoal.",
-    "es": "Mezclar. Reunión de ingredientes sin el menor respeto por el espacio personal.",
-    "en": "Mixing. An ingredient meeting with absolutely no personal boundaries.",
-    "fr": "Mélanger. Une réunion d’ingrédients sans le moindre respect de l’espace personnel."
+    "pt": "misturar. uma reunião de ingredientes sem qualquer respeito pelo espaço pessoal.",
+    "es": "mezclar. reunión de ingredientes sin el menor respeto por el espacio personal.",
+    "en": "mixing. an ingredient meeting with absolutely no personal boundaries.",
+    "fr": "mélanger. une réunion d’ingrédients sans le moindre respect de l’espace personnel."
   },
   "rallar": {
-    "pt": "Um ingrediente entrou no ralador. Saiu a bateria inteira do bloco.",
-    "es": "Rallar. Entró uno. Han salido tantos que me falta vajilla.",
-    "en": "Grating. One guest went in. Now I need a thousand tiny name tags.",
-    "fr": "Râper. Cette pluie de copeaux ? Les confettis de ma cuisine."
+    "pt": "um ingrediente entrou no ralador. saiu a bateria inteira do bloco.",
+    "es": "rallar. entró uno. han salido tantos que me falta vajilla.",
+    "en": "grating. one guest went in. now I need a thousand tiny name tags.",
+    "fr": "râper. cette pluie de copeaux ? les confettis de ma cuisine."
   },
   "untar": {
-    "pt": "Um pão, uma faca e um tapete vermelho de geleia. Pode entrar, *señoría*.",
-    "es": "¡Paso a la mermelada! Le he tendido una alfombra de pan.",
-    "en": "Jam sweeps onto the toast. I did promise it a red carpet.",
-    "fr": "La tartine déroule son tapis rouge. La confiture fait son entrée."
+    "pt": "um pão, uma faca e um tapete vermelho de geleia. pode entrar, *señoría*.",
+    "es": "¡paso a la mermelada! le he tendido una alfombra de pan.",
+    "en": "jam sweeps onto the toast. I did promise it a red carpet.",
+    "fr": "la tartine déroule son tapis rouge. la confiture fait son entrée."
   },
   "revolver": {
-    "pt": "O molho deu três voltas. A colher já se acha coreógrafa.",
-    "es": "Tres vueltas de salsa y la cuchara ya firma la coreografía.",
-    "en": "Stir the sauce. My spoon insists on a choreography credit.",
-    "fr": "Trois tours de sauce. La cuillère exige son nom sur l’affiche."
+    "pt": "o molho deu três voltas. a colher já se acha coreógrafa.",
+    "es": "tres vueltas de salsa y la cuchara ya firma la coreografía.",
+    "en": "stir the sauce. my spoon insists on a choreography credit.",
+    "fr": "trois tours de sauce. la cuillère exige son nom sur l’affiche."
   },
   "tamizar": {
-    "pt": "A peneira faz a seleção do elenco. Grumo nenhum passou no teste.",
-    "es": "La harina pasa el casting. A los grumos les llamaremos.",
-    "en": "Flour sails through the sieve. The lumps may audition again next year.",
-    "fr": "La farine passe le casting. Pour les grumeaux, on vous rappellera."
+    "pt": "a peneira faz a seleção do elenco. grumo nenhum passou no teste.",
+    "es": "la harina pasa el casting. a los grumos les llamaremos.",
+    "en": "flour sails through the sieve. the lumps may audition again next year.",
+    "fr": "la farine passe le casting. pour les grumeaux, on vous rappellera."
   },
   "espolvorear": {
-    "pt": "Nevou açúcar no bolo. Cancelem os voos de colherzinha.",
-    "es": "¡Nieve de azúcar! El bizcocho solicita una estación de esquí.",
-    "en": "A dusting of sugar. The cake has applied to host the Winter Games.",
-    "fr": "Il neige du sucre. Le gâteau réclame déjà ses remontées mécaniques."
+    "pt": "nevou açúcar no bolo. cancelem os voos de colherzinha.",
+    "es": "¡nieve de azúcar! el bizcocho solicita una estación de esquí.",
+    "en": "a dusting of sugar. the cake has applied to host the winter games.",
+    "fr": "il neige du sucre. le gâteau réclame déjà ses remontées mécaniques."
   },
   "saltear": {
-    "pt": "A massa saltou da frigideira. Sem rede, *señoras y señores*.",
-    "es": "¡La pasta en el aire! Y sin red, que conste en el programa.",
-    "en": "Pasta, airborne. My frying pan has started a circus.",
-    "fr": "Des pâtes en plein vol. Ma poêle débute au cirque."
+    "pt": "a massa saltou da frigideira. sem rede, *señoras y señores*.",
+    "es": "¡la pasta en el aire! y sin red, que conste en el programa.",
+    "en": "pasta, airborne. my frying pan has started a circus.",
+    "fr": "des pâtes en plein vol. ma poêle débute au cirque."
   },
   "sofreír": {
-    "pt": "Silêncio. A cebola ensaia seu primeiro solo em fogo baixo.",
-    "es": "La cebolla ensaya a fuego lento. No me la apuréis, que debuta.",
-    "en": "Hush. The onion is rehearsing its low-heat solo.",
-    "fr": "À feu doux, je vous prie. L’oignon répète son entrée."
+    "pt": "silêncio. a cebola ensaia seu primeiro solo em fogo baixo.",
+    "es": "la cebolla ensaya a fuego lento. no me la apuréis, que debuta.",
+    "en": "hush. the onion is rehearsing its low-heat solo.",
+    "fr": "à feu doux, je vous prie. l’oignon répète son entrée."
   },
   "cocer": {
-    "pt": "Já ferve a água. Cada bolha pediu um camarim.",
-    "es": "Hierve el agua. Cada burbuja ha pedido camerino propio.",
-    "en": "Water at a boil. Every bubble wants its own dressing room.",
-    "fr": "L’eau bout. Chaque bulle exige sa loge individuelle."
+    "pt": "já ferve a água. cada bolha pediu um camarim.",
+    "es": "hierve el agua. cada burbuja ha pedido camerino propio.",
+    "en": "water at a boil. every bubble wants its own dressing room.",
+    "fr": "l’eau bout. chaque bulle exige sa loge individuelle."
   },
   "guisar": {
-    "pt": "O ensopado marcou reunião na panela. A pauta dura até ficar macio.",
-    "es": "El guiso delibera a fuego lento. Nadie levanta la tapa de la sesión.",
-    "en": "The stew is in session. The lid will hear no interruptions.",
-    "fr": "Le ragoût mijote à huis clos. Le couvercle veille au secret."
+    "pt": "o ensopado marcou reunião na panela. a pauta dura até ficar macio.",
+    "es": "el guiso delibera a fuego lento. nadie levanta la tapa de la sesión.",
+    "en": "the stew is in session. the lid will hear no interruptions.",
+    "fr": "le ragoût mijote à huis clos. le couvercle veille au secret."
   }
 };

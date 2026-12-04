@@ -247,7 +247,7 @@ export function BancadaBoard({ session, now }: { session: SessionView; now: numb
       >
         <WorktopComposition aspect={data.board.aspect} slots={data.board.slots} pieces={data.pieces} placements={reference} />
       </Station>
-      {performance && <Bubble line={performance.line} tail="right" className={styles.bubble} delay={reveal ? 900 : 400} />}
+      {performance && <Bubble intensity={performance?.intensity} eventId={performance?.id} line={performance.line} tail="right" className={styles.bubble} delay={reveal ? 900 : 400} />}
       <ol className="visually-hidden" aria-label={b.reference}>
         {data.board.slots.map((slot, i) => {
           const piece = data.pieces.find((p) => p.pieceId === reference[slot.slotId]);

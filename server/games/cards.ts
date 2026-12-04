@@ -30,16 +30,20 @@ export function createCardsEngine(catalog: CardContent[]): GameEngine {
     answersOpenAt: (run) => run.startAt ?? Infinity,
 
     validate(_run, payload) {
-      const raw = (payload as Partial<CardsAnswer> | null)?.guess;
+      if (!payload || typeof payload !== 'object') return null;
+      if ('pass' in payload) {
+        return payload.pass === true && !('guess' in payload) ? { payload: { pass: true }, key: 'pass' } : null;
+      }
+      const raw = 'guess' in payload ? payload.guess : undefined;
       if (typeof raw !== 'string') return null;
       const guess = sanitizeGuessInput(raw).trim();
       if (!guess) return null;
-      return { payload: { guess }, key: guess };
+      return { payload: { guess }, key: `guess:${guess}` };
     },
 
     score(run, participantId) {
       const answer = run.answers.get(participantId)?.payload as CardsAnswer | undefined;
-      return answer && isAccepted(run.contentId, answer.guess) ? 1 : 0;
+      return answer && 'guess' in answer && isAccepted(run.contentId, answer.guess) ? 1 : 0;
     },
 
     revealLead: (t) => t.cardsFlip,

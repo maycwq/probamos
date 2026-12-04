@@ -69,9 +69,6 @@
   font-size: min(calc(var(--u) * 4.35), 16.5cqi);
 }
 
-.title::first-letter {
-  text-transform: lowercase;
-}
 
 .copy {
   text-wrap: balance;
@@ -230,9 +227,6 @@
   letter-spacing: -0.01em;
 }
 
-.scan::first-letter {
-  text-transform: lowercase;
-}
 
 .manual {
   margin-top: calc(var(--u) * 0.42);

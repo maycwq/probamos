@@ -1,3 +1,4 @@
+import { verdictVisible } from '../shared/reveal.ts';
 import { Sheet } from '../ui/Sheet.tsx';
 import { useDraft } from '../net/useDraft.ts';
 import { DraftStatus } from './DraftStatus.tsx';
@@ -178,6 +179,7 @@ export function BancadaControl({ session, you, now, send }: { session: SessionVi
   if (!started && session.phase === 'active') return <Waiting header={header} title={t.bancada.lookStage} detail={t.bancada.appears} />;
 
   const reveal = session.phase === 'reveal' ? data.reveal : undefined;
+  if (session.phase === 'reveal' && !verdictVisible(session, now)) return <Waiting header={header} title={t.bancada.lookStage} />;
   const shown: Placements = reveal ? (reveal.placements[you.seat] ?? {}) : (committed?.placements ?? placements);
   const right = new Set(reveal?.correctSlots[you.seat] ?? []);
 
@@ -265,8 +267,9 @@ export function BancadaControl({ session, you, now, send }: { session: SessionVi
       {reveal ? (
         <RevealLine
           right={right.size === data.board.slots.length}
-          title={t.bancada.result(right.size, data.board.slots.length)}
-          detail={right.size === data.board.slots.length ? t.bancada.perfect : t.bancada.wrongSlots}
+          partial={right.size > 0 && right.size < data.board.slots.length}
+          title={committed || you.draft || Object.keys(shown).length ? t.bancada.result(right.size, data.board.slots.length) : t.bancada.noPlate}
+          detail={right.size === data.board.slots.length ? t.bancada.perfect : right.size ? t.bancada.partial : Object.keys(shown).length ? t.bancada.wrongSlots : undefined}
           points={you.lastPoints}
           session={session} you={you} now={now}
         />

@@ -1,12 +1,12 @@
 import { ramiroScene } from '../i18n/ramiro.ts';
 import { Bubble } from '../ui/Speech.tsx';
-import type { CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { Marker } from '../art/Marker.tsx';
 import { RAMIRO, ramiroUrl } from '../art/Ramiro.tsx';
 import { Awning } from '../art/scene/parts.tsx';
 import { Contact } from '../art/scene/room.tsx';
 import { listNames, useLang, useT } from '../i18n/lang.tsx';
-import type { SessionView } from '../shared/protocol.ts';
+import type { Command, Reply, SessionView } from '../shared/protocol.ts';
 import type { SeatIndex } from '../shared/seats.ts';
 import styles from './Result.module.css';
 
@@ -83,16 +83,19 @@ function RamiroStage({ host }: { host: 'victory' | 'doubt' }) {
   );
 }
 
-export function Result({ session }: { session: SessionView }) {
+export function Result({ session, send, online, now }: { now: number; session: SessionView; send: (cmd: Command) => Promise<Reply>; online: boolean }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
   const result = session.result!;
   const t = useT();
   const lang = useLang();
   const r = t.stage.result;
-  const performance = ramiroScene(lang, session, 'result');
+  const performance = ramiroScene(lang, session, 'result', undefined, now);
   const winner = result.winnerSeat !== null ? session.seats.find((s) => s.seat === result.winnerSeat) : undefined;
-  const tiedSeats = result.technicalDraw
-    ? session.seats.filter((s) => (result.tiebreakScores[s.seat as SeatIndex] ?? -1) === Math.max(...Object.values(result.tiebreakScores).map((v) => v ?? 0)))
-    : [];
+  const finalists = session.seats.filter(s => s.inPlay);
+  const bestExtra = Math.max(...finalists.map(s => s.tiebreakScore));
+  const tiedSeats = finalists.filter(s => s.tiebreakScore === bestExtra);
+  const regularLead = Math.max(...session.seats.map(s => s.score));
 
   return (
     <section className={styles.result} data-draw={result.technicalDraw ? '' : undefined} aria-label={r.aria}>
@@ -103,14 +106,14 @@ export function Result({ session }: { session: SessionView }) {
           <>
             <div className={styles.winner}>
               <Marker seat={winner.seat} size="100%" />
-              <h1 className={`${styles.name} ${styles.pop}`} aria-label={winner.nickname}>
+              <h1 className={`${styles.name} ${styles.pop}`} data-long={Array.from(winner.nickname).length > 10 || undefined} aria-label={winner.nickname}>
                 {[...winner.nickname].map((ch, i) => (
                   <span key={i} aria-hidden="true" style={{ '--i': i, '--tilt': `${[-2, 1.5, -1, 2, -1.5][i % 5]}deg` } as CSSProperties}>{ch === ' ' ? '\u00a0' : ch}</span>
                 ))}
               </h1>
             </div>
             <p className={styles.verdict}>{r.won}{result.tiebreaksUsed ? r.inTiebreak(result.tiebreaksUsed) : ''}.</p>
-            <Bubble line={performance?.line ?? ''} tail="left" className={styles.bubble} delay={1300} />
+            <Bubble intensity={performance?.intensity} eventId={performance?.id} line={performance?.line ?? ''} tail="left" className={styles.bubble} delay={1300} />
           </>
         ) : (
           <>
@@ -118,7 +121,7 @@ export function Result({ session }: { session: SessionView }) {
             <p className={styles.verdict}>
               {r.drawText(listNames(tiedSeats.map((s) => s.nickname), t))}
             </p>
-            <Bubble line={performance?.line ?? ''} tail="left" className={styles.bubble} delay={1300} />
+            <Bubble intensity={performance?.intensity} eventId={performance?.id} line={performance?.line ?? ''} tail="left" className={styles.bubble} delay={1300} />
           </>
         )}
 
@@ -129,13 +132,20 @@ export function Result({ session }: { session: SessionView }) {
               <span className={styles.scoreName}>{s.nickname}</span>
               <span className={styles.points}>
                 {result.scores[s.seat as SeatIndex] ?? 0}
-                {result.tiebreaksUsed > 0 && result.tiebreakScores[s.seat as SeatIndex] !== undefined && (
+                {result.tiebreaksUsed > 0 && s.score === regularLead && result.tiebreakScores[s.seat as SeatIndex] !== undefined && (
                   <small>{r.extra(result.tiebreakScores[s.seat as SeatIndex] ?? 0)}</small>
                 )}
               </span>
             </li>
           ))}
         </ol>
+        <button className={styles.next} type="button" disabled={busy || !online} onClick={async () => {
+          setBusy(true);
+          const reply = await send({ c: 'next-round', sessionId: session.sessionId });
+          if (!reply.ok) setError((reply.code && t.reject[reply.code]) || t.common.retry);
+          setBusy(false);
+        }}>{r.next}</button>
+        {error && <p role="alert">{error}</p>}
 
       </div>
     </section>

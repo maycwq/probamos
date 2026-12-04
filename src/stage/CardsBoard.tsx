@@ -121,7 +121,7 @@ export function CardsBoard({ session, now }: { session: SessionView; now: number
           <span className={styles.verb} lang="es">{data.card.lemmaEs}</span>
           <span className={styles.hint}>{t.stage.cards.hint}</span>
         </div>
-        <div className={`${styles.face} ${styles.back}`} aria-hidden={!flipped}>
+        <div className={`${styles.face} ${styles.back}`} aria-hidden={!settled}>
           {reveal && (
             <>
               <CardIllustration illustration={reveal.illustration} className={styles.illustration} />
@@ -132,7 +132,7 @@ export function CardsBoard({ session, now }: { session: SessionView; now: number
         </div>
       </div>
       <EaselLip />
-      {performance && <Bubble line={performance.line} tail="down-left" className={styles.bubble} delay={500} />}
+      {performance && <Bubble intensity={performance?.intensity} eventId={performance?.id} line={performance.line} tail="down-left" className={styles.bubble} delay={500} />}
 
       <div className={styles.who} aria-live="polite">
         {settled &&

@@ -6,7 +6,7 @@ export const LANGS: Lang[] = ['pt', 'es', 'en', 'fr'];
 
 /** Each language named in itself, and greeted in itself, for the choice screen. */
 export const LANG_NAME: Record<Lang, string> = { pt: 'português', es: 'español', en: 'english', fr: 'français' };
-export const LANG_HELLO: Record<Lang, string> = { pt: 'Olá', es: 'Hola', en: 'Hello', fr: 'Salut' };
+export const LANG_HELLO: Record<Lang, string> = { pt: 'olá', es: 'hola', en: 'hello', fr: 'salut' };
 export const LANG_TAG: Record<Lang, string> = { pt: 'pt-BR', es: 'es-ES', en: 'en', fr: 'fr' };
 
 export function isLang(value: unknown): value is Lang {

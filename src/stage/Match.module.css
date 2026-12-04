@@ -60,9 +60,6 @@
   animation: command 420ms var(--ease-out) both;
 }
 
-.phase::first-letter {
-  text-transform: lowercase;
-}
 
 @keyframes command {
   from {
@@ -178,3 +175,13 @@
 }
 
 .time[hidden] { display: none; }
+
+.countdown { display: grid; justify-items: center; }
+.countdown[data-extra] {
+  background: var(--ink);
+  color: var(--cream);
+  border-radius: var(--radius-28);
+  padding: .65em 1.1em;
+  font: 700 calc(var(--u) * 2) / 1.2 var(--font);
+}
+.extra { color: var(--butter); }

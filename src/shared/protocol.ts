@@ -36,7 +36,7 @@ export interface Hello {
 
 export type EyesAnswer = { position: 0 | 1 | 2 };
 export type BancadaAnswer = { placements: Record<string, string> };
-export type CardsAnswer = { guess: string };
+export type CardsAnswer = { guess: string } | { pass: true };
 export type AnswerPayload = EyesAnswer | BancadaAnswer | CardsAnswer;
 
 export type PlayCommand =
@@ -55,7 +55,7 @@ export type PlayCommand =
 export type StageLang = 'pt' | 'es' | 'en' | 'fr';
 export const STAGE_LANGS: readonly StageLang[] = ['pt', 'es', 'en', 'fr'];
 
-export type StageCommand = { c: 'ack'; challengeId: string } | { c: 'set-lang'; lang: StageLang };
+export type StageCommand = { c: 'next-round'; sessionId: string } | { c: 'ack'; challengeId: string } | { c: 'set-lang'; lang: StageLang };
 
 export type Command = PlayCommand | StageCommand;
 

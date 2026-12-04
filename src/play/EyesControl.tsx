@@ -1,3 +1,4 @@
+import { verdictVisible } from '../shared/reveal.ts';
 import { useDraft } from '../net/useDraft.ts';
 import { DraftStatus } from './DraftStatus.tsx';
 import { RadioGroup, radioTab } from '../ui/RadioGroup.tsx';
@@ -34,6 +35,7 @@ export function EyesControl({ session, you, now, send }: { session: SessionView;
   if (session.phase === 'preparing') return <Waiting header={header} title={t.eyes.preparing} />;
 
   if (session.phase === 'reveal' && data.reveal) {
+    if (session.phase === 'reveal' && !verdictVisible(session, now)) return <Waiting header={header} title={t.eyes.lookStage} />;
     const mine = data.reveal.answers[you.seat];
     const right = mine === data.reveal.correct;
     return (
