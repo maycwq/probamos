@@ -231,7 +231,7 @@ The card lines in the delta are the lines the published client was built and reh
 - `npm ci`, `npm run typecheck`, `npm test` (118 tests, 121 with the additions), `npm run build` and `npm run check:content` passed;
 - `scripts/rehearse.mjs` ran a full browser rehearsal on a local station and exited with 0. It covered the three games, private receipts, reveals, the next round, and three-seat draws, wins, exhausted extras and abandonment.
 
-**Status: not released yet.** The free instance has run without a restart since 11:12 UTC (08:12 in Brasília). Clients ping every 5 seconds and the instance sleeps after 15 minutes without traffic. Something has therefore stayed connected for over two hours, which is what a stage left open at the stand looks like. The station key would show whether that table is an empty lobby or a match, and it was deliberately not used. Since nobody could confirm that no table was in play, the deploy was held.
+**Status: superseded.** 4ae7541 went out inside the rooms release (835eb34, below), and the scheduled check was disabled before it fired. What follows is the reasoning of the time. The free instance has run without a restart since 11:12 UTC (08:12 in Brasília). Clients ping every 5 seconds and the instance sleeps after 15 minutes without traffic. Something has therefore stayed connected for over two hours, which is what a stage left open at the stand looks like. The station key would show whether that table is an empty lobby or a match, and it was deliberately not used. Since nobody could confirm that no table was in play, the deploy was held.
 
 **The safe condition** is verifiable without touching the table. `GET /v1/services/srv-dc5knms9v7es73auudh0/instances` lists no running instance while the free service sleeps. A sleeping service has no process, so it has no table in memory to interrupt. A one-time check is scheduled for 4 December at 23:40 Brasília time. It deploys 4ae7541 only if no instance is running, and otherwise looks again at most twice, until 5 December 07:00. The team can also release it sooner: once someone at the stand confirms that no match is running, the same deploy can go out.
 
@@ -250,7 +250,7 @@ Any deploy or rollback restarts the process. A table in progress ends, and the s
 
 ## 4 December 2026 · rooms
 
-The product direction of 4 December: any group of two or three can play anywhere, from their phones. "Uma sala, uma competição, um árbitro, diferentes apresentações." Implemented on `claude/keen-gauss-t4jpa2`, on top of 10a6bfb (the published client plus the vote-card fix), **not released**: Vercel and Render still serve what the referee release above describes.
+The product direction of 4 December: any group of two or three can play anywhere, from their phones. "Uma sala, uma competição, um árbitro, diferentes apresentações." Implemented on `claude/keen-gauss-t4jpa2`, on top of 10a6bfb (the published client plus the vote-card fix), and released on 4 December at 835eb34 (see the release record at the end of this section).
 
 **Base.** 10a6bfb carries 4ae7541 whole (the tiebreak and the referee the published client expects) and nothing from `claude/ramiro-multilingue`: Ramiro's lines are unchanged, and the multilingual voice work stays on its own branch, unmerged.
 
@@ -261,6 +261,18 @@ The product direction of 4 December: any group of two or three can play anywhere
 - Phones show each game's scene composed for a phone: observe (the scene leads), interact (controls and the reference lead), reveal (the result and Ramiro lead), with a compact scoreboard under every step. A phone outside a tiebreak follows it as a spectator. Reduced motion has still equivalents.
 - `STATION_KEY` and `STAGE_LANG` are ignored. No environment variable, plan, `render.yaml` entry or auto-deploy setting was changed.
 
-**Releasing it** needs the pages and the referee together (the protocol changed), at a moment with no match in play; see [hosting](hosting.md#updating-the-referee). The release of 4ae7541 above is independent and comes first.
+**Releasing it** needs the pages and the referee together (the protocol changed), at a moment with no match in play; see [hosting](hosting.md#updating-the-referee). 835eb34 contains 4ae7541 whole, so the referee release above went out with it.
 
 **Known limits.** In ojos a device holds the change once the covers drop (developer tools could read it). Card illustrations are public static files. Approved ojos variants can only be loaded when the change arrives. Bandwidth on Render Free (5 GB a month) is the limit to watch with open rooms. Real iOS and Android devices are still untested.
+
+**Release record, 4 December 2026.** Asked for by the team, with the stand told beforehand. Only the pages and the referee changed: no environment variable, plan, auto-deploy setting, payment method or `main` branch.
+- The scheduled check of 23:40 (Brasília) was disabled first: it would have deployed the 4ae7541 referee under the new pages.
+- Render: deploy `dep-dc9h9v49v7es73er2ig0` at 835eb34 built, and the Vercel redeploy started while it switched over. Render went live at 19:31:58 UTC; the previous deploy (`dep-dc8vjj2fngtc739c5nj0`, fe8dba7) is deactivated.
+- Vercel: production deployment `dpl_7eP4Mmpg5ixQT2FVM41Hm4RkWNBw`, ready at 19:32:16 UTC, aliased to www.probamos.fun and probamos.fun. The site serves the same bundle names as a local build of 835eb34.
+- Checked in production: `/healthz` answers 200; a screen opened `/stage` and drew its QR; a phone created a room, the screen watched it and showed the phone's seat; the phone left and was offered to go back to the room. No page errors.
+- A `/stage` page left open from before the release runs the old client and has to be reloaded.
+
+**Rollback.** Do both, since the protocol changed:
+1. Render: `POST /v1/services/srv-dc5knms9v7es73auudh0/rollback` with `{"deployId": "dep-dc8vjj2fngtc739c5nj0"}` (fe8dba7).
+2. Vercel: promote the previous production deployment `dpl_CrxV9HdkFqJR92DkBVMGb8wuoxTj` (10a6bfb).
+3. Reload the stand's `/stage`. If the referee should then carry the tiebreak again, deploy 4ae7541 as described in the referee release above.
