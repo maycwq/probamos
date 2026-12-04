@@ -66,5 +66,15 @@ Render's pages that were read state no commercial-use restriction on its free pl
 
 - Open the stage a couple of minutes before the first visitors: after a quiet night Render takes about a minute to wake ("O servidor do jogo pode levar até um minuto para acordar"). While the stage is open, its own messages keep the server awake.
 - The screen's language is chosen at the bottom of the stage's lobby, between rounds. Each phone chooses its own.
-- Don't push server changes to `main` during the fair: Render redeploys on commits that touch the server, and a redeploy ends the round in progress.
+- Don't deploy the referee during the fair. Since 2 December the Render service has auto-deploy off (a manual deploy turned it off), whatever `render.yaml` says, so a merge does not redeploy it. Any manual deploy or rollback still restarts the process and ends the round in progress.
 - If a restart happens anyway, nothing needs fixing: the round in progress ends without a winner and a new round opens.
+
+## updating the referee
+
+The pages and the referee are released separately: Vercel serves the pages, Render runs the referee (`probamos-jogo`). Release the pages first, then the matching referee, so an open client never meets a referee newer than it. [Continuity](continuity.md#4-december-2026--resumption-audit-and-referee-release) records which revision each one runs.
+
+1. Pick the exact commit whose client is already published. Run `npm ci`, `npm run typecheck`, `npm test`, `npm run build`, `npm run check:content` and the browser rehearsal on it locally.
+2. Make sure no table is in play. On the free plan, the service sleeping proves it: the instance list in Render's API shows no running instance, and a sleeping service has no table in memory. A running instance only shows that something is connected, not what. Ask the stand, and don't open the stage or a phone to look, since that wakes the service and can join a table.
+3. Note the live deploy ID, then deploy the commit to the same service (dashboard: Manual Deploy → Deploy a specific commit; API: `POST /v1/services/<id>/deploys` with `commitId`). Leave environment variables, plan and auto-deploy as they are.
+4. Wait for the deploy to finish, not just start. Then check the commit shown on the live deploy, `/healthz`, and a stage with two phones on the published pages.
+5. To go back, roll back to the noted deploy (dashboard: Rollback; API: `POST /v1/services/<id>/rollback` with `deployId`) and check which deploy is live.

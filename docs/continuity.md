@@ -139,3 +139,111 @@ The host now follows occupancy, the closed vote, public reveal and final result.
 The implementation continues from `e2bcedc`, including the released catalog, card pass, private receipts and next-table action. The referee now records how the winner was decided. The intro explains the limit for the chosen game. A persistent tie reveals the eligible names, equal chances, reason and winning seat in a single public result on the stage and phones. Reconnecting reads that same result. The [competition decision](product-decisions.md#one-winner-per-completed-competition--4-december-2026) records the caps, cancellation boundaries, mixed-version rollout and changes still needed on Figma page 07.
 
 Local verification covered 118 automated tests, TypeScript, the client build, and catalog preparation under both content policies. Chrome played all three games in all four stage languages with independent phones. Short card matches exercised two- and three-finalist draws, a resolved extra, running out of extras after a valid replacement, and an abandoned match. Screens checked at 1366 × 768 and 1920 × 1080 on stage, and 320 × 568, 375 × 667 and 390 × 844 on phones. The result shows immediately on each arriving snapshot, including with reduced motion. Physical phones, assistive technology and legibility from the audience at the fair remain field checks.
+
+## 4 December 2026 · resumption audit and referee release
+
+Claude Code resumed after the Codex branches. This entry records what was verified on 4 December, between 13:00 and 13:30 UTC, before any file changed. The baseline is the verified state below, not the earlier conversation.
+
+### four realities
+
+| Reality | Revision | Where it comes from | Evidence |
+| --- | --- | --- | --- |
+| `main` | [4d97151](https://github.com/maycwq/probamos/commit/4d971510d9d18961397bbdde6fead566698c1646) | last merge, 1 December | Render's service still names `main` as its branch. It is 23 commits behind the code in production. |
+| Branches and PRs | PRs [#1](https://github.com/maycwq/probamos/pull/1)–[#9](https://github.com/maycwq/probamos/pull/9) open, none merged | chained bases: #7 → `main`, #8 → #7, #9 → #8. Older #1–#6 form their own chains | Every PR head (d6e448d, 3af28e8, a17bfb4, 4a52146, 15d9352, 0e10181, fe8dba7, e2bcedc) is an ancestor of 4ae7541. History from `main` to 4ae7541 is linear. `codex/desempate-definitivo` has no PR. |
+| Vercel production | [4ae7541](https://github.com/maycwq/probamos/commit/4ae75414c68824dd6bc25f181a64d32bb0792937) | `codex/desempate-definitivo` | www.probamos.fun served `index-BU0xdssT.js` and `index-DmJIxe2H.css`. A local build of 4ae7541 produces the same content-hashed names. The Vercel deployment ID was not read: this session has no Vercel access. |
+| Render production | [fe8dba7](https://github.com/maycwq/probamos/commit/fe8dba7900cdcc144d8132001a3c7bbb88383630) | head of PR #8 | Render API: service `probamos-jogo` (`srv-dc5knms9v7es73auudh0`), deploy `dep-dc8vjj2fngtc739c5nj0` live since 3 December 23:23 UTC, manual trigger, free plan, auto-deploy off since 2 December 23:10 (`auto_deploy_disabled`, reason `manual_deploy`). An anonymous phone without a seat got the reply “Você ainda não entrou numa rodada.” Capitalized, which is the wording before c550d3a. |
+
+`render.yaml` still says `autoDeployTrigger: commit`. The service setting in the dashboard is the one that applies, and it is off. Merging server changes into `main` no longer redeploys the referee by itself.
+
+**What the mismatch breaks in production.** The published client is a step ahead of the referee.
+
+- A card pass is refused as an incomplete answer. The player still gets zero at the deadline.
+- The “next table” action on the score screen is refused as an unknown command. The table still reopens by itself after `resultHold` and `nextRoundDelay`.
+- A persistent tie runs three extras in every game and ends without a winner, which is what happened in the 4–4 match. The new client shows that old terminal tie as it was designed to.
+
+### continuity matrix
+
+Columns: before is `main` at 4d97151, now is 4ae7541. “Prod” gives the referee and pages state separately when they differ.
+
+| Area | Before | Now | Decision | Prod | Depends on | Regression risk | Protection | Action |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| entry and groups | code + nickname, 2–3 seats, three start, two start from a phone | same, and a table with no eligible game refuses seats | 9ae3cce, e86753d | both | station join, readiness | strangers seated at an unplayable table | session.test entry block | preserve |
+| lobby and QR | QR and five-cell code on a cream page | the same QR and seats staged in the illustrated reception | a049780, 4a52146 | both | Lobby.tsx, art/scene | QR unreadable or hidden by scenery | rehearsal stage shots at 1366 and 1920 | preserve |
+| stage access | private key once, kept by the browser | same; the stage can also open the next table | 9ae3cce, c550d3a | pages yes, referee no | station hello, `next-round` | stage locked out, or a public command | station tests | preserve, release referee |
+| phones | page rhythm: folio, command, field | shared brand header, draft status, modal sheets | a2aba2e, e86753d | both | Play.tsx, useDraft | double headers, lost drafts | rehearsal at 320/375/390 | preserve |
+| visual direction and scenery | identity page system | system kept; official signature, arches and farewell poster added | 4d97151, 3670d74, c1853d8, ce8a2a1 | both | CSS modules, public/art | drawings redrawn or cropped | art-direction.md, visual check | preserve, do not touch drawings |
+| three games | development catalogs | same engines, illustrated 32-card deck dealt privately | a17bfb4, 0e10181 | both | server/games, content | answers or order leak to clients | card-dealer.test, masters digest | preserve |
+| approved catalog | 0 approved | 11 ojos, 7 bancada, 32 cards approved for the fair | fe8dba7 | both | content status, `check:content` | development content in a public match | `npm run check:content` | preserve |
+| reveals | scene leads, then verdict | one server clock for scene, score and host (`verdictVisible`) | c550d3a | pages yes, referee no | reveal.ts, timings | score before the scene, spoilers | ramiro.test, rehearsal | preserve |
+| scoring | per game, private until reveal | same; partial bancada shown as a count; a card pass locks zero | c550d3a, product-decisions | pages yes, referee no | engines | changed competition | session.test scoring | preserve |
+| tiebreaks | three extras, then no winner | per game 3/1/2 extras, then one secure draw | 4ae7541, product-decisions | pages yes, referee **no** | session.ts, protocol, rules | ties without a winner continue | final-resolution tests | **release referee** |
+| referee | one process in memory | same, plus receipts and a frozen result record | 0e10181, 4ae7541 | fe8dba7 | Render free instance | restart ends the table in progress | hosting.md | preserve |
+| reconnection | resume credential | same; reconnect reads the same result | 4ae7541 | partly | client.ts, storage | a second draw on reload | tie tests with reconnect | preserve |
+| abandon and cancel | 60 s pause, leave cancels | same, plus `resolution-failed` | 9ae3cce, 4ae7541 | partly | session pause | stuck tables | pause and abandon tests | preserve |
+| next group | automatic after the result | automatic, or at once from the score screen | 9ae3cce, c550d3a | pages yes, referee no | station `next-round` | the button fails | rehearsal “next round” | release referee |
+| Ramiro | 17 moments, mostly one line each | event-based `ramiroScene`, rotation, card lines served after the flip | c550d3a, narrative-direction.md | pages yes; card lines with the referee | ramiro.ts, card-lines.ts | spoilers, repetition | ramiro.test, rehearsal fit check | preserve; voice work in a separate branch |
+| localization | four locales | same; editorial copy lower case at source | c550d3a | both | ui.ts, ramiro.ts | missing strings | key-parity tests | preserve |
+| accessibility | bubbles hidden from assistive tech | one static reading per line, radios and dialogs keyboard-ready | 40a0d18 | both | Speech.tsx, RadioGroup, Sheet | doubled reading | rehearsal keyboard paths | preserve |
+| motion | whole-figure moves, reduced-motion stills | same | f9b09ec | both | Ramiro.tsx, CSS | motion without fallback | reduced-motion rehearsal | preserve |
+| tests | 71 | 121 (118 at 4ae7541 plus 3 below) | this entry | — | vitest, rehearse.mjs | untested paths | CI not configured; run locally | preserve |
+| documentation | continuity baseline | dated entries per release | this file | — | docs/ | stale claims | this matrix | update in place |
+| infrastructure | Vercel + Render free, auto-deploy from `main` | same hosts, manual referee deploys | hosting.md, Render events | as above | render.yaml, dashboard | a deploy during play | instance check before a deploy | document |
+
+### the definitive tiebreak, audited
+
+The code at 4ae7541 implements the decision in [product decisions](product-decisions.md#one-winner-per-completed-competition--4-december-2026). What was checked in `server/session.ts`:
+
+- **Entry and leaders.** After the last regular reveal, the leaders by regular score among all seats of the match enter the extras. After each extra, only the leaders by accumulated extra score among the current group stay. The group can only shrink. A seat eliminated after one extra never returns.
+- **Limits.** `MAX_TIEBREAKS_BY_GAME` is 3 for ojos, 1 for bancada and 2 for cards. The same table sizes the readiness check and the `of` in the folio.
+- **The draw.** `finishDraw` validates the finalists, sorts them by seat, calls `crypto.randomInt(count)` once and finalizes. Seat order only maps the index to a person. A thrown entropy call or an index out of range cancels with `resolution-failed`. Nothing uses `Math.random` for the decision.
+- **Stability.** `finalize` returns if a result exists or the phase is not reveal. Timers check their own identity. The result is frozen and every snapshot, reload and reconnect reads it. Scores are copied, never adjusted.
+
+| End state | What the referee does |
+| --- | --- |
+| extra limit reached, still tied | one draw, `extra-limit-reached` |
+| no unused extra content after a complete regular competition | one draw among the current leaders, `extra-content-exhausted` |
+| regular content runs out before the regular competition ends | cancel, `no-content`, no draw |
+| a challenge fails to prepare or is invalidated | replacement from the reserve, no points, no attempt spent; the third relevant failure cancels with `failures` |
+| a replacement has no content | cancel, `no-content`, no draw |
+| corrupt finalists, missing deck, entropy failure | cancel, `resolution-failed` |
+
+Three tests were added in `server/test/session.test.ts`:
+- a refreshed stage reads the decided result, and repeated or late commands do not change it;
+- the real cryptographic draw is uniform within about five standard deviations over 400 two-finalist and 600 three-finalist matches;
+- no stage or phone snapshot carries another seat's credential or guess.
+
+The existing tests already covered the other scenarios in the resumption contract.
+
+### the referee release
+
+**Chosen revision: 4ae7541, whole.** Its server delta from fe8dba7 is three commits: c550d3a, e2bcedc (client only) and 4ae7541. It adds:
+- the card pass;
+- the stage's `next-round`;
+- lower-case messages;
+- the referee-served card lines that match the published client;
+- the tiebreak.
+
+The published client already sends the first two and reads `extraLimit` and `resolution`. A tiebreak-only patch on fe8dba7 would leave them broken and would be a server version no client was tested with. The delta changes no configuration, dependency, environment variable or `render.yaml` entry. Old clients still open receive `technicalDraw: false` with a winning seat, which they display as a normal win.
+
+The card lines in the delta are the lines the published client was built and rehearsed with. Only their capitalization changes; publishing them does not publish new voice work.
+
+**Verification before release**, all at 4ae7541 in an isolated worktree:
+- `npm ci`, `npm run typecheck`, `npm test` (118 tests, 121 with the additions), `npm run build` and `npm run check:content` passed;
+- `scripts/rehearse.mjs` ran a full browser rehearsal on a local station and exited with 0. It covered the three games, private receipts, reveals, the next round, and three-seat draws, wins, exhausted extras and abandonment.
+
+**Status: not released yet.** The free instance has run without a restart since 11:12 UTC (08:12 in Brasília). Clients ping every 5 seconds and the instance sleeps after 15 minutes without traffic. Something has therefore stayed connected for over two hours, which is what a stage left open at the stand looks like. The station key would show whether that table is an empty lobby or a match, and it was deliberately not used. Since nobody could confirm that no table was in play, the deploy was held.
+
+**The safe condition** is verifiable without touching the table. `GET /v1/services/srv-dc5knms9v7es73auudh0/instances` lists no running instance while the free service sleeps. A sleeping service has no process, so it has no table in memory to interrupt. A one-time check is scheduled for 4 December at 23:40 Brasília time. It deploys 4ae7541 only if no instance is running, and otherwise looks again at most twice, until 5 December 07:00. The team can also release it sooner: once someone at the stand confirms that no match is running, the same deploy can go out.
+
+**Release and rollback steps.**
+1. Read the deploy list and confirm `dep-dc8vjj2fngtc739c5nj0` at fe8dba7 is live.
+2. Deploy `{"commitId": "4ae75414c68824dd6bc25f181a64d32bb0792937"}` to the same service. Do not change environment variables, plan or auto-deploy.
+3. Follow the events until `deploy_ended` succeeds.
+4. Check the following:
+   - the live deploy's commit;
+   - `/healthz`;
+   - the anonymous no-seat reply, which should now be lower case: “você ainda não entrou numa rodada.”;
+   - a stage and two phones on the published pages.
+5. To roll back, call `POST /v1/services/srv-dc5knms9v7es73auudh0/rollback` with `{"deployId": "dep-dc8vjj2fngtc739c5nj0"}`. Then confirm which deploy is live.
+
+Any deploy or rollback restarts the process. A table in progress ends, and the stage opens a new one by itself.
