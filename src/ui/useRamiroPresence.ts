@@ -25,6 +25,7 @@ export function useRamiroPresence({ place, lang, sceneId = '', base, enabled = t
   const [state, setState] = useState<State>(() => ({ key, step: 0 }));
   const actual = state.key === key ? state : { key, step: 0 };
   const lastExplore = useRef({ at: 0, topic: '' });
+  const mountedAt = useRef(Date.now());
   const stepsToSilence = ASIDES[place][lang].length + (base ? 1 : 0);
 
   useEffect(() => {
@@ -80,8 +81,6 @@ export function useRamiroPresence({ place, lang, sceneId = '', base, enabled = t
     lastExplore.current = { at: now, topic };
     setState(old => ({ key, step: Math.min(old.key === key ? old.step : 0, stepsToSilence - 1), topic }));
   }, [enabled, key, place, stepsToSilence]);
-  const mountedAt = useRef(Date.now());
-
   if (!enabled) return { performance: null as Performance | null, onExplore };
   if (actual.topic && place === 'home') {
     const cue = HOME_TOPICS[actual.topic];
