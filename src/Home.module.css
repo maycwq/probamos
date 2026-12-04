@@ -52,57 +52,56 @@
   padding: 1.25em 4%;
   --edge: clamp(5px,.65vw,14px);
   --edge-color: var(--biscuit);
-  --spring: cubic-bezier(.34, 1.56, .64, 1);
-  background: var(--butter);
-  /* The edge is drawn, not a border, so a press can sink the card without moving the row. */
+  --lift: clamp(5px, .6vw, 12px);
+  --surface: var(--butter);
+  --surface-up: var(--scene-butter-light);
+  background: var(--surface);
+  /* The edge is drawn, not a border: the card is a block on the counter that can rise and land. */
   box-shadow: 0 var(--edge) 0 var(--edge-color);
   border-radius: clamp(19px,2.2vw,48px);
   color: var(--ink);
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
-  transition: transform 90ms var(--ease-out), box-shadow 90ms var(--ease-out);
+  transform-origin: 50% 100%;
+  /* Back down with a little spring, as a pop button does after release. */
+  transition: transform 320ms cubic-bezier(.34, 1.56, .64, 1), box-shadow 320ms cubic-bezier(.34, 1.56, .64, 1), background-color 200ms linear;
 }
-.links a + a { --edge-color: var(--rose); background: var(--guava); }
-.links a:nth-child(3) { --edge-color: var(--scene-lilac-deep); background: var(--lilac); }
+.links a + a { --edge-color: var(--rose); --surface: var(--guava); --surface-up: var(--scene-guava-light); --tip: .8deg; }
+.links a:nth-child(3) { --edge-color: var(--scene-lilac-deep); --surface: var(--lilac); --surface-up: var(--scene-lilac-light); --tip: -.6deg; }
 /* Each card has its own drawing on a disc of its lighter tint; no box behind it. */
-.device { width: 100%; height: auto; transform-origin: 50% 85%; transition: transform 420ms var(--spring); }
-.arrow { transition: transform 420ms var(--spring); }
-/* A piped line of icing under the whole title, drawn from left to right. */
-.links strong { position: relative; justify-self: start; }
-.links strong::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  bottom: -.2em;
-  width: 0;
-  height: .2em;
-  background: var(--edge-color);
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 6'%3E%3Cpath d='M0 3q3-3 6 0t6 0' fill='none' stroke='%23000' stroke-width='2.2'/%3E%3C/svg%3E") 0 50% / .6em 100% repeat-x;
-  transition: width 320ms var(--ease-out);
-}
+.device { width: 100%; height: auto; }
 /*
- * Pointing at a card, its drawing answers in character (the phone raises, the ticket
- * is handed over, the notebook nods), the arrow steps forward and the title gets a
- * piped line of icing in the card's own edge color. Keyboard focus gets the same.
+ * The whole card answers like a piece on the counter (the tactile "pop button" of game
+ * interfaces, the same gesture as the phone's main button): pointed at, it rises on its
+ * own edge, its foot staying on the counter, tips a hair as if picked up by a corner and
+ * its surface lightens toward its tint; pressed, it lands flat; released, it springs
+ * back. Keyboard focus rises the same way. Touch has no hover, only the press.
  */
 @media (hover: hover) {
-  .links a:hover strong::after { width: 100%; }
-  .links a:hover .arrow { transform: translateX(22%); }
-  .links a:nth-child(1):hover .device { transform: rotate(-7deg) translateY(-4%); }
-  .links a:nth-child(2):hover .device { transform: rotate(6deg) translateX(4%); }
-  .links a:nth-child(3):hover .device { transform: rotate(-3deg) translateY(-5%); }
+  .links a:hover {
+    background: color-mix(in srgb, var(--surface) 55%, var(--surface-up));
+    box-shadow: 0 calc(var(--edge) + var(--lift)) 0 var(--edge-color);
+    transform: translateY(calc(var(--lift) * -1)) rotate(var(--tip, -.8deg));
+  }
 }
-.links a:focus-visible { outline-offset: 5px; }
-.links a:focus-visible strong::after { width: 100%; }
-.links a:focus-visible .arrow { transform: translateX(22%); }
-.links a:nth-child(1):focus-visible .device { transform: rotate(-7deg) translateY(-4%); }
-.links a:nth-child(2):focus-visible .device { transform: rotate(6deg) translateX(4%); }
-.links a:nth-child(3):focus-visible .device { transform: rotate(-3deg) translateY(-5%); }
-/* Pressed (mouse or finger), the card sinks onto its edge like the phone's buttons; the bottom stays put. */
-.links a:active { transform: translateY(calc(var(--edge) - 2px)); box-shadow: 0 2px 0 var(--edge-color); }
+.links a:focus-visible {
+  outline-offset: 5px;
+  background: color-mix(in srgb, var(--surface) 55%, var(--surface-up));
+  box-shadow: 0 calc(var(--edge) + var(--lift)) 0 var(--edge-color);
+  transform: translateY(calc(var(--lift) * -1));
+}
+.links a:active,
+.links a:active:hover {
+  background: var(--surface);
+  box-shadow: 0 2px 0 var(--edge-color);
+  transform: translateY(calc(var(--edge) - 2px));
+  transition-duration: 80ms, 80ms, 80ms;
+  transition-timing-function: var(--ease-out);
+}
 @media (prefers-reduced-motion: reduce) {
-  .links a, .device, .arrow, .links strong::after { transition: none; }
-  .links a .device, .links a .arrow { transform: none !important; }
+  /* No rising or tipping: the surface lightens and the press is instant. */
+  .links a { transition: none; }
+  .links a:hover, .links a:focus-visible { transform: none; box-shadow: 0 var(--edge) 0 var(--edge-color); }
 }
 .links span { display: grid; gap: .4em; font: 400 clamp(15px,3.05cqw,34px)/1.26 var(--font); text-wrap: pretty; }
 .links strong { font: 900 clamp(20px,5.35cqw,56px)/1.08 var(--font); text-wrap: balance; }
