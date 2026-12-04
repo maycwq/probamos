@@ -16,6 +16,14 @@
   transition: background 120ms linear, border-color 120ms linear;
 }
 
+/* Before the field takes focus, the pointer already shows where the next letter goes. */
+@media (hover: hover) {
+  .cells:hover:not(:focus-within) .cell[data-next] {
+    border-radius: var(--radius-16) var(--radius-16) 0 0;
+    background: color-mix(in srgb, var(--butter) 35%, transparent);
+  }
+}
+
 .cells:focus-within .cell[data-next] {
   border-radius: var(--radius-16) var(--radius-16) 0 0;
   background: color-mix(in srgb, var(--butter) 70%, transparent);

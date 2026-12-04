@@ -52,6 +52,8 @@
 }
 
 .option {
+  --lift: 4px;
+  --edge-color: var(--scene-butter-deep);
   position: relative;
   display: grid;
   grid-template-columns: 1fr 40px;
@@ -61,33 +63,95 @@
   padding: var(--space-16) var(--space-16) var(--space-16) var(--space-24);
   border: none;
   border-radius: var(--radius-28);
+  background: var(--surface, var(--butter));
   text-align: inherit;
-  transition: transform 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
+  box-shadow: 0 0 0 var(--edge-color);
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 320ms var(--ease-spring),
+    box-shadow 320ms var(--ease-spring),
+    background-color 200ms linear;
 }
 
 .option[data-surface='lilac'] {
-  background: var(--lilac);
+  --surface: var(--lilac);
+  --edge-color: var(--scene-lilac-deep);
 }
 
 .option[data-surface='moss'] {
-  background: var(--moss);
+  --surface: var(--moss);
+  --edge-color: var(--scene-moss-deep);
 }
 
 .option[data-surface='butter'] {
-  background: var(--butter);
+  --surface: var(--butter);
+  --edge-color: var(--scene-butter-deep);
+}
+
+/* Each game is a band lying on the counter. Hover lifts it onto an edge of its deeper tint, with the foot
+   in place; a press sets it down a little lower and darker, as a finger would; release springs back. */
+@media (hover: hover) {
+  .option:hover:not(:disabled) {
+    box-shadow: 0 var(--lift) 0 var(--edge-color);
+    transform: translateY(calc(var(--lift) * -1));
+  }
+}
+
+.option:focus-visible:not(:disabled) {
+  box-shadow: 0 var(--lift) 0 var(--edge-color);
+  transform: translateY(calc(var(--lift) * -1));
 }
 
 .option:active:not(:disabled) {
-  transform: scale(0.985);
+  background: color-mix(in srgb, var(--surface) 80%, var(--edge-color));
+  box-shadow: 0 0 0 var(--edge-color);
+  transform: translateY(2px);
+  transition-duration: 80ms;
+  transition-timing-function: var(--ease-out);
 }
 
 /* The choice is an ink outline (feedback), plus the filled mark and its words. */
 .option[aria-checked='true'] {
-  box-shadow: inset 0 0 0 4px var(--ink);
+  box-shadow: inset 0 0 0 4px var(--ink), 0 0 0 var(--edge-color);
+}
+
+@media (hover: hover) {
+  .option[aria-checked='true']:hover:not(:disabled) {
+    box-shadow: inset 0 0 0 4px var(--ink), 0 var(--lift) 0 var(--edge-color);
+  }
+}
+
+.option[aria-checked='true']:focus-visible {
+  box-shadow: inset 0 0 0 4px var(--ink), 0 var(--lift) 0 var(--edge-color);
+}
+
+.option[aria-checked='true']:active:not(:disabled) {
+  box-shadow: inset 0 0 0 4px var(--ink), 0 0 0 var(--edge-color);
 }
 
 .option:disabled {
   opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .option {
+    transition: background-color 120ms linear;
+  }
+  .option:is(:hover, :focus-visible, :active):not(:disabled) {
+    transform: none;
+  }
+  .option:not([aria-checked='true']):is(:hover, :focus-visible, :active):not(:disabled) {
+    box-shadow: none;
+  }
+  .option[aria-checked='true']:is(:hover, :focus-visible, :active):not(:disabled) {
+    box-shadow: inset 0 0 0 4px var(--ink);
+  }
+  @media (hover: hover) {
+    .option:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--surface) 88%, var(--edge-color));
+    }
+  }
 }
 
 .optionVerb {

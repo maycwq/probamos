@@ -16,11 +16,35 @@
   background: transparent;
   color: var(--ink);
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .option:focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: 2px;
+}
+
+/* Hover and focus preview the choice in the type itself: the greeting starts to swell toward Black,
+   and a press takes it the rest of the way at once. */
+@media (hover: hover) {
+  .option:hover:not([aria-checked='true']) .hello {
+    font-weight: 560;
+    font-variation-settings: 'ROND' 65;
+  }
+  .option:hover .name {
+    color: var(--ink);
+  }
+}
+
+.option:focus-visible:not([aria-checked='true']) .hello {
+  font-weight: 560;
+  font-variation-settings: 'ROND' 65;
+}
+
+.option:active:not([aria-checked='true']) .hello {
+  font-weight: 900;
+  font-variation-settings: 'ROND' 80;
+  transition-duration: 90ms;
 }
 
 /* Weight is the emphasis: the chosen greeting swells from Light to Black and softens a little. */
@@ -44,6 +68,7 @@
   gap: 2px;
   font: 400 12px/1.2 var(--font);
   color: var(--plum);
+  transition: color 160ms linear;
 }
 
 .option[aria-checked='true'] .name {

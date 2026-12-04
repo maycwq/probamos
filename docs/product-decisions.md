@@ -135,6 +135,19 @@ Rules that came out of going through every screen, so the same weaknesses don't 
 - **The farewell is the whole scene when the screen is wide,** with the wordmark in the bay and the actions in a row on the counter; when tall, the phone header, the scene, then the counter. The copy and the counter share one left edge clear of Ramiro.
 - **Each access card on the home page has its own drawing** (a phone opening a room, a ticket with a code, a notebook with the scene and the QR) on a disc of the card's lighter tint. Tablets show the three as equal columns, phones as one column.
 
+### interaction states · 4 December 2026
+
+Every control is a piece on the counter, and its states come from that one idea (references: the tactile "pop button" and neubrutalist hard-edge lift and press). No soft shadows, no scaling, no glow.
+
+- **Hover rises on a drawn edge and the foot stays put.** The piece moves up by as much as its edge grows: the home cards, the ink main action (plum edge), the cream main action on the plum counter, the stage's watch button. Pieces lying flat (the outlined second action, the vote bands) get an edge of their own color or deeper tint as they rise.
+- **A press lands.** 80 ms down to the edge, then a spring (`--ease-spring`) on release. The vote bands, which lie flat, sink 2 px and darken toward their edge.
+- **Keyboard focus shows the rise without the tip,** plus the ink ring. Hover exists only where a pointer can hover (`hover: hover`), so a tap never leaves a raised piece behind.
+- **A link's underline is its edge:** hover thickens it toward the word, a press thins it back. The stage languages draw their underline in faintly on hover, so no word changes width and moves its neighbours.
+- **The language greeting swells in the type itself:** hover takes it part of the way from Light to Black, a press all the way.
+- **In the games the object answers:** an ojos niche shows a thin cream line on its glass (a sketch of the ink line of the choice); a sweet in the bancada tray lifts out of its place and the hand turns to grab; with a sweet in hand the slot under the pointer draws the solid line it will get; the order ticket swings on its clip and a press pulls it down.
+- **Disabled is translucent and still:** no rise, no press, a not-allowed cursor.
+- **Reduced motion keeps the colour and drops the movement:** nothing rises, tips or swings; a press still shows, as the surface turning toward its edge color.
+
 ## open
 
 - Approved derived variants for ojos: at least six regular challenges, extras and reserves, with legibility tested at the stand's real distance.

@@ -122,15 +122,19 @@
 .endActions[data-on='plum'] > button {
   color: var(--cream);
 }
+/* The main action keeps the primary's rise and landing: only its surface and edge change color. */
 .endActions[data-on='plum'] > button:first-child {
-  border: none;
-  background: var(--cream);
+  --surface: var(--cream);
+  --surface-up: var(--scene-butter-light);
+  --edge-color: var(--scene-plum-3);
   color: var(--ink);
-  box-shadow: 0 5px 0 var(--scene-plum-3);
 }
 .endActions[data-on='plum'] > button:not(:first-child):not(.codeLink) {
   border-color: var(--cream);
-  background: transparent;
+}
+/* The ink ring would vanish on plum: here focus is drawn in cream. */
+.endActions[data-on='plum'] > button:focus-visible {
+  outline-color: var(--cream);
 }
 .endActions[data-on='plum'] > .codeLink {
   justify-self: start;

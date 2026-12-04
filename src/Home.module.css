@@ -64,7 +64,7 @@
   -webkit-tap-highlight-color: transparent;
   transform-origin: 50% 100%;
   /* Back down with a little spring, as a pop button does after release. */
-  transition: transform 320ms cubic-bezier(.34, 1.56, .64, 1), box-shadow 320ms cubic-bezier(.34, 1.56, .64, 1), background-color 200ms linear;
+  transition: transform 320ms var(--ease-spring), box-shadow 320ms var(--ease-spring), background-color 200ms linear;
 }
 .links a + a { --edge-color: var(--rose); --surface: var(--guava); --surface-up: var(--scene-guava-light); --tip: .8deg; }
 .links a:nth-child(3) { --edge-color: var(--scene-lilac-deep); --surface: var(--lilac); --surface-up: var(--scene-lilac-light); --tip: -.6deg; }

@@ -35,8 +35,30 @@
   transform-origin: 50% 0;
 }
 
+/* Backwards only: once it has swung in, the ticket's own transform takes over, so it can answer the pointer. */
 .ticket[data-arrived] {
-  animation: swing 620ms var(--ease-out) both;
+  animation: swing 620ms var(--ease-out) backwards;
+}
+
+.ticket {
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 460ms var(--ease-spring);
+}
+
+/* It hangs from its clip: the pointer sets it swinging the other way, a press pulls it straight down. */
+@media (hover: hover) {
+  .ticket:hover:not(:disabled) {
+    transform: rotate(-1.4deg);
+  }
+}
+
+.ticket:focus-visible:not(:disabled) {
+  transform: rotate(-1.4deg);
+}
+
+.ticket:active:not(:disabled) {
+  transform: translateY(3px) rotate(0deg);
+  transition-duration: 90ms;
 }
 
 .ticket:disabled {
@@ -291,6 +313,23 @@
   outline-offset: -2px;
 }
 
+/* With a sweet in hand, the slot under the pointer draws the solid line it will get on the drop. */
+@media (hover: hover) {
+  .slot[data-target]:hover:not(:disabled) {
+    outline: 3px solid var(--ink);
+  }
+}
+
+/* A sweet on the worktop can be picked up again: the hand says so before the press. */
+.slot:not(:disabled):has(.piece) {
+  cursor: grab;
+}
+
+.board[data-dragging],
+.board[data-dragging] .slot {
+  cursor: grabbing;
+}
+
 .slot[data-over] {
   outline: 3px solid var(--ink);
   outline-offset: -2px;
@@ -379,6 +418,42 @@
   border: 2px solid transparent;
   background: transparent;
   touch-action: none;
+  cursor: grab;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 160ms linear,
+    border-color 160ms linear;
+}
+
+/* A sweet in the tray: the pointer lifts it a little out of its place, a press sets it back, ready to be carried. */
+.trayImg {
+  transition: transform 320ms var(--ease-spring);
+}
+
+@media (hover: hover) {
+  .trayPiece:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--butter) 45%, transparent);
+  }
+  .trayPiece:hover:not(:disabled) .trayImg {
+    transform: translateY(-4px);
+  }
+}
+
+.trayPiece:focus-visible .trayImg {
+  transform: translateY(-4px);
+}
+
+.trayPiece:active:not(:disabled) {
+  cursor: grabbing;
+}
+
+.trayPiece:active:not(:disabled) .trayImg {
+  transform: translateY(1px);
+  transition-duration: 80ms;
+}
+
+.trayPiece:disabled {
+  cursor: default;
 }
 
 .trayPiece[aria-pressed='true'] {
@@ -446,5 +521,18 @@
   .ticket[data-arrived],
   .card {
     animation: none;
+  }
+
+  .ticket,
+  .trayImg {
+    transition: none;
+  }
+
+  .ticket:is(:hover, :focus-visible, :active):not(:disabled) {
+    transform: rotate(1.2deg);
+  }
+
+  .trayPiece:is(:hover, :focus-visible, :active):not(:disabled) .trayImg {
+    transform: none;
   }
 }

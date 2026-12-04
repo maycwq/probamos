@@ -190,24 +190,50 @@
   background: var(--cream);
 }
 
-/* The one action: a tall ink pill that sinks when pressed. */
+/* The one action: a tall ink pill standing on its plum edge, the same piece as the home's access cards.
+   Hover rises on the edge (the edge grows by as much, so the foot stays put); a press lands flat; release springs back. */
 .primary {
+  --edge: 5px;
+  --lift: 3px;
+  --edge-color: var(--plum);
+  --surface: var(--ink);
+  --surface-up: var(--plum);
   min-height: 62px;
   padding: 0 var(--space-24);
   border: none;
   border-radius: var(--radius-full);
-  background: var(--ink);
+  background: var(--surface);
   color: var(--cream);
   font: 900 21px/1.1 var(--font);
   letter-spacing: -0.01em;
-  box-shadow: 0 5px 0 var(--plum);
+  box-shadow: 0 var(--edge) 0 var(--edge-color);
   transform: translateY(0);
-  transition: transform 90ms var(--ease-out), box-shadow 90ms var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 320ms var(--ease-spring),
+    box-shadow 320ms var(--ease-spring),
+    background-color 200ms linear;
+}
+
+@media (hover: hover) {
+  .primary:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--surface) 82%, var(--surface-up));
+    box-shadow: 0 calc(var(--edge) + var(--lift)) 0 var(--edge-color);
+    transform: translateY(calc(var(--lift) * -1));
+  }
+}
+
+.primary:focus-visible:not(:disabled) {
+  box-shadow: 0 calc(var(--edge) + var(--lift)) 0 var(--edge-color);
+  transform: translateY(calc(var(--lift) * -1));
 }
 
 .primary:active:not(:disabled) {
-  transform: translateY(4px);
-  box-shadow: 0 1px 0 var(--plum);
+  background: var(--surface);
+  box-shadow: 0 1px 0 var(--edge-color);
+  transform: translateY(calc(var(--edge) - 1px));
+  transition-duration: 80ms;
+  transition-timing-function: var(--ease-out);
 }
 
 .primary:disabled {
@@ -218,17 +244,50 @@
   cursor: not-allowed;
 }
 
+/* The second action lies flat on the counter, drawn in its own line color. Hover lifts it onto an edge of
+   that color (the foot stays put); a press lays it back down, a shade darker. */
 .secondary {
+  --lift: 3px;
   min-height: var(--touch-primary);
   padding: 0 var(--space-24);
   border: 2px solid var(--ink);
   border-radius: var(--radius-full);
   background: transparent;
   font: 700 18px/1.1 var(--font);
+  box-shadow: 0 0 0 currentColor;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 320ms var(--ease-spring),
+    box-shadow 320ms var(--ease-spring),
+    background-color 200ms linear;
 }
 
-.secondary:active {
-  background: color-mix(in srgb, var(--ink) 8%, transparent);
+@media (hover: hover) {
+  .secondary:hover:not(:disabled) {
+    background: color-mix(in srgb, currentColor 6%, transparent);
+    box-shadow: 0 var(--lift) 0 currentColor;
+    transform: translateY(calc(var(--lift) * -1));
+  }
+}
+
+.secondary:focus-visible:not(:disabled) {
+  box-shadow: 0 var(--lift) 0 currentColor;
+  transform: translateY(calc(var(--lift) * -1));
+}
+
+.secondary:active:not(:disabled) {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  box-shadow: 0 0 0 currentColor;
+  transform: translateY(1px);
+  transition-duration: 80ms;
+  transition-timing-function: var(--ease-out);
+}
+
+/* Not yet available: the line fades into the background, like the primary's translucent ink. */
+.secondary:disabled {
+  border-color: color-mix(in srgb, currentColor 35%, transparent);
+  color: color-mix(in srgb, currentColor 55%, transparent);
+  cursor: not-allowed;
 }
 
 .textButton {
@@ -244,6 +303,45 @@
   justify-self: start;
   width: fit-content;
   text-align: start;
+}
+
+/* A link's underline is its edge. Hover thickens it upward, toward the word, while its foot stays put;
+   a press thins it back and nudges the word down. */
+.textButton,
+.headerAction {
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    text-decoration-thickness 160ms var(--ease-out),
+    text-underline-offset 160ms var(--ease-out),
+    transform 240ms var(--ease-spring);
+}
+
+@media (hover: hover) {
+  .textButton:hover:not(:disabled),
+  .headerAction:hover:not(:disabled) {
+    text-decoration-thickness: 4px;
+    text-underline-offset: 2px;
+  }
+}
+
+.textButton:focus-visible,
+.headerAction:focus-visible {
+  text-decoration-thickness: 4px;
+  text-underline-offset: 2px;
+}
+
+.textButton:active:not(:disabled),
+.headerAction:active:not(:disabled) {
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  transform: translateY(1px);
+  transition-duration: 80ms;
+}
+
+.textButton:disabled {
+  color: color-mix(in srgb, currentColor 55%, transparent);
+  text-decoration-style: dotted;
+  cursor: not-allowed;
 }
 
 .inputGroup {
@@ -268,6 +366,17 @@
   font: 900 28px/1.2 var(--font);
   letter-spacing: -0.01em;
   transition: border-color 120ms linear, background 120ms linear;
+}
+
+@media (hover: hover) {
+  .input:hover:not(:focus):not(:disabled) {
+    background: color-mix(in srgb, var(--butter) 25%, transparent);
+  }
+}
+
+.input:disabled {
+  border-bottom-color: color-mix(in srgb, var(--ink) 30%, transparent);
+  color: color-mix(in srgb, var(--ink) 55%, transparent);
 }
 
 .input:focus {
@@ -351,5 +460,28 @@
 @media (prefers-reduced-motion: reduce) {
   .primary {
     transition: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primary,
+  .secondary,
+  .textButton,
+  .headerAction {
+    transition: background-color 120ms linear;
+  }
+  .primary:is(:hover, :focus-visible, :active):not(:disabled) {
+    box-shadow: 0 var(--edge) 0 var(--edge-color);
+    transform: none;
+  }
+  /* Without the landing, the press still shows: the surface turns toward its edge color. */
+  .primary:active:not(:disabled) {
+    background: color-mix(in srgb, var(--surface) 65%, var(--surface-up));
+  }
+  .secondary:is(:hover, :focus-visible, :active):not(:disabled),
+  .textButton:active,
+  .headerAction:active {
+    box-shadow: none;
+    transform: none;
   }
 }
