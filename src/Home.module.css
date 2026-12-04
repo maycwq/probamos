@@ -47,19 +47,63 @@
   grid-template-columns: 31% minmax(0,1fr) 6%;
   align-items: center;
   gap: 3%;
-  min-height: min(12.3vw, 22svh);
+  min-height: calc(min(12.3vw, 22svh) - var(--edge));
+  margin-bottom: var(--edge);
   padding: 1.25em 4%;
+  --edge: clamp(5px,.65vw,14px);
+  --edge-color: var(--biscuit);
+  --spring: cubic-bezier(.34, 1.56, .64, 1);
   background: var(--butter);
-  border-bottom: clamp(5px,.65vw,14px) solid var(--biscuit);
+  /* The edge is drawn, not a border, so a press can sink the card without moving the row. */
+  box-shadow: 0 var(--edge) 0 var(--edge-color);
   border-radius: clamp(19px,2.2vw,48px);
   color: var(--ink);
   text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 90ms var(--ease-out), box-shadow 90ms var(--ease-out);
 }
-.links a + a { background: var(--guava); border-color: var(--rose); }
-.links a:nth-child(3) { background: var(--lilac); border-color: var(--scene-lilac-deep); }
-.links a:hover strong, .links a:focus-visible strong { text-decoration: underline; text-underline-offset: .12em; }
+.links a + a { --edge-color: var(--rose); background: var(--guava); }
+.links a:nth-child(3) { --edge-color: var(--scene-lilac-deep); background: var(--lilac); }
 /* Each card has its own drawing on a disc of its lighter tint; no box behind it. */
-.device { width: 100%; height: auto; }
+.device { width: 100%; height: auto; transform-origin: 50% 85%; transition: transform 420ms var(--spring); }
+.arrow { transition: transform 420ms var(--spring); }
+/* A piped line of icing under the whole title, drawn from left to right. */
+.links strong { position: relative; justify-self: start; }
+.links strong::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -.2em;
+  width: 0;
+  height: .2em;
+  background: var(--edge-color);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 6'%3E%3Cpath d='M0 3q3-3 6 0t6 0' fill='none' stroke='%23000' stroke-width='2.2'/%3E%3C/svg%3E") 0 50% / .6em 100% repeat-x;
+  transition: width 320ms var(--ease-out);
+}
+/*
+ * Pointing at a card, its drawing answers in character (the phone raises, the ticket
+ * is handed over, the notebook nods), the arrow steps forward and the title gets a
+ * piped line of icing in the card's own edge color. Keyboard focus gets the same.
+ */
+@media (hover: hover) {
+  .links a:hover strong::after { width: 100%; }
+  .links a:hover .arrow { transform: translateX(22%); }
+  .links a:nth-child(1):hover .device { transform: rotate(-7deg) translateY(-4%); }
+  .links a:nth-child(2):hover .device { transform: rotate(6deg) translateX(4%); }
+  .links a:nth-child(3):hover .device { transform: rotate(-3deg) translateY(-5%); }
+}
+.links a:focus-visible { outline-offset: 5px; }
+.links a:focus-visible strong::after { width: 100%; }
+.links a:focus-visible .arrow { transform: translateX(22%); }
+.links a:nth-child(1):focus-visible .device { transform: rotate(-7deg) translateY(-4%); }
+.links a:nth-child(2):focus-visible .device { transform: rotate(6deg) translateX(4%); }
+.links a:nth-child(3):focus-visible .device { transform: rotate(-3deg) translateY(-5%); }
+/* Pressed (mouse or finger), the card sinks onto its edge like the phone's buttons; the bottom stays put. */
+.links a:active { transform: translateY(calc(var(--edge) - 2px)); box-shadow: 0 2px 0 var(--edge-color); }
+@media (prefers-reduced-motion: reduce) {
+  .links a, .device, .arrow, .links strong::after { transition: none; }
+  .links a .device, .links a .arrow { transform: none !important; }
+}
 .links span { display: grid; gap: .4em; font: 400 clamp(15px,3.05cqw,34px)/1.26 var(--font); text-wrap: pretty; }
 .links strong { font: 900 clamp(20px,5.35cqw,56px)/1.08 var(--font); text-wrap: balance; }
 .arrow { width: 100%; }
@@ -88,7 +132,7 @@
   }
   /* Three cards of one size: the drawing on top, the words under it, type in fixed sizes. */
   .links { grid-area: 3 / 1; width: min(94%, 62rem); margin: clamp(26px,8vw,84px) auto clamp(20px,5vw,44px); gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .links a { grid-template-columns: minmax(0, 1fr) 28px; grid-template-rows: auto 1fr; align-items: start; gap: 10px 8px; min-height: 0; padding: 14px 18px 20px; border-radius: 26px; border-bottom-width: 8px; }
+  .links a { grid-template-columns: minmax(0, 1fr) 28px; grid-template-rows: auto 1fr; align-items: start; gap: 10px 8px; min-height: 0; padding: 14px 18px 20px; border-radius: 26px; --edge: 8px; }
   .device { grid-column: 1 / -1; width: min(72%, 170px); }
   .links span { font-size: 16px; }
   .links strong { font-size: 22px; }
@@ -96,7 +140,7 @@
 }
 @media (max-width: 780px) {
   .links { width: min(92%, 34rem); grid-template-columns: 1fr; }
-  .links a { grid-template-columns: 30% minmax(0, 1fr) 6%; grid-template-rows: none; align-items: center; gap: 4%; min-height: 124px; padding: 12px 5%; }
+  .links a { grid-template-columns: 30% minmax(0, 1fr) 6%; grid-template-rows: none; align-items: center; gap: 4%; min-height: calc(124px - var(--edge)); padding: 12px 5%; }
   .device { grid-column: auto; width: 100%; }
   .arrow { align-self: center; }
   .links strong { font-size: 23px; }
@@ -104,7 +148,7 @@
 }
 @media (max-width: 590px) {
   .links { width: 89%; }
-  .links a { min-height: clamp(112px,32vw,152px); grid-template-columns: 28% 1fr 6%; }
+  .links a { min-height: calc(clamp(112px,32vw,152px) - var(--edge)); grid-template-columns: 28% 1fr 6%; }
   .links span { font-size: max(15px,4.25cqw); }
   .links strong { font-size: max(21px,6.7cqw); }
   .home::before { margin-bottom: clamp(125px,35vw,169px); }
