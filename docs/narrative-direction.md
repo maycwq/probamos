@@ -33,7 +33,19 @@ The referee still awards points when it closes answers. `src/shared/reveal.ts` f
 - **English, cards.** “the pepper has a guest room. the filling just moved in.” The stage can say this only after *rellenar* turns over.
 - **French, voting.** “le hasard a tranché. je lui reprends mon couteau.” A tied vote gives the verb *trancher* its double meaning.
 
-Buttons, scores, accessible names and errors use functional language. Editorial strings use lower case at source. Proper names, English language names and first-person I, QR, seat letters, access codes and user-entered text retain their own spelling. The uppercase Spanish lemma is a typographic treatment of the illustrated card. Spanish voice inserts retain language tags and a single static reading. The illustration of the host remains decorative.
+Buttons, scores, accessible names and errors use functional language. Editorial strings use lower case at source. Proper names, English language names and first-person I, QR, seat letters, access codes and user-entered text retain their own spelling. The uppercase Spanish lemma is a typographic treatment of the illustrated card. Spanish in Ramiro's lines is tagged `es-ES` inside a single static reading. The illustration of the host remains decorative.
+
+## The multilingual revision (branch `claude/ramiro-multilingue`)
+
+The repertoire was audited line by line in four languages; the [editorial matrix](ramiro-editorial-matrix.md) records each decision and [languages](languages.md) the rules. Not deployed. In short:
+
+- **Spanish as a reaction.** Switches that repeated their own translation, stock exclamations and words that are not specifically Spanish are gone. Ten switches remain across Portuguese, English and French, each used once, each carrying surprise, admiration, a verdict, a formula, frustration, pleasure or, once, a thought he says to himself. Spanish names and the studied word are marked apart from the voice and set in ink, not rose.
+- **The final draw.** The definitive tiebreak can end with chance choosing among tied finalists. A second line for that moment names chance and favours no one. The stage, the chosen seat and the other finalists see the same line and the same doubtful pose, never a victory.
+- **Farewells.** Each game's goodbye now alternates its joke with a plain thank-you, so the end can be warm without growing longer.
+- **Stage and phone together.** A stage reveal and a phone verdict that show at the same moment no longer open alike or share a punchline.
+- **Unchanged.** `ramiroScene()` chooses cues as before; poses, illustrations, bubbles and motion are the same; the referee and its card lines are untouched. Lines stay authored; nothing is generated live.
+
+Checked in this branch: unit tests for the markup, the static reading and the final-draw parity; the browser rehearsal of every game in every language; bubbles at 1366 × 768 and 1920 × 1080 on the stage and 320, 375 and 390 px phones, with reduced motion. Still needed: a native French reading, a pass with an actual screen reader, and the field session below.
 
 ## Verification and field review
 

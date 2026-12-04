@@ -1,7 +1,11 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { LangProvider } from '../../src/i18n/lang.tsx';
 import { lineParts, ramiroScene, VOICE } from '../../src/i18n/ramiro.ts';
+import { SpeechText } from '../../src/ui/Speech.tsx';
 import { CARDS_CATALOG } from '../content/cards.ts';
-import { setup, T, TestClient } from './harness.ts';
+import { expectOk, setup, T, TestClient } from './harness.ts';
 
 const languages = ['pt', 'es', 'en', 'fr'] as const;
 
@@ -11,7 +15,7 @@ describe('Ramiro follows the reveal', () => {
       expect(Object.keys(VOICE[lang]).sort()).toEqual(Object.keys(VOICE.es).sort());
       for (const options of Object.values(VOICE[lang])) {
         expect(new Set(options).size).toBe(options.length);
-        for (const line of options) expect(lineParts(line).map(part => part.text).join('')).toEqual(line.replaceAll('*', ''));
+        for (const line of options) expect(lineParts(line).map(part => part.text).join('')).toEqual(line.replace(/[*_]/g, ''));
       }
     }
   });
@@ -124,11 +128,92 @@ describe('localized functional and optional text', () => {
       expect(t.stage.ready.tie(2)).toContain('2');
       expect(t.bancada.result(3,4)).toMatch(/3.*4/);
       for (const variants of Object.values(VOICE[lang])) for (const line of variants) {
-        expect(lineParts(line).every(part => !part.text.includes('*'))).toBe(true);
+        expect(lineParts(line).every(part => !/[*_]/.test(part.text))).toBe(true);
         // English I and proper names retain their normal spelling.
         const words: string[] = line.match(/\p{L}+/gu) ?? [];
         expect(words.filter(word => word !== word.toLowerCase() && !['I','Ramiro','Migas','Spanish','Portuguese'].includes(word))).toEqual([]);
       }
+    }
+  });
+});
+
+describe('Spanish in Ramiro’s lines', () => {
+  it('separates Ramiro switching to Spanish from a Spanish name or studied word', () => {
+    expect(lineParts('*¡eso es!* o dicionário, com _cordobés_ e tudo.')).toEqual([
+      { text: '¡eso es!', es: true },
+      { text: ' o dicionário, com ', es: false },
+      { text: 'cordobés', es: true, term: true },
+      { text: ' e tudo.', es: false },
+    ]);
+    expect(lineParts('I almost straightened that plate. *déjalo, Ramiro.* I’m only watching.').map(part => part.es)).toEqual([false, true, false]);
+    // A lone delimiter is just a character: nothing is swallowed or tagged.
+    expect(lineParts('5 * 3 = quinze')).toEqual([{ text: '5 * 3 = quinze', es: false }]);
+  });
+
+  it('marks every interpolated sweet as a Spanish name and keeps the Spanish voice unmixed', () => {
+    for (const lang of languages) for (const [cue, options] of Object.entries(VOICE[lang])) for (const line of options as readonly string[]) {
+      expect((line.match(/\*/g) ?? []).length % 2, `${lang} ${cue}: ${line}`).toBe(0);
+      expect((line.match(/_/g) ?? []).length % 2, `${lang} ${cue}: ${line}`).toBe(0);
+      if (line.includes('{sweet}')) expect(line, `${lang} ${cue}`).toContain('_{sweet}_');
+      // Spanish is Ramiro's own language: nothing to switch into.
+      if (lang === 'es') expect(line, cue).not.toContain('*');
+    }
+  });
+
+  it('gives assistive technology one static reading with each language tagged', () => {
+    const html = renderToStaticMarkup(createElement(LangProvider, {
+      lang: 'en', children: createElement(SpeechText, { line: 'stop the whisk. *¡anda!* it was _cordobés_.' }),
+    }));
+    const [reading, animated] = html.split('<span aria-hidden="true">');
+    expect(reading).toContain('lang="en"');
+    expect(reading).toContain('<span lang="es-ES">¡anda!</span>');
+    expect(reading).toContain('<span lang="es-ES">cordobés</span>');
+    expect(reading!.replace(/<[^>]+>/g, '')).toBe('stop the whisk. ¡anda! it was cordobés.');
+    // The animated copy is hidden from assistive technology; the name keeps its own style.
+    expect(animated).toMatch(/class="[^"]*term[^"]*"[^>]*lang="es-ES">cordobés</);
+    expect(animated).toMatch(/class="[^"]*es[^"]*"[^>]*lang="es-ES">¡anda!</);
+    expect(html.replace(/<[^>]+>/g, '')).not.toMatch(/[*_]/);
+    // The full stop touching the name breaks with it, never alone at the start of a line.
+    expect(animated).toMatch(/<span class="[^"]*glue[^"]*"><span [^>]*>cordobés<\/span><span [^>]*>\.<\/span><\/span>/);
+  });
+
+  it('reacts to a final draw the same way for the stage, the chosen seat and the other, never as a win', () => {
+    const env = setup({ cardsCount: 1, finalDrawIndex: () => 1 });
+    const phones = [env.phone('Ana'), env.phone('Bruno')];
+    env.startGame(phones, 'cards');
+    for (let round = 0; round < 3; round++) {
+      const challengeId = env.ackAll(phones);
+      env.clock.advance(T.leadIn);
+      for (const phone of phones) expectOk(phone.send({ c: 'commit', challengeId, payload: { pass: true } }));
+      env.clock.advance(T.cardsFlip + T.revealHold);
+    }
+    const session = env.stage.view().session!;
+    expect(session.result).toMatchObject({ winnerSeat: 1, resolution: { method: 'final-draw' } });
+    const now = session.result!.finalizedAt;
+    for (const lang of languages) {
+      const seen = [undefined, ...phones.map(phone => phone.view().you)].map(you => ramiroScene(lang, session, 'result', you, now)!);
+      for (const performance of seen) {
+        expect(performance.id).toContain('/final-draw/');
+        expect(performance.act).toBe('doubt');
+        expect(VOICE[lang]['final-draw']).toContain(performance.line);
+      }
+      expect(new Set(seen.map(performance => performance.line)).size).toBe(1);
+    }
+  });
+
+  it('stays quiet while a challenge is prepared or played and when a table is interrupted', () => {
+    const env = setup();
+    const phones = [env.phone('Ana'), env.phone('Bruno')];
+    env.startGame(phones, 'eyes');
+    const preparing = env.stage.view().session!;
+    expect(preparing.phase).toBe('preparing');
+    env.ackAll(phones);
+    env.clock.advance(T.leadIn);
+    const active = env.stage.view().session!;
+    for (const lang of languages) for (const scene of ['lobby', 'choice', 'locked', 'reveal', 'result'] as const) {
+      expect(ramiroScene(lang, preparing, scene, undefined, env.clock.now())).toBeNull();
+      expect(ramiroScene(lang, active, scene, phones[0]!.view().you, env.clock.now())).toBeNull();
+      expect(ramiroScene(lang, { ...active, phase: 'cancelled' }, scene)).toBeNull();
     }
   });
 });
