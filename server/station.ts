@@ -198,7 +198,15 @@ export class Station {
     if (typeof envelope.eventId !== 'string' || !cmd || typeof cmd !== 'object') return;
 
     if (connection.role === 'stage') {
-      if (!connection.authorized || !this.current) return reply({ ok: false, code: 'unauthorized', message: 'Palco não autorizado.' });
+      if (!connection.authorized || !this.current) return reply({ ok: false, code: 'unauthorized', message: 'palco não autorizado.' });
+      if (cmd.c === 'next-round') {
+        if (cmd.sessionId !== this.current.sessionId || this.current.phase !== 'result') {
+          return reply({ ok: false, code: 'wrong-phase', message: 'a mesa já mudou.' });
+        }
+        this.current.close();
+        this.openSession();
+        return reply({ ok: true });
+      }
       if (cmd.c === 'set-lang') return reply(this.setLang(cmd.lang));
       return connection.send(this.current.command({ role: 'stage' }, envelope.eventId, cmd));
     }
@@ -206,16 +214,16 @@ export class Station {
     // Phones.
     if (cmd.c === 'join') return this.join(connection, envelope.eventId, cmd);
     const session = connection.sessionId ? this.sessions.get(connection.sessionId) : undefined;
-    if (!session || !connection.participantId) return reply({ ok: false, code: 'no-session', message: 'Você ainda não entrou numa rodada.' });
-    if (envelope.sessionId && envelope.sessionId !== session.sessionId) return reply({ ok: false, code: 'session-ended', message: 'Essa rodada já terminou.' });
+    if (!session || !connection.participantId) return reply({ ok: false, code: 'no-session', message: 'você ainda não entrou numa rodada.' });
+    if (envelope.sessionId && envelope.sessionId !== session.sessionId) return reply({ ok: false, code: 'session-ended', message: 'essa rodada já terminou.' });
     connection.send(session.command({ role: 'play', participantId: connection.participantId }, envelope.eventId, cmd as Command));
   }
 
   /** The shared screen never switches language during a match. Phones choose their own. */
   private setLang(lang: StageLang): Omit<Reply, 't' | 'eventId'> {
-    if (!STAGE_LANGS.includes(lang)) return { ok: false, code: 'bad-request', message: 'Idioma desconhecido.' };
+    if (!STAGE_LANGS.includes(lang)) return { ok: false, code: 'bad-request', message: 'idioma desconhecido.' };
     const session = this.current;
-    if (session && !session.isTerminal() && session.phase !== 'lobby') return { ok: false, code: 'wrong-phase', message: 'Troque o idioma entre rodadas.' };
+    if (session && !session.isTerminal() && session.phase !== 'lobby') return { ok: false, code: 'wrong-phase', message: 'troque o idioma entre rodadas.' };
     this.lang = lang;
     this.broadcast();
     return { ok: true };
@@ -225,9 +233,9 @@ export class Station {
     const no = (code: Reply['code'], message: string) => connection.send({ t: 'reply', eventId, ok: false, code, message });
     const session = this.current;
     const live = connection.sessionId ? this.sessions.get(connection.sessionId) : undefined;
-    if (live && !live.isTerminal() && connection.participantId) return no('bad-request', 'Este aparelho já está na rodada.');
+    if (live && !live.isTerminal() && connection.participantId) return no('bad-request', 'este aparelho já está na rodada.');
     if (!session || typeof cmd.joinCode !== 'string' || session.joinCode !== cmd.joinCode.toUpperCase()) {
-      return no('join-code', 'Este código não abre nenhuma rodada agora. Leia o QR do palco de novo.');
+      return no('join-code', 'este código não abre nenhuma rodada agora. leia o QR do palco de novo.');
     }
     const outcome = session.join(typeof cmd.nickname === 'string' ? cmd.nickname : '');
     if (!outcome.ok) return no(outcome.code, outcome.message);

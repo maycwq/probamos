@@ -33,14 +33,14 @@ export function Paused({ session, now }: { session: SessionView; now: number }) 
   );
 }
 
-export function Result({ session, you }: { session: SessionView; you: YouView }) {
+export function Result({ session, you, now }: { session: SessionView; you: YouView; now: number }) {
   const result = session.result!;
   const iWon = result.winnerSeat === you.seat;
   const winner = session.seats.find((s) => s.seat === result.winnerSeat);
   const myScore = result.scores[you.seat as SeatIndex] ?? 0;
   const t = useT();
   const lang = useLang();
-  const performance = ramiroScene(lang, session, 'result', you);
+  const performance = ramiroScene(lang, session, 'result', you, now);
 
   const title = result.technicalDraw ? t.outcome.draw : iWon ? t.outcome.won : t.outcome.someoneWon(winner?.nickname ?? '');
   const detail = result.technicalDraw ? t.outcome.drawText : t.outcome.youScored(myScore);
@@ -51,7 +51,7 @@ export function Result({ session, you }: { session: SessionView; you: YouView })
     <main className={styles.screen}>
       <p className={styles.folio}><span>{t.games[result.game].name}</span><span>{t.outcome.finalScore}</span></p>
       <section className={`${styles.field} ${out.result}`} data-tone={tone} data-won={iWon ? '' : undefined}>
-        <h1 className={`${styles.command} ${out.resultTitle}`} data-keep-case={!iWon && !result.technicalDraw ? '' : undefined}>{title}</h1>
+        <h1 className={`${styles.command} ${out.resultTitle}`}>{title}</h1>
         <p className={styles.lead}>{detail}</p>
       </section>
       {performance && <PhoneLine {...performance} />}

@@ -16,10 +16,11 @@ import styles from './phone.module.css';
 export function CardsControl({ session, you, now, send }: { session: SessionView; you: YouView; now: number; send: (c: Command) => Promise<Reply> }) {
   const challenge = session.challenge!;
   const data = challenge.data as CardsPublic;
-  const [guess, setGuess] = useState(() => phoneStorage.draft<string>(challenge.challengeId) ?? (you.pending as CardsAnswer | undefined)?.guess ?? '');
+  const [guess, setGuess] = useState(() => phoneStorage.draft<string>(challenge.challengeId) ?? (you.pending && 'guess' in you.pending ? you.pending.guess : undefined) ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const committed = you.committed as CardsAnswer | undefined;
+  const passed = committed && 'pass' in committed;
   const t = useT();
 
   // Restore local edits after a reload. Only a private referee receipt confirms delivery.
@@ -53,8 +54,8 @@ export function CardsControl({ session, you, now, send }: { session: SessionView
         {t.meaningInPt && <p className={styles.quiet}>{t.meaningInPt}</p>}
         <RevealLine
           right={right}
-          title={!committed ? t.cards.noGuess : right ? t.cards.right : t.cards.wrong}
-          detail={committed ? t.cards.yourGuess(committed.guess) : t.cards.timeUp}
+          title={passed ? t.cards.passed : !committed ? t.cards.noGuess : right ? t.cards.right : t.cards.wrong}
+          detail={committed && 'guess' in committed ? t.cards.yourGuess(committed.guess) : passed ? undefined : t.cards.timeUp}
           points={you.lastPoints}
           session={session} you={you} now={now}
         />
@@ -70,8 +71,8 @@ export function CardsControl({ session, you, now, send }: { session: SessionView
       <main className={styles.screen}>
         {header}
         <p className={cards.verbLine} lang="es">{data.card.lemmaEs}</p>
-        <Committed session={session} you={you} title={t.cards.committed} detail={t.cards.secret}>
-          <p className={cards.yourGuess}>“{committed.guess}”</p>
+        <Committed session={session} you={you} title={passed ? t.cards.passed : t.cards.committed} detail={passed ? t.cards.waitForFlip : t.cards.secret}>
+          {'guess' in committed && <p className={cards.yourGuess}>“{committed.guess}”</p>}
         </Committed>
       </main>
     );
@@ -80,6 +81,15 @@ export function CardsControl({ session, you, now, send }: { session: SessionView
   const closed = challenge.closed || (challenge.deadlineAt !== undefined && now > challenge.deadlineAt);
   const clean = guess.trim();
 
+  async function finish(payload: CardsAnswer) {
+    if (busy || closed) return;
+    setBusy(true);
+    setError('');
+    const reply = await send({ c: 'commit', challengeId: challenge.challengeId, payload });
+    setBusy(false);
+    if (!reply.ok) setError((reply.code && t.reject[reply.code]) || t.cards.notAccepted);
+  }
+
   return (
     <main className={styles.screen}>
       {header}
@@ -87,11 +97,7 @@ export function CardsControl({ session, you, now, send }: { session: SessionView
         className={cards.form}
         onSubmit={async (e) => {
           e.preventDefault();
-          if (!clean || busy || closed) return;
-          setBusy(true);
-          const reply = await send({ c: 'commit', challengeId: challenge.challengeId, payload: { guess: clean } });
-          setBusy(false);
-          if (!reply.ok) setError((reply.code && t.reject[reply.code]) || t.cards.notAccepted);
+          if (clean) await finish({ guess: clean });
         }}
       >
         {/* The same card as on the stage, held on its butter table. */}
@@ -130,6 +136,9 @@ export function CardsControl({ session, you, now, send }: { session: SessionView
           {error && <p className={styles.error} role="alert">{error}</p>}
           <button type="submit" className={styles.primary} disabled={!clean || busy || closed}>
             {busy ? t.common.sending : t.cards.confirm}
+          </button>
+          <button type="button" className={styles.secondary} disabled={busy || closed} onClick={() => finish({ pass: true })}>
+            {t.cards.pass}
           </button>
         </div>
       </form>

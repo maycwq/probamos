@@ -61,8 +61,8 @@ export function checkNickname(raw: string): NicknameCheck {
 }
 
 export const NICKNAME_MESSAGES: Record<NicknameProblem, string> = {
-  'too-short': `Use pelo menos ${NICKNAME_MIN_GRAPHEMES} caracteres.`,
-  'too-long': `Use no máximo ${NICKNAME_MAX_GRAPHEMES} caracteres.`,
-  characters: 'Use letras, números, espaço, hífen ou sublinhado.',
-  blocked: 'Escolha outro apelido.',
+  'too-short': `use pelo menos ${NICKNAME_MIN_GRAPHEMES} caracteres.`,
+  'too-long': `use no máximo ${NICKNAME_MAX_GRAPHEMES} caracteres.`,
+  characters: 'use letras, números, espaço, hífen ou sublinhado.',
+  blocked: 'escolha outro apelido.',
 };

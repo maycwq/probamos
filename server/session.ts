@@ -238,12 +238,12 @@ export class Session {
   // ---------- entry ----------
 
   join(nickname: string): { ok: true; participant: Participant } | { ok: false; code: RejectCode; message: string } {
-    if (this.isTerminal()) return { ok: false, code: 'session-ended', message: 'Esta rodada já terminou.' };
-    if (this.phase !== 'lobby') return { ok: false, code: 'join-closed', message: 'O grupo desta rodada já fechou.' };
-    if (!this.eligibleGames.length) return { ok: false, code: 'not-eligible', message: 'Nenhum jogo tem conteúdo liberado.' };
+    if (this.isTerminal()) return { ok: false, code: 'session-ended', message: 'esta rodada já terminou.' };
+    if (this.phase !== 'lobby') return { ok: false, code: 'join-closed', message: 'o grupo desta rodada já fechou.' };
+    if (!this.eligibleGames.length) return { ok: false, code: 'not-eligible', message: 'nenhum jogo tem conteúdo liberado.' };
     const seat = SEATS.find((s) => !this.participants.some((p) => p.seat === s));
     if (seat === undefined || this.participants.length >= MAX_PLAYERS) {
-      return { ok: false, code: 'full', message: 'A mesa já está completa.' };
+      return { ok: false, code: 'full', message: 'a mesa já está completa.' };
     }
     const named = this.resolveNickname(nickname, seat);
     const participant: Participant = {
@@ -352,29 +352,29 @@ export class Session {
     const ok = (receipt?: Receipt): Reply => ({ t: 'reply', eventId, ok: true, receipt });
     const no = (code: RejectCode, message: string): Reply => ({ t: 'reply', eventId, ok: false, code, message });
 
-    if (this.isTerminal()) return no('session-ended', 'Esta rodada já terminou.');
+    if (this.isTerminal()) return no('session-ended', 'esta rodada já terminou.');
 
     if (actor.role === 'play') {
       const p = this.participant(actor.participantId);
-      if (!p) return no('unauthorized', 'Esta vaga não existe mais.');
+      if (!p) return no('unauthorized', 'esta vaga não existe mais.');
       switch (cmd.c) {
         case 'rename': {
-          if (this.phase !== 'lobby') return no('wrong-phase', 'O apelido só muda antes do grupo fechar.');
+          if (this.phase !== 'lobby') return no('wrong-phase', 'o apelido só muda antes do grupo fechar.');
           const check = checkNickname(cmd.nickname);
-          if (!check.ok) return no('bad-request', 'Apelido inválido.');
-          if (this.participants.some((o) => o !== p && o.nicknameKey === check.key)) return no('bad-request', 'Esse apelido já está na mesa.');
+          if (!check.ok) return no('bad-request', 'apelido inválido.');
+          if (this.participants.some((o) => o !== p && o.nicknameKey === check.key)) return no('bad-request', 'esse apelido já está na mesa.');
           Object.assign(p, { nickname: check.display, nicknameKey: check.key, nicknameNotice: undefined });
           this.touch();
           return ok();
         }
         case 'leave':
           // A queued exit must still have the consequence the person saw in the sheet.
-          if (cmd.from && leaveImpact(cmd.from) !== leaveImpact(this.phase)) return no('wrong-phase', 'A rodada mudou.');
+          if (cmd.from && leaveImpact(cmd.from) !== leaveImpact(this.phase)) return no('wrong-phase', 'a rodada mudou.');
           this.leave(p);
           return ok();
         case 'vote': {
-          if (this.phase !== 'voting' || !this.vote || this.vote.closed) return no('wrong-phase', 'A votação está fechada.');
-          if (!this.vote.eligible.includes(cmd.gameId)) return no('not-eligible', 'Esse jogo não está disponível agora.');
+          if (this.phase !== 'voting' || !this.vote || this.vote.closed) return no('wrong-phase', 'a votação está fechada.');
+          if (!this.vote.eligible.includes(cmd.gameId)) return no('not-eligible', 'esse jogo não está disponível agora.');
           p.vote = cmd.gameId;
           if (this.participants.every((o) => o.vote)) this.closeVote();
           this.touch();
@@ -383,18 +383,18 @@ export class Session {
         case 'start':
           return this.lock(eventId);
         case 'ack':
-          return this.ack(p.participantId, cmd.challengeId) ? ok() : no('stale-challenge', 'Esse desafio não está sendo preparado.');
+          return this.ack(p.participantId, cmd.challengeId) ? ok() : no('stale-challenge', 'esse desafio não está sendo preparado.');
         case 'commit':
           return this.commit(p, eventId, cmd.challengeId, cmd.payload);
         case 'draft':
           return this.draft(p, eventId, cmd.challengeId, cmd.placements, cmd.payload);
         default:
-          return no('bad-request', 'Comando desconhecido.');
+          return no('bad-request', 'comando desconhecido.');
       }
     }
 
-    if (cmd.c !== 'ack') return no('bad-request', 'Comando desconhecido.');
-    return this.ack(STAGE, cmd.challengeId) ? ok() : no('stale-challenge', 'Esse desafio não está sendo preparado.');
+    if (cmd.c !== 'ack') return no('bad-request', 'comando desconhecido.');
+    return this.ack(STAGE, cmd.challengeId) ? ok() : no('stale-challenge', 'esse desafio não está sendo preparado.');
   }
 
   private leave(p: Participant, reason: Reset['reason'] = 'session-ended'): void {
@@ -423,11 +423,11 @@ export class Session {
 
   private lock(eventId: string): Reply {
     const no = (code: RejectCode, message: string): Reply => ({ t: 'reply', eventId, ok: false, code, message });
-    if (this.phase !== 'lobby') return no('wrong-phase', 'O grupo já está fechado.');
-    if (this.participants.length < MIN_PLAYERS) return no('need-players', `São precisos pelo menos ${MIN_PLAYERS} participantes.`);
-    if (!this.participants.every((p) => p.connected)) return no('not-connected', 'Alguém da mesa está desconectado.');
+    if (this.phase !== 'lobby') return no('wrong-phase', 'o grupo já está fechado.');
+    if (this.participants.length < MIN_PLAYERS) return no('need-players', `são precisos pelo menos ${MIN_PLAYERS} participantes.`);
+    if (!this.participants.every((p) => p.connected)) return no('not-connected', 'alguém da mesa está desconectado.');
     const eligible = this.eligibleGames;
-    if (!eligible.length) return no('not-eligible', 'Nenhum jogo tem conteúdo liberado.');
+    if (!eligible.length) return no('not-eligible', 'nenhum jogo tem conteúdo liberado.');
     for (const handle of this.lobbyTimers.values()) this.o.clock.clearTimeout(handle);
     this.lobbyTimers.clear();
     this.phase = 'voting';
@@ -579,21 +579,21 @@ export class Session {
   private commit(p: Participant, eventId: string, challengeId: string, payload: AnswerPayload): Reply {
     const no = (code: RejectCode, message: string): Reply => ({ t: 'reply', eventId, ok: false, code, message });
     const run = this.challenge;
-    if (!run || run.challengeId !== challengeId) return no('stale-challenge', 'Essa resposta é de um desafio que já passou.');
-    if (!run.inPlay.includes(p.participantId)) return no('not-in-play', 'Você não está neste desafio.');
+    if (!run || run.challengeId !== challengeId) return no('stale-challenge', 'essa resposta é de um desafio que já passou.');
+    if (!run.inPlay.includes(p.participantId)) return no('not-in-play', 'você não está neste desafio.');
     const existing = run.answers.get(p.participantId);
     const engine = this.o.engines[run.game];
     const valid = engine.validate(run, payload);
     if (existing) {
       // The first valid confirmation is final. An identical retransmission gets the same receipt.
       if (valid && valid.key === existing.key) return { t: 'reply', eventId, ok: true, receipt: existing.receipt };
-      return no('already-committed', 'Sua resposta já estava registrada.');
+      return no('already-committed', 'sua resposta já estava registrada.');
     }
-    if (this.phase !== 'active' || run.closed) return no(run.closed ? 'deadline' : 'wrong-phase', run.closed ? 'O tempo já tinha acabado.' : 'Ainda não é hora de responder.');
+    if (this.phase !== 'active' || run.closed) return no(run.closed ? 'deadline' : 'wrong-phase', run.closed ? 'o tempo já tinha acabado.' : 'ainda não é hora de responder.');
     const now = this.o.clock.now();
-    if (now < engine.answersOpenAt(run)) return no('wrong-phase', 'Ainda não é hora de responder.');
-    if (now > run.deadlineAt!) return no('deadline', 'O tempo já tinha acabado.');
-    if (!valid) return no('invalid-answer', 'Resposta incompleta.');
+    if (now < engine.answersOpenAt(run)) return no('wrong-phase', 'ainda não é hora de responder.');
+    if (now > run.deadlineAt!) return no('deadline', 'o tempo já tinha acabado.');
+    if (!valid) return no('invalid-answer', 'resposta incompleta.');
     const receipt: Receipt = { receiptId: randomUUID(), challengeId, receivedAt: now };
     run.answers.set(p.participantId, { ...valid, receipt });
     this.clearGrace(p.participantId);
@@ -609,17 +609,20 @@ export class Session {
   private draft(p: Participant, eventId: string, challengeId: string, placements: unknown, payload: unknown): Reply {
     const no = (code: RejectCode, message: string): Reply => ({ t: 'reply', eventId, ok: false, code, message });
     const run = this.challenge;
-    if (!run || run.challengeId !== challengeId) return no('stale-challenge', 'Esse desafio já passou.');
+    if (!run || run.challengeId !== challengeId) return no('stale-challenge', 'esse desafio já passou.');
     const engine = this.o.engines[run.game];
-    if (!run.inPlay.includes(p.participantId)) return no('not-in-play', 'Você não está neste desafio.');
-    if (run.answers.has(p.participantId)) return no('already-committed', 'Sua resposta já estava travada.');
+    if (!run.inPlay.includes(p.participantId)) return no('not-in-play', 'você não está neste desafio.');
+    if (run.answers.has(p.participantId)) return no('already-committed', 'sua resposta já estava travada.');
     const now = this.o.clock.now();
-    if (this.phase !== 'active' || run.closed || now < engine.answersOpenAt(run) || now > run.deadlineAt!) return no('deadline', 'Fora do tempo de resposta.');
+    if (this.phase !== 'active' || run.closed || now < engine.answersOpenAt(run) || now > run.deadlineAt!) return no('deadline', 'fora do tempo de resposta.');
     if (engine.acceptsDrafts && engine.validateDraft) {
       const clean = engine.validateDraft(run, placements);
-      if (!clean) return no('invalid-answer', 'Montagem inválida.');
+      if (!clean) return no('invalid-answer', 'montagem inválida.');
       run.drafts.set(p.participantId, clean);
       return { t: 'reply', eventId, ok: true, draft: { challengeId, receivedAt: now, payload: { placements: clean } } };
+    }
+    if (run.game === 'cards' && payload && typeof payload === 'object' && 'pass' in payload) {
+      return no('invalid-answer', 'passar uma carta exige confirmação.');
     }
     // Clearing a real text draft is accepted; malformed payloads must not erase it.
     if (run.game === 'cards' && typeof (payload as { guess?: unknown } | null)?.guess === 'string' && !(payload as { guess: string }).guess.trim()) {
@@ -628,7 +631,7 @@ export class Session {
     }
     const valid = engine.validate(run, payload);
     if (!valid) {
-      return no('invalid-answer', 'Resposta incompleta.');
+      return no('invalid-answer', 'resposta incompleta.');
     }
     run.pending.set(p.participantId, { ...valid, at: now });
     return { t: 'reply', eventId, ok: true, draft: { challengeId, receivedAt: now, payload: valid.payload } };

@@ -123,18 +123,7 @@
   overflow-wrap: anywhere;
 }
 
-.title::first-letter,
-.command::first-letter,
-.titleSmall::first-letter,
-.primary::first-letter,
-.secondary::first-letter {
-  text-transform: lowercase;
-}
 
-.title[data-keep-case]::first-letter,
-.command[data-keep-case]::first-letter {
-  text-transform: none;
-}
 
 .titleSmall {
   font: 900 30px/1 var(--font);

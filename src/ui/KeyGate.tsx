@@ -20,7 +20,7 @@ export function KeyGate({ onKey, denied }: { onKey: (key: string) => void; denie
         }}
       >
         <h1 className={styles.title}>palco</h1>
-        <p className={styles.hint}>Abra neste notebook o link do palco que você recebeu: ele já entra sozinho, e o notebook lembra. Sem o link, cole a chave da estação.</p>
+        <p className={styles.hint}>abra neste notebook o link do palco que você recebeu: ele já entra sozinho, e o notebook lembra. sem o link, cole a chave da estação.</p>
         {/* Password managers file a saved key under this name. */}
         <input className="visually-hidden" type="text" name="username" autoComplete="username" value="palco ¿probamos?" readOnly tabIndex={-1} aria-hidden="true" />
         <label className={styles.label} htmlFor="station-key">chave da estação</label>
@@ -43,7 +43,7 @@ export function KeyGate({ onKey, denied }: { onKey: (key: string) => void; denie
             {shown ? 'ocultar' : 'mostrar'}
           </button>
         </div>
-        {denied && <p id="key-error" className={styles.error} role="alert">Essa chave não abre esta estação. Confira e tente de novo, ou peça a chave a quem montou a barraca.</p>}
+        {denied && <p id="key-error" className={styles.error} role="alert">essa chave não abre esta estação. confira e tente de novo, ou peça a chave a quem montou a barraca.</p>}
         <button className={styles.button} type="submit">entrar</button>
       </form>
     </main>

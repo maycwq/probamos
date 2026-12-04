@@ -127,3 +127,9 @@ The interactive poster (797:11515) belongs to the public landing. Its two links 
 ## fair release · 3 December 2026
 
 The product owner released the current three games for public play. This edition includes 11 Ojos challenges using the mirrored asymmetric sweets, 7 Bancada assemblies and 32 illustrated Cocina cards with their existing Portuguese answer keys. A regular match draws five verbs. Production continues to admit only approved entries. This release records the decision to use these materials at the fair. Independent linguistic review and physical-device rehearsal are separate checks.
+
+The stage vote shows a short rule beneath each game name in the current language. On a culinary card, a player may explicitly pass. The referee locks that choice privately for zero points and reveals the card once every active seat has answered or passed, or at the usual deadline. Clearing a draft still leaves the player free to answer.
+
+### 4 December · narrative timing and the next table
+
+The host now follows occupancy, the closed vote, public reveal and final result. Both surfaces use the referee's existing reveal clock. Partial assemblies earn a proportional verdict. The score screen can open a fresh table immediately through the authenticated stage connection, alongside the automatic reopening. The previous session keeps its result and releases its phones. The branch starts at the released catalog commit `fe8dba7`. The event matrix, four-language writing samples, version comparison and field observation script are in [narrative direction](narrative-direction.md).

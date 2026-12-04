@@ -1,3 +1,4 @@
+import { ramiroScene } from '../../src/i18n/ramiro.ts';
 import { describe, expect, it } from 'vitest';
 import type { BancadaPublic, CardsPublic, EyesPublic } from '../../src/shared/protocol.ts';
 import { CARDS_CATALOG } from '../content/cards.ts';
@@ -284,6 +285,7 @@ describe('ojos de confitero', () => {
     }
     const result = env.stage.view().session!.result!;
     expect(result).toMatchObject({ winnerSeat: null, technicalDraw: true, tiebreaksUsed: 3 });
+    expect(ramiroScene('fr', env.stage.view().session!, 'result')?.id).toContain('/draw/');
     expect(env.phase()).toBe('result');
   });
 
@@ -294,6 +296,10 @@ describe('ojos de confitero', () => {
     for (let i = 0; i < 6; i++) playEyesRound(env, [a, b], [i % 2 === 0, i % 2 === 0]);
     playEyesRound(env, [a, b], [false, true]);
     expect(env.stage.view().session!.result).toMatchObject({ winnerSeat: 1, tiebreaksUsed: 1 });
+    const view = env.stage.view().session!;
+    expect(ramiroScene('en', view, 'result')?.id).toContain('/win-extra/');
+    expect(ramiroScene('en', view, 'result', undefined, view.result!.finalizedAt + 12_000)).toBeNull();
+    expect(ramiroScene('en', view, 'result', a.view().you)?.id).toContain('/lost-eyes/');
   });
 
   it('scores a missing answer as zero', () => {
@@ -388,6 +394,30 @@ describe('cartas de verbos culinários', () => {
     expect(env.phase()).toBe('reveal');
     env.clock.advance(T.cardsFlip + T.revealHold);
   }
+
+  it.each([true, false])('reveals immediately after everyone finishes, last player passes: %s', (allPass) => {
+    const env = setup();
+    const a = env.phone('Ana');
+    const b = env.phone('Bruno');
+    env.startGame([a, b], 'cards');
+    const id = env.ackAll([a, b]);
+    env.clock.advance(T.leadIn);
+    const guess = accepted(card(env).cardId)![0]!;
+    expectOk(a.send({ c: 'draft', challengeId: id, payload: { guess } }));
+    const pass = { c: 'commit', challengeId: id, payload: { pass: true } } as const;
+    expect(a.send({ ...pass, c: 'draft' }).code).toBe('invalid-answer');
+    const receipt = expectOk(a.send(pass)).receipt;
+    expect(a.send(pass).receipt).toEqual(receipt);
+    expect(a.send({ ...pass, payload: { guess: 'pass' } }).code).toBe('already-committed');
+    expect(a.view().you?.committed).toEqual({ pass: true });
+    expect(JSON.stringify(b.view())).not.toContain('"pass":true');
+    expect(env.phase()).toBe('active');
+    expectOk(b.send(allPass ? pass : { ...pass, payload: { guess } }));
+    expect(env.phase()).toBe('reveal');
+    expect(scores(env)).toEqual([0, allPass ? 0 : 1]);
+    env.clock.advance(T.cardsFlip + T.revealHold);
+    expect(env.phase()).toBe('preparing');
+  });
 
   it('gives three phones the same verb, keeps guesses private and reveals only after the window closes', () => {
     const env = setup();
@@ -491,6 +521,10 @@ describe('cartas de verbos culinários', () => {
     const right = accepted(card(env).cardId)[0]!;
     playCard(env, [a, b], ['não sei', right]);
     expect(env.stage.view().session!.result).toMatchObject({ winnerSeat: 1, tiebreaksUsed: 1 });
+    const view = env.stage.view().session!;
+    expect(ramiroScene('en', view, 'result')?.id).toContain('/win-extra/');
+    expect(ramiroScene('en', view, 'result', undefined, view.result!.finalizedAt + 12_000)).toBeNull();
+    expect(ramiroScene('en', view, 'result', a.view().you)?.id).toContain('/lost-cards/');
   });
 });
 
@@ -704,6 +738,27 @@ describe('next round', () => {
     env.startGame(phones, 'eyes');
     for (let i = 0; i < 6; i++) playEyesRound(env, phones, phones.map((_, j) => j === 0));
   }
+
+  it('allows only the authenticated stage to open the next table once after a result', () => {
+    const env = setup();
+    const phones = [env.phone('Ana'), env.phone('Bruno')];
+    const cmd = { c: 'next-round', sessionId: env.session.sessionId } as const;
+    expect(env.stage.send(cmd).ok).toBe(false);
+    winEyes(env, phones);
+    const result = env.stage.view().session!.result;
+    expect(phones[0]!.send(cmd).ok).toBe(false);
+    const denied = new TestClient(env.station, 'stage').hello({ stationKey: 'wrong' });
+    expect(denied.send(cmd).code).toBe('unauthorized');
+    expectOk(env.stage.send(cmd));
+    const next = env.station.session;
+    expect(next?.phase).toBe('lobby');
+    expect(next?.joinCode).not.toBe(env.session.joinCode);
+    expect(env.session.view('stage').session.result).toEqual(result);
+    expect(phones.every(p => !p.resume)).toBe(true);
+    expect(env.stage.send(cmd).ok).toBe(false);
+    env.clock.advance(T.resultHold + T.nextRoundDelay);
+    expect(env.station.session).toBe(next);
+  });
 
   it('opens by itself a few seconds after the result, with a new code', () => {
     const env = setup();

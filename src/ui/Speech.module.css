@@ -69,7 +69,7 @@
 .word,
 .es {
   display: inline-block;
-  animation: word-in 380ms var(--ease-out) calc(var(--d, 0ms) + var(--i, 0) * 45ms) both;
+  animation: word-in 380ms var(--ease-out) calc(var(--d, 0ms) + var(--i, 0) * var(--pace, 45ms)) both;
 }
 
 .es {
@@ -132,3 +132,9 @@
     animation: none;
   }
 }
+
+.bubble[data-seen], .bubble[data-seen] .word, .bubble[data-seen] .es { animation: none; }
+
+/* A quiet aside lands as one phrase; save the longer cadence for the finale. */
+.bubble[data-intensity='1'] { --pace: 14ms; }
+.bubble[data-intensity='3'] { --pace: 65ms; }

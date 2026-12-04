@@ -57,16 +57,16 @@ export function Committed({ title, detail, children, session, you }: { title: st
  * The reveal is the bigger moment: the verdict floods a field (moss when right,
  * butter when not, never red: a miss is not punished) with the points in Black.
  */
-export function RevealLine({ right, title, detail, points, session, you, now }: { right: boolean; title: string; detail: string; points?: number; session: SessionView; you: YouView; now: number }) {
+export function RevealLine({ right, partial, title, detail, points, session, you, now }: { right: boolean; partial?: boolean; title: string; detail?: string; points?: number; session: SessionView; you: YouView; now: number }) {
   const t = useT();
   const lang = useLang();
   const performance = ramiroScene(lang, session, 'reveal', you, now);
   return (
     <>
-      <section className={common.verdict} data-right={right ? '' : undefined} role="status">
+      <section className={common.verdict} data-partial={partial || undefined} data-right={right ? '' : undefined} role="status">
         <p className={common.verdictTitle}>{title}</p>
         {points !== undefined && <p className={common.points} data-zero={points === 0 ? '' : undefined}>{t.common.gained(points)}</p>}
-        <p className={styles.lead}>{detail}</p>
+        {detail && <p className={styles.lead}>{detail}</p>}
       </section>
       {points !== undefined && performance && <PhoneLine {...performance} />}
     </>

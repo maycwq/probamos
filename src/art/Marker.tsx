@@ -1,3 +1,4 @@
+import { useT } from '../i18n/lang.tsx';
 import { MARKERS, type SeatIndex } from '../shared/seats.ts';
 
 // Letter, shape and color always travel together. Each shape keeps the letter on
@@ -15,6 +16,7 @@ const LETTER_Y = { circle: 52, square: 52, triangle: 64 } as const;
 
 export function Marker({ seat, size = 48, title, x, y }: { seat: SeatIndex; size?: number | string; title?: string; x?: number; y?: number }) {
   const marker = MARKERS[seat];
+  const t = useT();
   return (
     <svg
       viewBox="0 0 100 100"
@@ -23,7 +25,7 @@ export function Marker({ seat, size = 48, title, x, y }: { seat: SeatIndex; size
       width={size}
       height={size}
       role="img"
-      aria-label={title ?? `marcador ${marker.label}`}
+      aria-label={title ?? t.shell.marker(marker.letter, marker.shape)}
       style={{ flex: 'none', overflow: 'visible' }}
     >
       <g fill="var(--cream)" stroke="var(--cream)" strokeWidth="16" strokeLinejoin="round">

@@ -1,3 +1,4 @@
+import { verdictVisible } from '../shared/reveal.ts';
 import { SWEETS } from '../shared/sweets.ts';
 import type { Lang } from './lang.tsx';
 import type { SessionView, YouView } from '../shared/protocol.ts';
@@ -9,573 +10,699 @@ import type { RamiroAct } from '../art/Ramiro.tsx';
 
 export const VOICE = {
   "pt": {
+    "lobby-one": [
+      "o primeiro olhar na mesa. até a vitrine ajeitou a postura.",
+      "uma testemunha! vou tirar a louça de visita."
+    ],
+    "lobby-pair": [
+      "duas testemunhas. ótimo. ninguém ia acreditar nessa história do glacê.",
+      "mesa pra dois. o bolo perguntou se pode sentar no meio."
+    ],
+    "vote-tie": [
+      "até o sorteio teve de vestir avental."
+    ],
+    "vote-only": [
+      "especialidade da casa. hoje o cardápio cabe num pires."
+    ],
+    "eyes-one": [
+      "um olhar pegou o doce no flagra. eu já ia servir o álibi.",
+      "um olhar contra o disfarce inteiro. peço a palavra para a migalha."
+    ],
+    "eyes-all": [
+      "a mesa inteira viu. vou ter que demitir o disfarce.",
+      "todo mundo viu. nem deu tempo de subornar a migalha."
+    ],
+    "bancada-all": [
+      "quatro lugares, em todas as bancadas. minha régua pediu autógrafo."
+    ],
+    "cards-all": [
+      "todo mundo acertou o verbo. o dicionário veio só pela sobremesa.",
+      "o verbo foi unanimidade. posso devolver a lupa ao dicionário."
+    ],
+    "win-extra": [
+      "foi preciso desempate. tragam o prato de gala. o outro prato de gala!"
+    ],
     "reception": [
-      "Chega mais. Tenho um escândalo de confeitaria e testemunhas de menos.",
-      "Nesta vitrine, até a migalha acha que é protagonista. Eu respeito.",
-      "Preparei doces e uma quantidade absolutamente desnecessária de suspense."
+      "chega mais. tenho um escândalo de confeitaria e testemunhas de menos.",
+      "nesta vitrine, até a migalha acha que é protagonista. eu respeito.",
+      "preparei doces e uma quantidade absolutamente desnecessária de suspense."
     ],
     "chosen-eyes": [
-      "Uma vitrine tão comportada. Desconfio profundamente.",
-      "Os doces fazem cara de paisagem. Eu conheço essa gente.",
-      "*Ojos de confitero*. Olhos de confeiteiro. A vitrine vai prestar depoimento."
+      "uma vitrine tão comportada. desconfio profundamente.",
+      "os doces fazem cara de paisagem. eu conheço essa gente.",
+      "*ojos de confitero*. olhos de confeiteiro. a vitrine vai prestar depoimento."
     ],
     "chosen-bancada": [
-      "Cada doce tem lugar marcado. Não fui eu. Quer dizer: fui eu.",
-      "Uma bancada, quatro lugares e minha reputação de pessoa organizada.",
-      "Hoje a confeitaria tem planta baixa. E eu, opiniões estruturais."
+      "cada doce tem lugar marcado. não fui eu. quer dizer: fui eu.",
+      "uma bancada, quatro lugares e minha reputação de pessoa organizada.",
+      "hoje a confeitaria tem planta baixa. e eu, opiniões estruturais."
     ],
     "chosen-cards": [
-      "Verbos de cozinha. Essas palavras não param quietas nem no dicionário.",
-      "Uma palavra abre a cozinha inteira. Eu já estou de avental.",
-      "*Probar* é provar. Meu verbo favorito. Tenho ampla experiência de campo."
+      "verbos de cozinha. essas palavras não param quietas nem no dicionário.",
+      "uma palavra abre a cozinha inteira. eu já estou de avental.",
+      "*probar* é provar. meu verbo favorito. tenho ampla experiência de campo."
     ],
     "locked-eyes": [
-      "Meu parecer sobre a vitrine está sob sigilo. Um drama confidencial.",
-      "Vou guardar minha cara de surpresa. Está difícil."
+      "meu parecer sobre a vitrine está sob sigilo. um drama confidencial.",
+      "vou guardar minha cara de surpresa. está difícil."
     ],
     "locked-bancada": [
-      "As opiniões do chef estão descansando. Raridade histórica.",
-      "Vou resistir a alinhar tudo com o cotovelo."
+      "as opiniões do chef estão descansando. raridade histórica.",
+      "vou resistir a alinhar tudo com o cotovelo."
     ],
     "locked-cards": [
-      "Minha língua está se segurando. Pela primeira vez na carreira.",
-      "Vou mastigar o suspense. Sem dar o significado."
+      "minha língua está se segurando. pela primeira vez na carreira.",
+      "vou mastigar o suspense. sem dar o significado."
     ],
     "eyes-found": [
-      "Flagraram o detalhe! *Ay*, e eu de avental simples num momento histórico.",
-      "O doce tentou passar batido. Chamem a imprensa. Pode ser a do biscoito.",
-      "Flagrante na vitrine. {sweet}, meu doce, quem cuidou do seu disfarce?"
+      "flagraram o detalhe! *ay*, e eu de avental simples num momento histórico.",
+      "o doce tentou passar batido. chamem a imprensa. pode ser a do biscoito.",
+      "flagrante na vitrine. {sweet}, meu doce, quem cuidou do seu disfarce?"
     ],
     "eyes-missed": [
-      "O detalhe fez uma fuga de cinema. Que desaforo bem executado.",
-      "A vitrine guardou segredo. Vou conversar seriamente com esse mobiliário.",
-      "Até eu ensaiei minha cara de surpresa. A vitrine levou a melhor."
+      "o detalhe fez uma fuga de cinema. que desaforo bem executado.",
+      "a vitrine guardou segredo. vou conversar seriamente com esse mobiliário.",
+      "até eu ensaiei minha cara de surpresa. a vitrine levou a melhor."
     ],
     "bancada-perfect": [
-      "Tudo no lugar. *Su señoría* pode guardar a régua. A régua sou eu.",
-      "Até o último doce no prato certo. Minha bancada acaba de virar patrimônio.",
-      "*De gala*, de avental de gala! Uma montagem dessas exige figurino."
+      "tem uma comanda inteira no lugar. essa vai pra moldura.",
+      "vi uma montagem impecável. meu avental ganhou até vinco."
     ],
     "bancada-partial": [
-      "Tem doce no lugar certo. O projeto já tem alvará de confeitaria.",
-      "Alguns lugares coincidiram. Meu arquiteto interior puxou uma cadeira.",
-      "Há encontros certos nessa bancada. Eu trouxe solenidade para todos."
+      "tem doce no lugar certo. o projeto já tem alvará de confeitaria.",
+      "alguns lugares coincidiram. meu arquiteto interior puxou uma cadeira.",
+      "há encontros certos nessa bancada. eu trouxe solenidade para todos."
     ],
     "bancada-none": [
-      "A bancada virou arte abstrata. Meu lado confeiteiro pede a planta.",
-      "Esses doces fizeram excursão. Vamos ver o endereço de cada um.",
-      "Cada doce resolveu morar em outro lugar. Minha régua está perplexa."
+      "a bancada virou arte abstrata. meu lado confeiteiro pede a planta.",
+      "esses doces fizeram excursão. vamos ver o endereço de cada um.",
+      "cada doce resolveu morar em outro lugar. minha régua está perplexa."
     ],
     "cards-reveal": [
-      "Uma palavra, uma cozinha inteira fazendo barulho.",
-      "O dicionário veio de avental. Finalmente se vestiu para a ocasião.",
-      "Era verbo. Já ganhou cargo na confeitaria."
+      "uma palavra, uma cozinha inteira fazendo barulho.",
+      "o dicionário veio de avental. finalmente se vestiu para a ocasião.",
+      "era verbo. já ganhou cargo na confeitaria."
     ],
     "eyes-right": [
-      "Achou. Já posso contratar você para fiscalizar minhas migalhas?",
-      "*¡Lo has visto!* Você viu. O detalhe vai precisar de advogado.",
-      "Olho clínico. Vou esconder meu medo atrás deste avental."
+      "achou. já posso contratar você para fiscalizar minhas migalhas?",
+      "*¡lo has visto!* você viu. o detalhe vai precisar de advogado.",
+      "olho clínico. vou esconder meu medo atrás deste avental."
     ],
     "eyes-miss": [
-      "O detalhe se achou muito esperto. Agora perdeu o disfarce.",
-      "A vitrine tem seus truques. Eu também estou de olho nela."
+      "o detalhe se achou muito esperto. agora perdeu o disfarce.",
+      "a vitrine tem seus truques. eu também estou de olho nela."
     ],
     "eyes-empty": [
-      "O detalhe está revelado. E fazendo pose, o atrevido.",
-      "A vitrine abriu o jogo. Com um atraso dramático, naturalmente."
+      "o detalhe está revelado. e fazendo pose, o atrevido.",
+      "a vitrine abriu o jogo. com um atraso dramático, naturalmente."
     ],
     "bancada-right": [
-      "Quatro lugares, nenhum intruso. Vou canonizar essa bancada.",
-      "*Impecable*. Impecável. Minha régua está emocionada."
+      "quatro lugares, nenhum intruso. vou canonizar essa bancada.",
+      "*impecable*. impecável. minha régua está emocionada."
     ],
     "bancada-part": [
-      "Tem doce no lugar certo. Minha régua reconhece seus méritos.",
-      "Uma parte se encontrou. A confeitaria registra em ata."
+      "tem doce no lugar certo. minha régua reconhece seus méritos.",
+      "uma parte se encontrou. a confeitaria registra em ata."
     ],
     "bancada-miss": [
-      "Os doces mudaram de endereço. O mapa já está na mesa.",
-      "Essa bancada tem opiniões próprias. A referência também."
+      "os doces mudaram de endereço. o mapa já está na mesa.",
+      "essa bancada tem opiniões próprias. a referência também."
     ],
     "bancada-empty": [
-      "A bancada ficou livre para o grande desfile da referência.",
-      "Os pratos aguardam. A composição já pode se apresentar."
+      "a bancada ficou livre para o grande desfile da referência.",
+      "os pratos aguardam. a composição já pode se apresentar."
     ],
     "cards-right": [
-      "O palpite deu ponto. E olha que nem precisei sujar o fouet.",
-      "*Eso*, é isso! O dicionário pediu a receita por escrito."
+      "o palpite deu ponto. e olha que nem precisei sujar o fouet.",
+      "*eso*, é isso! o dicionário pediu a receita por escrito."
     ],
     "cards-miss": [
-      "Verbo revelado. Vou fingir que não ensaiei essa entrada no espelho.",
-      "A palavra abriu o jogo. O suspense pode tirar o avental."
+      "verbo revelado. vou fingir que não ensaiei essa entrada no espelho.",
+      "a palavra abriu o jogo. o suspense pode tirar o avental."
     ],
     "cards-empty": [
-      "A palavra se revelou. Fez questão da entrada triunfal.",
-      "Sem palpite, mas com revelação. O verbo não perde a estreia."
+      "a palavra se revelou. fez questão da entrada triunfal.",
+      "sem palpite, mas com revelação. o verbo não perde a estreia."
     ],
     "win-eyes": [
-      "Vitória à vista. Parem as batedeiras: temos fiscalização de migalhas!",
-      "Venceu o olhar. Minha vitrine solicita proteção diplomática.",
-      "Atenção, confeitaria: esse olhar merece moldura, pedestal e iluminação própria."
+      "vitória à vista. parem as batedeiras: temos fiscalização de migalhas!",
+      "venceu o olhar. minha vitrine solicita proteção diplomática.",
+      "atenção, confeitaria: esse olhar merece moldura, pedestal e iluminação própria."
     ],
     "win-bancada": [
-      "Segurem minha espátula que eu vou puxar o samba dessa bancada!",
-      "*Permiso*, licença pro cortejo. Essa vitória sai em carro de sobremesa."
+      "segurem minha espátula que eu vou puxar o samba dessa bancada!",
+      "*permiso*, licença pro cortejo. essa vitória sai em carro de sobremesa."
     ],
     "win-cards": [
-      "O dicionário está de pé. As panelas exigem bis. Vitória!",
-      "Temos vitória. Essa cozinha acaba de ganhar um verbo: ovacionar!",
-      "*¡Bravo!* O avental exige discurso. Eu exijo uma entrada ainda maior!"
+      "o dicionário está de pé. as panelas exigem bis. vitória!",
+      "temos vitória. essa cozinha acaba de ganhar um verbo: ovacionar!",
+      "*¡bravo!* o avental exige discurso. eu exijo uma entrada ainda maior!"
     ],
     "draw": [
-      "Empate até o fim. Nem minha régua resolve. Inadmissivelmente magnífico.",
-      "Não temos vencedor. Temos um impasse digno do conselho dos confeiteiros.",
-      "Empatados. Vou precisar de um avental cerimonial para processar isso."
+      "empate até o fim. nem minha régua resolve. inadmissivelmente magnífico.",
+      "não temos vencedor. temos um impasse digno do conselho dos confeiteiros.",
+      "empatados. vou precisar de um avental cerimonial para processar isso."
     ],
     "lost-eyes": [
-      "Obrigado pelo olhar emprestado. A vitrine nunca mais vai ficar tão à vontade."
+      "obrigado pelo olhar emprestado. a vitrine nunca mais vai ficar tão à vontade."
     ],
     "lost-bancada": [
-      "Obrigado pela visita à bancada. Meu perfeccionismo mandou cumprimentos."
+      "obrigado pela visita à bancada. meu perfeccionismo mandou cumprimentos."
     ],
     "lost-cards": [
-      "Obrigado por entrar nessa cozinha de palavras. O dicionário ficou cheio de si."
+      "obrigado por entrar nessa cozinha de palavras. o dicionário ficou cheio de si."
     ],
     "farewell-eyes": [
-      "A vitrine volta à pose de inocente. Eu não caio mais nessa."
+      "a vitrine volta à pose de inocente. eu não caio mais nessa."
     ],
     "farewell-bancada": [
-      "Vou conferir os pratos. Por afeto, claro. Puro afeto geométrico."
+      "vou conferir os pratos. por afeto, claro. puro afeto geométrico."
     ],
     "farewell-cards": [
-      "O dicionário pode descansar. Meu drama ainda tem expediente."
+      "o dicionário pode descansar. meu drama ainda tem expediente."
     ]
   },
   "es": {
+    "lobby-one": [
+      "ya tengo público. un momento, que el bizcocho se ponga de perfil.",
+      "pasa, pasa. he puesto a los bollos en primera fila."
+    ],
+    "lobby-pair": [
+      "dos en la mesa. el flan ya pregunta por los aplausos.",
+      "dos testigos. por fin podré demostrar que el flan tiembla solo."
+    ],
+    "vote-tie": [
+      "ha tenido que meter mano el azar. con las manos limpias, espero."
+    ],
+    "vote-only": [
+      "especialidad de la casa. hasta la carta tiene día libre."
+    ],
+    "eyes-one": [
+      "un solo ojo clínico. retiro la coartada del pastel.",
+      "un testigo. menos mal que no le he dado tiempo al bollo a recurrir."
+    ],
+    "eyes-all": [
+      "lo habéis visto todos. este disfraz no pasa de hoy.",
+      "pleno. voy a pedirle explicaciones al camuflaje."
+    ],
+    "bancada-all": [
+      "todas las comandas clavadas. hoy enmarco el papelito."
+    ],
+    "cards-all": [
+      "pleno de significados. el diccionario se queda a merendar.",
+      "todos a una. mi diccionario de gala se queda sin discurso."
+    ],
+    "win-extra": [
+      "¡después del desempate! sacad la vajilla buena. la buena de verdad."
+    ],
     "reception": [
-      "Pasad, pasad. He puesto la mesa y, por si acaso, los focos.",
-      "Tengo hojaldre de sobra y testigos de menos. Acercaos.",
-      "Hoy estreno delantal. Naturalmente, lo he anunciado en la vitrina."
+      "pasad, pasad. he puesto la mesa y, por si acaso, los focos.",
+      "tengo hojaldre de sobra y testigos de menos. acercaos.",
+      "hoy estreno delantal. naturalmente, lo he anunciado en la vitrina."
     ],
     "chosen-eyes": [
-      "Demasiada tranquilidad en ese escaparate. No me fío un pelo.",
-      "Estos dulces ponen cara de no haber roto un plato. Ya.",
-      "Ojos de confitero. Aquí hasta una miga tiene antecedentes."
+      "demasiada tranquilidad en ese escaparate. no me fío un pelo.",
+      "estos dulces ponen cara de no haber roto un plato. ya.",
+      "ojos de confitero. aquí hasta una miga tiene antecedentes."
     ],
     "chosen-bancada": [
-      "Cada dulce en su sitio. Mi manía tiene hoy plano de obra.",
-      "Cuatro sitios y mi reputación de hombre ordenado. Casi nada.",
-      "La bancada. He venido a poner orden. Y a exagerar su importancia."
+      "cada dulce en su sitio. mi manía tiene hoy plano de obra.",
+      "cuatro sitios y mi reputación de hombre ordenado. casi nada.",
+      "la bancada. he venido a poner orden. y a exagerar su importancia."
     ],
     "chosen-cards": [
-      "Verbos de cocina. Ni en el diccionario se están quietos.",
-      "Una palabra y ya tengo que sacar el delantal de los grandes acontecimientos.",
-      "Mi verbo favorito es probar. Llevo años investigándolo, por puro rigor."
+      "verbos de cocina. ni en el diccionario se están quietos.",
+      "una palabra y ya tengo que sacar el delantal de los grandes acontecimientos.",
+      "mi verbo favorito es probar. llevo años investigándolo, por puro rigor."
     ],
     "locked-eyes": [
-      "Mi opinión del escaparate es secreto de obrador.",
-      "Estoy guardando mi cara de sorpresa. Me cuesta una barbaridad."
+      "mi opinión del escaparate es secreto de obrador.",
+      "estoy guardando mi cara de sorpresa. me cuesta una barbaridad."
     ],
     "locked-bancada": [
-      "No voy a tocar nada. Que conste el esfuerzo sobrehumano.",
-      "Mi escuadra y yo estamos meditando."
+      "no voy a tocar nada. que conste el esfuerzo sobrehumano.",
+      "mi escuadra y yo estamos meditando."
     ],
     "locked-cards": [
-      "Me estoy mordiendo la lengua. Todo un hito profesional.",
-      "El significado y yo hemos firmado un pacto de silencio."
+      "me estoy mordiendo la lengua. todo un hito profesional.",
+      "el significado y yo hemos firmado un pacto de silencio."
     ],
     "eyes-found": [
-      "¡Lo habéis visto! Hasta el azúcar glas va a pedir escolta.",
-      "¡Al descubierto! {sweet}, cariño, despide a tu sastre.",
-      "Menudo ojo. Esta vitrina ya no puede guardar ni un secreto de nata."
+      "¡lo habéis visto! hasta el azúcar glas va a pedir escolta.",
+      "¡al descubierto! {sweet}, cariño, despide a tu sastre.",
+      "menudo ojo. esta vitrina ya no puede guardar ni un secreto de nata."
     ],
     "eyes-missed": [
-      "El detalle se ha fugado con una elegancia que me indigna.",
-      "El escaparate ha guardado el secreto. Tendré unas palabras con el mueble.",
-      "Yo con mi cara de sorpresa ensayada, y el escaparate tan campante."
+      "el detalle se ha fugado con una elegancia que me indigna.",
+      "el escaparate ha guardado el secreto. tendré unas palabras con el mueble.",
+      "yo con mi cara de sorpresa ensayada, y el escaparate tan campante."
     ],
     "bancada-perfect": [
-      "Ni un dulce fuera de sitio. Mi escuadra acaba de presentar la dimisión.",
-      "Esto no es una bancada. Es un monumento al ángulo correcto.",
-      "Todo en su sitio. Mi manía del orden acaba de ponerse a aplaudir."
+      "una comanda clavada. hoy la cuelgo en vez de archivarla.",
+      "hay una bandeja para enmarcar. ¿dónde he dejado el nivel?"
     ],
     "bancada-partial": [
-      "Hay dulces en su sitio. A los demás les ha dado por hacer turismo.",
-      "Parte del reparto ha dado con su marca. Mi batuta puede respirar."
+      "hay dulces en su sitio. a los demás les ha dado por hacer turismo.",
+      "parte del reparto ha dado con su marca. mi batuta puede respirar."
     ],
     "bancada-none": [
-      "Los dulces se han mudado sin dejar dirección. Muy considerado.",
-      "Arte abstracto sobre la bancada. Mi escuadra pide explicaciones.",
-      "Cada dulce por su lado. Voy a sacar el plano con toda la solemnidad."
+      "los dulces se han mudado sin dejar dirección. muy considerado.",
+      "arte abstracto sobre la bancada. mi escuadra pide explicaciones.",
+      "cada dulce por su lado. voy a sacar el plano con toda la solemnidad."
     ],
     "cards-reveal": [
-      "Una palabra y todo el obrador alborotado.",
-      "El diccionario ha venido con delantal. Por fin se viste como es debido.",
-      "Era un verbo. Ya pide despacho en la pastelería."
+      "una palabra y todo el obrador alborotado.",
+      "el diccionario ha venido con delantal. por fin se viste como es debido.",
+      "era un verbo. ya pide despacho en la pastelería."
     ],
     "eyes-right": [
-      "Lo has visto. Mi escaparate va a necesitar abogado.",
-      "Ese ojo merece contrato de inspector de migas.",
-      "¡Anda! Voy a esconder mi asombro detrás del delantal."
+      "lo has visto. mi escaparate va a necesitar abogado.",
+      "ese ojo merece contrato de inspector de migas.",
+      "¡anda! voy a esconder mi asombro detrás del delantal."
     ],
     "eyes-miss": [
-      "El detalle iba de listo. Ya se le ha acabado el disfraz.",
-      "El escaparate tiene sus trucos. Ahora ya conocemos este."
+      "el detalle iba de listo. ya se le ha acabado el disfraz.",
+      "el escaparate tiene sus trucos. ahora ya conocemos este."
     ],
     "eyes-empty": [
-      "El detalle ya está a la vista. Y encima posa, el muy fresco.",
-      "El escaparate lo cuenta todo. Con su pausa teatral, claro."
+      "el detalle ya está a la vista. y encima posa, el muy fresco.",
+      "el escaparate lo cuenta todo. con su pausa teatral, claro."
     ],
     "bancada-right": [
-      "Cuatro sitios, ni un intruso. Habrá que canonizar la bancada.",
-      "Impecable. Mi escuadra se ha emocionado y no sabe disimular."
+      "cuatro sitios, ni un intruso. habrá que canonizar la bancada.",
+      "impecable. mi escuadra se ha emocionado y no sabe disimular."
     ],
     "bancada-part": [
-      "Hay dulces en su sitio. Mi escuadra reconoce el mérito.",
-      "Una parte ha encajado. Que conste en acta de pastelería."
+      "hay dulces en su sitio. mi escuadra reconoce el mérito.",
+      "una parte ha encajado. que conste en acta de pastelería."
     ],
     "bancada-miss": [
-      "Los dulces han cambiado de domicilio. El plano ya está servido.",
-      "Esta bancada tiene criterio propio. La referencia, también."
+      "los dulces han cambiado de domicilio. el plano ya está servido.",
+      "esta bancada tiene criterio propio. la referencia, también."
     ],
     "bancada-empty": [
-      "La bancada ha dejado sitio al gran desfile de la referencia.",
-      "Los platos esperan. La composición ya puede hacer su entrada."
+      "la bancada ha dejado sitio al gran desfile de la referencia.",
+      "los platos esperan. la composición ya puede hacer su entrada."
     ],
     "cards-right": [
-      "Ese significado está clavado. El diccionario acaba de ganar un delantal.",
-      "¡Eso es! La palabra ya puede fichar en el obrador."
+      "ese significado está clavado. el diccionario acaba de ganar un delantal.",
+      "¡eso es! la palabra ya puede fichar en el obrador."
     ],
     "cards-miss": [
-      "El verbo se ha descubierto. Mi entrada llevaba ensayada desde ayer.",
-      "La palabra lo ha contado todo. El suspense puede irse a casa."
+      "el verbo se ha descubierto. mi entrada llevaba ensayada desde ayer.",
+      "la palabra lo ha contado todo. el suspense puede irse a casa."
     ],
     "cards-empty": [
-      "La palabra se ha revelado. Exigía una entrada triunfal.",
-      "Sin propuesta, pero con estreno. El verbo no se pierde su gran noche."
+      "la palabra se ha revelado. exigía una entrada triunfal.",
+      "sin propuesta, pero con estreno. el verbo no se pierde su gran noche."
     ],
     "win-eyes": [
-      "¡Que repiquen las cucharillas! Ese ojo merece palco propio.",
-      "Alzad la manga pastelera. Hoy nombramos inspector de migas."
+      "¡que repiquen las cucharillas! ese ojo merece palco propio.",
+      "alzad la manga pastelera. hoy nombramos inspector de migas."
     ],
     "win-bancada": [
-      "¡Declaro esta bancada monumento nacional del orden!",
-      "¡Quieto el rodillo! Tenemos una victoria con plano de arquitecto.",
-      "¡Qué categoría! Hasta mi escuadra está haciendo reverencias."
+      "¡declaro esta bancada monumento nacional del orden!",
+      "¡quieto el rodillo! tenemos una victoria con plano de arquitecto.",
+      "¡qué categoría! hasta mi escuadra está haciendo reverencias."
     ],
     "win-cards": [
-      "¡El diccionario, en pie! Las cazuelas piden otra. Victoria.",
-      "Tenemos victoria. Y un verbo nuevo en el obrador: ovacionar.",
-      "¡Menudo final! El delantal pide discurso. Yo, otro acto."
+      "¡el diccionario, en pie! las cazuelas piden otra. victoria.",
+      "tenemos victoria. y un verbo nuevo en el obrador: ovacionar.",
+      "¡menudo final! el delantal pide discurso. yo, otro acto."
     ],
     "draw": [
-      "Empatados hasta el final. Ni mi escuadra lo resuelve. Qué escándalo tan bien hecho.",
-      "Sin ganador. Este empate requiere pleno extraordinario de confiteros.",
-      "Empatados. Voy a necesitar el delantal de las grandes deliberaciones."
+      "empatados hasta el final. ni mi escuadra lo resuelve. qué escándalo tan bien hecho.",
+      "sin ganador. este empate requiere pleno extraordinario de confiteros.",
+      "empatados. voy a necesitar el delantal de las grandes deliberaciones."
     ],
     "lost-eyes": [
-      "Gracias por prestar esos ojos. El escaparate ya no estará tan tranquilo."
+      "gracias por prestar esos ojos. el escaparate ya no estará tan tranquilo."
     ],
     "lost-bancada": [
-      "Gracias por pasar por la bancada. Mi manía del orden manda recuerdos."
+      "gracias por pasar por la bancada. mi manía del orden manda recuerdos."
     ],
     "lost-cards": [
-      "Gracias por entrar en esta cocina de palabras. El diccionario está encantado consigo mismo."
+      "gracias por entrar en esta cocina de palabras. el diccionario está encantado consigo mismo."
     ],
     "farewell-eyes": [
-      "El escaparate vuelve a hacerse el inocente. A otro con ese cuento."
+      "el escaparate vuelve a hacerse el inocente. a otro con ese cuento."
     ],
     "farewell-bancada": [
-      "Voy a revisar los platos. Por cariño. Un cariño rigurosamente geométrico."
+      "voy a revisar los platos. por cariño. un cariño rigurosamente geométrico."
     ],
     "farewell-cards": [
-      "El diccionario puede descansar. Mi drama aún tiene horario de obrador."
+      "el diccionario puede descansar. mi drama aún tiene horario de obrador."
     ]
   },
   "en": {
+    "lobby-one": [
+      "an audience of one. suddenly the tart wants its good side showing.",
+      "one guest! out comes the china I save for opening night."
+    ],
+    "lobby-pair": [
+      "table for two. the cake has asked for a speaking part.",
+      "two witnesses. excellent. nobody ever believes my custard stories."
+    ],
+    "vote-tie": [
+      "a tie in the kitchen. chance gets the casting vote."
+    ],
+    "vote-only": [
+      "one house special. my menu has gone out for lunch."
+    ],
+    "eyes-one": [
+      "one witness saw it. there goes my pastry’s alibi.",
+      "one witness. the crumbs would like a lawyer."
+    ],
+    "eyes-all": [
+      "every eye caught it. my pastry needs a new disguise.",
+      "everyone saw. I kept the receipt for that disguise."
+    ],
+    "bancada-all": [
+      "every order matches. someone frame the ticket before I spill on it."
+    ],
+    "cards-all": [
+      "everyone got the verb. my dictionary is here purely for the cake.",
+      "a clean sweep. my dictionary can take the afternoon off."
+    ],
+    "win-extra": [
+      "after a tiebreak! fetch the good china. no, the other good china."
+    ],
     "reception": [
-      "Come closer. The icing has set and so has my opening night.",
-      "I dusted the counter. Then I dusted my entrance. One must prepare.",
-      "My pastry case has an opening for witnesses. Excellent timing."
+      "come closer. the icing has set and so has my opening night.",
+      "I dusted the counter. then I dusted my entrance. one must prepare.",
+      "my pastry case has an opening for witnesses. excellent timing."
     ],
     "chosen-eyes": [
-      "That display looks innocent. I find this deeply suspicious.",
-      "The sweets are acting casual. I know a rehearsed performance when I see one.",
-      "A pastry chef’s eye. Even a crumb has a publicist in this window."
+      "that display looks innocent. I find this deeply suspicious.",
+      "the sweets are acting casual. I know a rehearsed performance when I see one.",
+      "a pastry chef’s eye. even a crumb has a publicist in this window."
     ],
     "chosen-bancada": [
-      "Four places. My reputation for order is taking this personally.",
-      "The counter has a floor plan. My perfectionism has brought a clipboard.",
-      "Every sweet has a place. I have made this a constitutional matter."
+      "four places. my reputation for order is taking this personally.",
+      "the counter has a floor plan. my perfectionism has brought a clipboard.",
+      "every sweet has a place. I have made this a constitutional matter."
     ],
     "chosen-cards": [
-      "Kitchen verbs. Words that refuse to sit quietly in a dictionary.",
-      "One word opens a kitchen. I have dressed for the occasion.",
-      "*Probar*: to taste. My favourite verb. Years of delicious fieldwork."
+      "kitchen verbs. words that refuse to sit quietly in a dictionary.",
+      "one word opens a kitchen. I have dressed for the occasion.",
+      "*probar*: to taste. my favourite verb. years of delicious fieldwork."
     ],
     "locked-eyes": [
-      "My display-window opinions are under pastry-chef privilege.",
-      "Saving my surprised face. This is an enormous professional sacrifice."
+      "my display-window opinions are under pastry-chef privilege.",
+      "saving my surprised face. this is an enormous professional sacrifice."
     ],
     "locked-bancada": [
-      "I shall touch nothing. Please record the scale of my restraint.",
-      "My ruler and I are taking a moment."
+      "I shall touch nothing. please record the scale of my restraint.",
+      "my ruler and I are taking a moment."
     ],
     "locked-cards": [
-      "Holding my tongue. A career first.",
-      "The meaning and I have signed a silence agreement."
+      "holding my tongue. a career first.",
+      "the meaning and I have signed a silence agreement."
     ],
     "eyes-found": [
-      "Caught in the act. *Caramba*, even my crumbs need an alibi.",
-      "Stop the whisk. The name on every crumb’s lips? {sweet}.",
-      "Sharp eyes! I shall have to frost my secrets a little thicker."
+      "caught in the act. *caramba*, even my crumbs need an alibi.",
+      "stop the whisk. the name on every crumb’s lips? {sweet}.",
+      "sharp eyes! I shall have to frost my secrets a little thicker."
     ],
     "eyes-missed": [
-      "The detail escaped. An outrageously well-executed pastry heist.",
-      "The display kept its secret. I shall have words with the furniture.",
-      "I rehearsed my surprised face. The display stole the scene anyway."
+      "the detail escaped. an outrageously well-executed pastry heist.",
+      "the display kept its secret. I shall have words with the furniture.",
+      "I rehearsed my surprised face. the display stole the scene anyway."
     ],
     "bancada-perfect": [
-      "Places, please… Oh. Everyone IS in place. Who upstaged my clipboard?",
-      "*Bravo*, every sweet hit its mark. Someone get the plates an agent."
+      "a whole order, spot on. that ticket goes in the frame.",
+      "one tray deserves a portrait. plates, hold that pose."
     ],
     "bancada-partial": [
-      "Some sweets found their places. The project has planning permission.",
-      "Exact matches on the counter. My inner architect has pulled up a chair.",
-      "There are matches here. I have brought ceremonial paperwork."
+      "some sweets found their places. the project has planning permission.",
+      "exact matches on the counter. my inner architect has pulled up a chair.",
+      "there are matches here. I have brought ceremonial paperwork."
     ],
     "bancada-none": [
-      "The sweets moved without leaving an address. My ruler is appalled.",
-      "Abstract art on the counter. My inner pastry chef requests the floor plan.",
-      "Every sweet chose a new neighbourhood. Time to unveil the map."
+      "the sweets moved without leaving an address. my ruler is appalled.",
+      "abstract art on the counter. my inner pastry chef requests the floor plan.",
+      "every sweet chose a new neighbourhood. time to unveil the map."
     ],
     "cards-reveal": [
-      "One word. An entire kitchen making an entrance.",
-      "The dictionary wore an apron. At last, appropriate dress.",
-      "It was a verb. Now it wants an office in the bakery."
+      "one word. an entire kitchen making an entrance.",
+      "the dictionary wore an apron. at last, appropriate dress.",
+      "it was a verb. now it wants an office in the bakery."
     ],
     "eyes-right": [
-      "You spotted it. My display may need legal representation.",
-      "That eye deserves a position in crumb inspection.",
-      "*¡Lo has visto!* You saw it. I shall hide my astonishment behind this apron."
+      "you spotted it. my display may need legal representation.",
+      "that eye deserves a position in crumb inspection.",
+      "*¡lo has visto!* you saw it. I shall hide my astonishment behind this apron."
     ],
     "eyes-miss": [
-      "The detail thought it was clever. Its disguise has now expired.",
-      "The display has tricks. This one is officially out in the open."
+      "the detail thought it was clever. its disguise has now expired.",
+      "the display has tricks. this one is officially out in the open."
     ],
     "eyes-empty": [
-      "The detail is out. And posing for photographs, the little diva.",
-      "The display has told all. After a theatrical pause, naturally."
+      "the detail is out. and posing for photographs, the little diva.",
+      "the display has told all. after a theatrical pause, naturally."
     ],
     "bancada-right": [
-      "Four places, no intruders. I may have to canonise this counter.",
-      "*Impecable*. Impeccable. My ruler is quietly overcome."
+      "four places, no intruders. I may have to canonise this counter.",
+      "*impecable*. impeccable. my ruler is quietly overcome."
     ],
     "bancada-part": [
-      "Some sweets found their places. My ruler acknowledges the achievement.",
-      "Part of the picture matched. The bakery is entering it in the minutes."
+      "some sweets found their places. my ruler acknowledges the achievement.",
+      "part of the picture matched. the bakery is entering it in the minutes."
     ],
     "bancada-miss": [
-      "The sweets changed addresses. The map is now on the table.",
-      "This counter has opinions. So does the reference."
+      "the sweets changed addresses. the map is now on the table.",
+      "this counter has opinions. so does the reference."
     ],
     "bancada-empty": [
-      "An open counter for the reference’s grand parade.",
-      "The plates are waiting. The composition may make its entrance."
+      "an open counter for the reference’s grand parade.",
+      "the plates are waiting. the composition may make its entrance."
     ],
     "cards-right": [
-      "Word served, chef. My dictionary would like the recipe.",
-      "*Eso es!* Spot on. Even the index is licking its fingers."
+      "word served, chef. my dictionary would like the recipe.",
+      "*eso es!* spot on. even the index is licking its fingers."
     ],
     "cards-miss": [
-      "The verb is revealed. I have rehearsed this entrance in three mirrors.",
-      "The word has told all. Suspense may take off its apron."
+      "the verb is revealed. I have rehearsed this entrance in three mirrors.",
+      "the word has told all. suspense may take off its apron."
     ],
     "cards-empty": [
-      "The word is revealed. It insisted on a proper opening night.",
-      "No guess, still a grand reveal. This verb never misses its premiere."
+      "the word is revealed. it insisted on a proper opening night.",
+      "no guess, still a grand reveal. this verb never misses its premiere."
     ],
     "win-eyes": [
-      "Stop the mixers! A victory for the eye. Crumbs everywhere, take notice.",
-      "That eye wins. My display has requested diplomatic protection.",
-      "*¡Bravo!* This eye needs a frame, a pedestal, and entirely unnecessary lighting."
+      "stop the mixers! a victory for the eye. crumbs everywhere, take notice.",
+      "that eye wins. my display has requested diplomatic protection.",
+      "*¡bravo!* this eye needs a frame, a pedestal, and entirely unnecessary lighting."
     ],
     "win-bancada": [
       "I declare this counter a national monument to alignment!",
-      "Hold the rolling pin. A victory with architectural credentials!",
-      "*¡Qué categoría!* Such class. Even my ruler is taking a bow."
+      "hold the rolling pin. a victory with architectural credentials!",
+      "*¡qué categoría!* such class. even my ruler is taking a bow."
     ],
     "win-cards": [
-      "Clear the counter. That vocabulary deserves a standing ovation in oven gloves.",
-      "A toast to our wordsmith! Actual toast. I brought butter."
+      "clear the counter. that vocabulary deserves a standing ovation in oven gloves.",
+      "a toast to our wordsmith! actual toast. I brought butter."
     ],
     "draw": [
-      "Tied to the end. Even my ruler cannot settle this magnificent scandal.",
-      "No winner. An emergency council of pastry chefs may be required.",
-      "A tie. I need my ceremonial apron for this level of deliberation."
+      "tied to the end. even my ruler cannot settle this magnificent scandal.",
+      "no winner. an emergency council of pastry chefs may be required.",
+      "a tie. I need my ceremonial apron for this level of deliberation."
     ],
     "lost-eyes": [
-      "Thank you for lending us your eyes. The display will never feel quite so safe."
+      "thank you for lending us your eyes. the display will never feel quite so safe."
     ],
     "lost-bancada": [
-      "Thank you for visiting the counter. My perfectionism sends its regards."
+      "thank you for visiting the counter. my perfectionism sends its regards."
     ],
     "lost-cards": [
-      "Thank you for entering this kitchen of words. The dictionary is terribly pleased with itself."
+      "thank you for entering this kitchen of words. the dictionary is terribly pleased with itself."
     ],
     "farewell-eyes": [
-      "The display is looking innocent again. I am no longer convinced."
+      "the display is looking innocent again. I am no longer convinced."
     ],
     "farewell-bancada": [
-      "I shall check the plates. Out of affection. Strictly geometrical affection."
+      "I shall check the plates. out of affection. strictly geometrical affection."
     ],
     "farewell-cards": [
-      "The dictionary may rest. My drama still has a kitchen shift to finish."
+      "the dictionary may rest. my drama still has a kitchen shift to finish."
     ]
   },
   "fr": {
+    "lobby-one": [
+      "une personne entre et ma tarte réclame sa loge.",
+      "bienvenue. je sors les assiettes du dimanche. même un mardi."
+    ],
+    "lobby-pair": [
+      "deux à table. le flan tremble déjà pour son entrée.",
+      "deux convives ! ma tarte vient de demander un rappel."
+    ],
+    "vote-tie": [
+      "le hasard a tranché. je lui reprends mon couteau."
+    ],
+    "vote-only": [
+      "plat unique. le menu a pris sa journée."
+    ],
+    "eyes-one": [
+      "une personne a vu le détail. mon alibi en sucre s’effondre.",
+      "un seul témoin. la miette demande un avocat."
+    ],
+    "eyes-all": [
+      "tout le monde a vu. je renvoie le costume.",
+      "aucun regard dupé. même la miette rougit."
+    ],
+    "bancada-all": [
+      "tous les bons sont servis à la lettre. je fais encadrer la souche."
+    ],
+    "cards-all": [
+      "tout le monde a trouvé. mon dictionnaire est venu pour le goûter.",
+      "tout juste, partout. mon dictionnaire referme son éventail."
+    ],
+    "win-extra": [
+      "après le départage ! sortez le grand plat. celui qui a son propre placard."
+    ],
     "reception": [
-      "Entrez donc. Le sucre glace est tombé, le rideau peut se lever.",
-      "Ma vitrine reçoit. J’ai même repassé le tablier des grandes occasions.",
-      "Approchez. Cette miette a un secret et moi, un public."
+      "entrez donc. le sucre glace est tombé, le rideau peut se lever.",
+      "ma vitrine reçoit. j’ai même repassé le tablier des grandes occasions.",
+      "approchez. cette miette a un secret et moi, un public."
     ],
     "chosen-eyes": [
-      "Cette vitrine a l’air sage. Beaucoup trop sage à mon goût.",
-      "Ces douceurs prennent un air innocent. Je connais ce genre de comédie.",
-      "L’œil du pâtissier. Ici, même une miette soigne son entrée."
+      "cette vitrine a l’air sage. beaucoup trop sage à mon goût.",
+      "ces douceurs prennent un air innocent. je connais ce genre de comédie.",
+      "l’œil du pâtissier. ici, même une miette soigne son entrée."
     ],
     "chosen-bancada": [
-      "Quatre places. Ma réputation d’homme ordonné est en jeu.",
-      "Le comptoir a son plan. Mon perfectionnisme a pris des notes.",
-      "Chaque douceur a sa place. J’en ai fait une affaire d’État."
+      "quatre places. ma réputation d’homme ordonné est en jeu.",
+      "le comptoir a son plan. mon perfectionnisme a pris des notes.",
+      "chaque douceur a sa place. j’en ai fait une affaire d’état."
     ],
     "chosen-cards": [
-      "Des verbes de cuisine. Même dans le dictionnaire, ils ne tiennent pas en place.",
-      "Un mot ouvre toute une cuisine. J’ai sorti le tablier des grandes occasions.",
-      "*Probar*, goûter. Mon verbe préféré. Des années de recherche sur le terrain."
+      "des verbes de cuisine. même dans le dictionnaire, ils ne tiennent pas en place.",
+      "un mot ouvre toute une cuisine. j’ai sorti le tablier des grandes occasions.",
+      "*probar*, goûter. mon verbe préféré. des années de recherche sur le terrain."
     ],
     "locked-eyes": [
-      "Mon avis sur la vitrine relève du secret de pâtissier.",
-      "Je réserve mon air surpris. Quel sacrifice professionnel."
+      "mon avis sur la vitrine relève du secret de pâtissier.",
+      "je réserve mon air surpris. quel sacrifice professionnel."
     ],
     "locked-bancada": [
-      "Je ne touche à rien. Qu’on mesure cet effort surhumain.",
-      "Ma règle et moi prenons un instant de recul."
+      "je ne touche à rien. qu’on mesure cet effort surhumain.",
+      "ma règle et moi prenons un instant de recul."
     ],
     "locked-cards": [
-      "Je retiens ma langue. Une première dans ma carrière.",
-      "Le sens du mot et moi avons signé un pacte de silence."
+      "je retiens ma langue. une première dans ma carrière.",
+      "le sens du mot et moi avons signé un pacte de silence."
     ],
     "eyes-found": [
-      "Démasqué ! Un détail pareil, ça se fête à la petite cuillère d’argent.",
-      "Le secret de {sweet} est éventé. Mon éventail aussi, quelle émotion !"
+      "démasqué ! un détail pareil, ça se fête à la petite cuillère d’argent.",
+      "le secret de {sweet} est éventé. mon éventail aussi, quelle émotion !"
     ],
     "eyes-missed": [
-      "Le détail s’est échappé. Un cambriolage de pâtisserie remarquablement exécuté.",
-      "La vitrine a gardé son secret. Je vais m’expliquer avec ce meuble.",
-      "Mon air surpris était prêt. La vitrine m’a tout de même volé la scène."
+      "le détail s’est échappé. un cambriolage de pâtisserie remarquablement exécuté.",
+      "la vitrine a gardé son secret. je vais m’expliquer avec ce meuble.",
+      "mon air surpris était prêt. la vitrine m’a tout de même volé la scène."
     ],
     "bancada-perfect": [
-      "*Olé*, tout est à sa place ! Même mon trac a trouvé son assiette.",
-      "Les douceurs sont en place. Vite, un cadre ! Cette table entre au musée."
+      "une commande au complet. ce bon-là, je l’encadre.",
+      "une composition impeccable. que personne ne bouge les assiettes."
     ],
     "bancada-partial": [
-      "Quelques douceurs à leur place. Les autres réclament un plan de table.",
-      "Des retrouvailles sur certaines assiettes ! J’en ai la toque de travers."
+      "quelques douceurs à leur place. les autres réclament un plan de table.",
+      "des retrouvailles sur certaines assiettes ! j’en ai la toque de travers."
     ],
     "bancada-none": [
-      "Les douceurs ont déménagé sans laisser d’adresse. Ma règle est outrée.",
-      "De l’art abstrait sur le comptoir. Mon côté pâtissier réclame le plan.",
-      "Chacune a choisi son quartier. Le plan peut faire son entrée."
+      "les douceurs ont déménagé sans laisser d’adresse. ma règle est outrée.",
+      "de l’art abstrait sur le comptoir. mon côté pâtissier réclame le plan.",
+      "chacune a choisi son quartier. le plan peut faire son entrée."
     ],
     "cards-reveal": [
-      "Un mot, et toute la cuisine fait son numéro.",
-      "Le dictionnaire est venu en tablier. Enfin une tenue convenable.",
-      "C’était un verbe. Il réclame déjà un bureau à la pâtisserie."
+      "un mot, et toute la cuisine fait son numéro.",
+      "le dictionnaire est venu en tablier. enfin une tenue convenable.",
+      "c’était un verbe. il réclame déjà un bureau à la pâtisserie."
     ],
     "eyes-right": [
-      "Tu l’as vu. Ma vitrine va devoir prendre un avocat.",
-      "Cet œil mérite un poste à l’inspection des miettes.",
-      "*¡Lo has visto!* Tu l’as repéré. Je cache mon étonnement derrière le tablier."
+      "tu l’as vu. ma vitrine va devoir prendre un avocat.",
+      "cet œil mérite un poste à l’inspection des miettes.",
+      "*¡lo has visto!* tu l’as repéré. je cache mon étonnement derrière le tablier."
     ],
     "eyes-miss": [
-      "Le détail se croyait malin. Son déguisement vient d’expirer.",
-      "La vitrine a ses astuces. Celle-ci est désormais au grand jour."
+      "le détail se croyait malin. son déguisement vient d’expirer.",
+      "la vitrine a ses astuces. celle-ci est désormais au grand jour."
     ],
     "eyes-empty": [
-      "Le détail est révélé. Et il prend la pose, le petit insolent.",
-      "La vitrine a tout avoué. Après sa pause théâtrale, bien sûr."
+      "le détail est révélé. et il prend la pose, le petit insolent.",
+      "la vitrine a tout avoué. après sa pause théâtrale, bien sûr."
     ],
     "bancada-right": [
-      "Quatre places, aucun intrus. Il va falloir canoniser ce comptoir.",
-      "*Impecable*. Impeccable. Ma règle est émue aux larmes."
+      "quatre places, aucun intrus. il va falloir canoniser ce comptoir.",
+      "*impecable*. impeccable. ma règle est émue aux larmes."
     ],
     "bancada-part": [
-      "Des douceurs à la bonne place. Ma règle en reconnaît le mérite.",
-      "Une partie a trouvé sa place. La pâtisserie le consigne au registre."
+      "des douceurs à la bonne place. ma règle en reconnaît le mérite.",
+      "une partie a trouvé sa place. la pâtisserie le consigne au registre."
     ],
     "bancada-miss": [
-      "Les douceurs ont changé d’adresse. Le plan est maintenant sur la table.",
-      "Ce comptoir a ses idées. La référence aussi."
+      "les douceurs ont changé d’adresse. le plan est maintenant sur la table.",
+      "ce comptoir a ses idées. la référence aussi."
     ],
     "bancada-empty": [
-      "Un comptoir libre pour le grand défilé de la référence.",
-      "Les assiettes attendent. La composition peut faire son entrée."
+      "un comptoir libre pour le grand défilé de la référence.",
+      "les assiettes attendent. la composition peut faire son entrée."
     ],
     "cards-right": [
-      "Touché ! Voilà un verbe bon pour le service.",
-      "*Sí*, c’est ça ! Mon dictionnaire demande une deuxième portion."
+      "touché ! voilà un verbe bon pour le service.",
+      "*sí*, c’est ça ! mon dictionnaire demande une deuxième portion."
     ],
     "cards-miss": [
-      "Le verbe est révélé. J’ai répété cette entrée devant trois miroirs.",
-      "Le mot a tout raconté. Le suspense peut retirer son tablier."
+      "le verbe est révélé. j’ai répété cette entrée devant trois miroirs.",
+      "le mot a tout raconté. le suspense peut retirer son tablier."
     ],
     "cards-empty": [
-      "Le mot est révélé. Il tenait absolument à sa première.",
-      "Pas de proposition, mais une grande révélation. Le verbe ne rate pas son entrée."
+      "le mot est révélé. il tenait absolument à sa première.",
+      "pas de proposition, mais une grande révélation. le verbe ne rate pas son entrée."
     ],
     "win-eyes": [
-      "Arrêtez les batteurs ! Victoire de l’œil. Que les miettes se tiennent bien !",
-      "Cet œil a gagné. Ma vitrine demande une protection diplomatique.",
-      "*¡Bravo!* Cet œil mérite un cadre, un piédestal et un éclairage démesuré."
+      "arrêtez les batteurs ! victoire de l’œil. que les miettes se tiennent bien !",
+      "cet œil a gagné. ma vitrine demande une protection diplomatique.",
+      "*¡bravo!* cet œil mérite un cadre, un piédestal et un éclairage démesuré."
     ],
     "win-bancada": [
-      "Roulement de fouets ! La brigade salue le grand prix du plan de table.",
-      "*Maestro*, quelle table ! Ma toque fait une révérence. Avec moi dedans."
+      "roulement de fouets ! la brigade salue le grand prix du plan de table.",
+      "*maestro*, quelle table ! ma toque fait une révérence. avec moi dedans."
     ],
     "win-cards": [
-      "Le dictionnaire est debout. Les casseroles réclament un rappel. Victoire !",
-      "Victoire ! Il nous faut un nouveau verbe en cuisine : ovationner !",
-      "*¡Bravo!* Le tablier exige un discours. Moi, une entrée encore plus grande !"
+      "le dictionnaire est debout. les casseroles réclament un rappel. victoire !",
+      "victoire ! il nous faut un nouveau verbe en cuisine : ovationner !",
+      "*¡bravo!* le tablier exige un discours. moi, une entrée encore plus grande !"
     ],
     "draw": [
-      "À égalité jusqu’au bout. Même ma règle ne tranche pas ce magnifique scandale.",
-      "Pas de vainqueur. Il faut convoquer le conseil extraordinaire des pâtissiers.",
-      "Une égalité. Il me faut le tablier des grandes délibérations."
+      "à égalité jusqu’au bout. même ma règle ne tranche pas ce magnifique scandale.",
+      "pas de vainqueur. il faut convoquer le conseil extraordinaire des pâtissiers.",
+      "une égalité. il me faut le tablier des grandes délibérations."
     ],
     "lost-eyes": [
-      "Merci d’avoir prêté tes yeux. La vitrine ne sera plus jamais aussi tranquille."
+      "merci d’avoir prêté tes yeux. la vitrine ne sera plus jamais aussi tranquille."
     ],
     "lost-bancada": [
-      "Merci pour ta visite au comptoir. Mon perfectionnisme te salue."
+      "merci pour ta visite au comptoir. mon perfectionnisme te salue."
     ],
     "lost-cards": [
-      "Merci d’être entré dans cette cuisine de mots. Le dictionnaire est ravi de lui-même."
+      "merci d’être entré dans cette cuisine de mots. le dictionnaire est ravi de lui-même."
     ],
     "farewell-eyes": [
-      "La vitrine reprend son air innocent. Je ne suis plus dupe."
+      "la vitrine reprend son air innocent. je ne suis plus dupe."
     ],
     "farewell-bancada": [
-      "Je vais vérifier les assiettes. Par affection. Une affection strictement géométrique."
+      "je vais vérifier les assiettes. par affection. une affection strictement géométrique."
     ],
     "farewell-cards": [
-      "Le dictionnaire peut se reposer. Mon théâtre a encore du service."
+      "le dictionnaire peut se reposer. mon théâtre a encore du service."
     ]
   }
 } as const;
 
 type Cue = keyof typeof VOICE.pt;
-export type Moment = 'reception' | 'chosen-eyes' | 'chosen-bancada' | 'chosen-cards';
-export interface Performance { line: string; act: RamiroAct }
+type Scene = 'lobby' | 'choice' | 'locked' | 'reveal' | 'result' | 'farewell';
+export interface Performance { id: string; line: string; act: RamiroAct; intensity: 1 | 2 | 3 }
 
 function hash(value: string): number {
   let h = 0;
@@ -583,54 +710,67 @@ function hash(value: string): number {
   return h;
 }
 
-export function ramiroLine(lang: Lang, moment: Moment, seed: string | number = 0): string {
-  const options = VOICE[lang][moment];
-  return options[typeof seed === 'number' ? Math.abs(seed) % options.length : hash(seed + moment) % options.length]!;
-}
-
-/** Stable within a session and cue; successive regular rounds rotate instead of re-rolling on redraw. */
-export function ramiroScene(lang: Lang, session: SessionView, scene: 'locked' | 'reveal' | 'result' | 'farewell', you?: YouView, now = Infinity): Performance | null {
+// One performance per surface. Technical and concentration phases have no cue.
+export function ramiroScene(lang: Lang, session: SessionView, scene: Scene, you?: YouView, now = -Infinity): Performance | null {
   const game = session.game ?? session.result?.game;
-  if (!game || session.phase === 'paused' || session.phase === 'cancelled') return null;
   const c = session.challenge;
   let sweet: string | undefined;
+  let specificLine: string | undefined;
   let cue: Cue;
   let act: RamiroAct = 'explain';
-  if (scene === 'locked') {
+  if (session.phase === 'paused' || session.phase === 'cancelled') return null;
+  if (you?.committed && 'pass' in you.committed && (scene === 'locked' || scene === 'reveal')) return null;
+  if (scene === 'lobby') {
+    if (session.phase !== 'lobby' || !session.eligibleGames.length || session.seats.length >= 3) return null;
+    cue = session.seats.length === 2 ? 'lobby-pair' : session.seats.length === 1 ? 'lobby-one' : 'reception';
+    act = cue === 'lobby-pair' ? 'approve' : 'welcome';
+  } else if (!game) return null;
+  else if (scene === 'choice') {
+    const vote = session.vote;
+    if (session.phase !== 'ready' || !vote?.closed || vote.selected !== game) return null;
+    cue = vote.eligible.length === 1 ? 'vote-only' : vote.drawn && vote.tally?.[game] ? 'vote-tie' : `chosen-${game}`;
+    act = cue === 'vote-tie' ? 'surprise' : game === 'cards' ? 'idea' : game === 'eyes' ? 'hint' : 'focus';
+  } else if (scene === 'locked') {
     if (!you?.committed || session.phase !== 'active') return null;
     cue = `locked-${game}`;
     act = 'wait';
   } else if (scene === 'reveal') {
     if (session.phase !== 'reveal' || !c?.data.reveal) return null;
     const d = c.data;
-    if (d.game === 'cards' && (!d.reveal || now < d.reveal.flipEndsAt)) return null;
+    if (d.game !== game || !verdictVisible(session, now) || (you && !session.seats.some(s => s.seat === you.seat && s.inPlay))) return null;
+    const players = session.seats.filter(s => s.inPlay);
+    if (!players.length || now >= session.revealUntil!) return null;
     if (you) {
+      if (you.lastPoints === undefined) return null;
       let empty = !you.committed;
       if (d.game === 'bancada') empty = !Object.keys(d.reveal?.placements[you.seat] ?? {}).length;
-      const full = d.game === 'bancada' ? (you.lastPoints ?? 0) === d.board.slots.length : (you.lastPoints ?? 0) > 0;
+      const full = d.game === 'bancada' ? you.lastPoints === d.board.slots.length : you.lastPoints > 0;
       cue = empty ? `${game}-empty` : full ? `${game}-right` : game === 'bancada' && (you.lastPoints ?? 0) > 0 ? 'bancada-part' : `${game}-miss`;
-      act = full ? 'approve' : empty ? 'explain' : 'encourage';
+      act = full || cue === 'bancada-part' ? 'approve' : empty ? 'explain' : 'encourage';
     } else if (d.game === 'eyes' && d.reveal) {
       if (!Object.values(d.reveal.answers).some(answer => answer != null)) return null;
       sweet = SWEETS[d.sweets[d.reveal.correct]].name;
-      cue = Object.values(d.reveal.answers).some(a => a === d.reveal!.correct) ? 'eyes-found' : 'eyes-missed';
+      const hits = players.filter(s => d.reveal!.answers[s.seat] === d.reveal!.correct).length;
+      cue = hits === players.length ? 'eyes-all' : hits === 1 ? 'eyes-one' : hits > 0 ? 'eyes-found' : 'eyes-missed';
       act = 'surprise';
     } else if (d.game === 'bancada' && d.reveal) {
       if (!Object.values(d.reveal.placements).some(plate => plate && Object.keys(plate).length)) return null;
-      const counts = Object.values(d.reveal.correctSlots).map(v => v?.length ?? 0);
-      cue = counts.some(n => n === d.board.slots.length) ? 'bancada-perfect' : counts.some(n => n > 0) ? 'bancada-partial' : 'bancada-none';
-      act = cue === 'bancada-perfect' ? 'reveal' : cue === 'bancada-partial' ? 'approve' : 'explain';
+      const counts = players.map(s => d.reveal!.correctSlots[s.seat]?.length ?? 0);
+      cue = counts.every(n => n === d.board.slots.length) ? 'bancada-all' : counts.some(n => n === d.board.slots.length) ? 'bancada-perfect' : counts.some(n => n > 0) ? 'bancada-partial' : 'bancada-none';
+      act = cue === 'bancada-perfect' || cue === 'bancada-all' ? 'reveal' : cue === 'bancada-partial' ? 'approve' : 'explain';
     } else {
       cue = 'cards-reveal'; act = 'idea';
       if (d.game === 'cards') {
         const line = d.reveal?.stageLine?.[lang];
-        if (line) return { line, act };
+        if (players.length && players.every(s => d.reveal!.accepted[s.seat]) && c.number % 2 === 0) cue = 'cards-all';
+        else specificLine = line;
       }
     }
   } else if (scene === 'result') {
     if (!session.result || session.phase !== 'result') return null;
+    if (now >= session.result.finalizedAt + 12_000) return null;
     const won = !you || session.result.winnerSeat === you.seat;
-    cue = session.result.technicalDraw ? 'draw' : won ? `win-${game}` : `lost-${game}`;
+    cue = session.result.technicalDraw ? 'draw' : won && session.result.tiebreaksUsed ? 'win-extra' : won ? `win-${game}` : `lost-${game}`;
     act = cue === 'draw' ? 'doubt' : won ? 'victory' : 'encourage';
   } else {
     if (session.phase !== 'closed' && session.phase !== 'result') return null;
@@ -639,8 +779,10 @@ export function ramiroScene(lang: Lang, session: SessionView, scene: 'locked' | 
   const options = VOICE[lang][cue];
   const round = scene === 'reveal' || scene === 'locked' ? (c?.number ?? 1) - 1 + (c?.tiebreak ? 1 : 0) : 0;
   const index = (hash(session.sessionId + cue) + round) % options.length;
-  const line = options[index]!;
-  return { line: sweet ? line.replace('{sweet}', sweet) : line, act };
+  const line = specificLine ?? options[index]!;
+  const id = [session.sessionId, scene, (scene === 'locked' || scene === 'reveal') ? c?.challengeId : '', you?.seat ?? 'stage', cue, index].join('/');
+  const intensity = scene === 'result' && (act === 'victory' || act === 'doubt') ? 3 : scene === 'reveal' || scene === 'choice' ? 2 : 1;
+  return { id, intensity, line: sweet ? line.replace('{sweet}', sweet) : line, act };
 }
 
 export function lineParts(line: string): { text: string; es: boolean }[] {

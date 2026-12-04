@@ -56,7 +56,7 @@ export function Vote({ session, now }: { session: SessionView; now: number }) {
               <div className={styles.bandText}>
                 <span className={styles.verb}>{copy.verb}</span>
                 <h2 className={styles.name}>{copy.name}</h2>
-                {eligible && game === 'cards' && <span className={styles.off}>{t.stage.cards.hint}</span>}
+                <p className={styles.description}>{copy.rule}</p>
                 {!eligible && <span className={styles.off}>{t.stage.vote.off}</span>}
               </div>
             </li>

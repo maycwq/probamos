@@ -1,5 +1,5 @@
 import { RadioGroup, radioTab } from '../ui/RadioGroup.tsx';
-import { ramiroLine } from '../i18n/ramiro.ts';
+import { ramiroScene } from '../i18n/ramiro.ts';
 import { Bubble } from '../ui/Speech.tsx';
 import { LANG_NAME, LANGS, useLang, useT, type Lang } from '../i18n/lang.tsx';
 import { useEffect, useState, type CSSProperties } from 'react';
@@ -39,6 +39,7 @@ export function Lobby({ session, joinUrl, joinCode, send }: { session: SessionVi
 
   const games = session.eligibleGames ?? GAME_IDS;
   const available = games.length > 0;
+  const host = ramiroScene(lang, session, 'lobby');
   const occupancy = taken < 2 ? l.needTwo(taken, MAX_PLAYERS) : l.canStartSelf(taken, MAX_PLAYERS);
   return (
     <section className={styles.lobby} aria-label={l.aria}>
@@ -83,8 +84,8 @@ export function Lobby({ session, joinUrl, joinCode, send }: { session: SessionVi
         </div>
 
         <div className={styles.window}>
-          <Ramiro act={available ? 'welcome' : 'wait'} className={styles.ramiro} />
-          <Bubble line={available ? ramiroLine(lang, 'reception', session.sessionId) : ''} tail="down-left" className={styles.bubble} delay={900} />
+          <Ramiro act={host?.act ?? 'wait'} className={styles.ramiro} />
+          <Bubble intensity={host?.intensity} eventId={host?.id} line={host?.line ?? ''} tail="down-left" className={styles.bubble} delay={900} />
           {available && <div className={styles.plate} data-full={full ? '' : undefined}>
             {full ? (
               <div className={styles.full}>

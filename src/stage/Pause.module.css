@@ -26,9 +26,6 @@
   letter-spacing: -0.03em;
 }
 
-.title::first-letter {
-  text-transform: lowercase;
-}
 
 .reason {
   margin-top: calc(var(--u) * 2);

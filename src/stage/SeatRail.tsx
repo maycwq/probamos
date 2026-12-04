@@ -19,14 +19,17 @@ function status(seat: SeatView, session: SessionView, mode: RailMode, t: Dict): 
   return seat.committed ? { text: challenge?.data.game === 'bancada' ? r.assembled : r.answered, done: true } : { text: r.thinking, done: false };
 }
 
-export function SeatRail({ session, mode, points }: { session: SessionView; mode: RailMode; points?: Partial<Record<number, number>> }) {
+export function SeatRail({ session, mode, points, showPoints = true }: { session: SessionView; mode: RailMode; showPoints?: boolean; points?: Partial<Record<number, number>> }) {
   const tiebreak = !!session.challenge?.tiebreak;
   const t = useT();
   return (
     <ol className={styles.rail} aria-label={t.stage.rail.aria}>
       {session.seats.map((seat) => {
         const s = status(seat, session, mode, t);
-        const gained = points?.[seat.seat];
+        const delta = points?.[seat.seat];
+        const gained = showPoints ? delta : undefined;
+        const withheld = showPoints ? 0 : delta ?? 0;
+        const score = seat.score - (tiebreak ? 0 : withheld);
         return (
           <li key={seat.seat} className={styles.seat} data-out={mode === 'match' && !seat.inPlay ? '' : undefined} data-offline={!seat.connected ? '' : undefined}>
             <Marker seat={seat.seat} size="100%" />
@@ -41,14 +44,14 @@ export function SeatRail({ session, mode, points }: { session: SessionView; mode
               {gained !== undefined ? (gained > 0 ? `+${gained}` : t.common.noPoint) : s.text}
             </span>
             {mode === 'match' && (
-              <span className={styles.score} aria-label={t.stage.rail.score(seat.score)}>
+              <span className={styles.score} aria-label={t.stage.rail.score(score)}>
                 {tiebreak && seat.inPlay ? (
                   <>
-                    {seat.score}
-                    <small> · extra {seat.tiebreakScore}</small>
+                    {score}
+                    <small> · extra {seat.tiebreakScore - withheld}</small>
                   </>
                 ) : (
-                  <span key={seat.score} className={seat.score > 0 ? styles.bump : undefined}>{seat.score}</span>
+                  <span key={score} className={score > 0 ? styles.bump : undefined}>{score}</span>
                 )}
               </span>
             )}

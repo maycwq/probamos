@@ -1,4 +1,4 @@
-import { ramiroLine } from '../i18n/ramiro.ts';
+import { ramiroScene } from '../i18n/ramiro.ts';
 import { Bubble } from '../ui/Speech.tsx';
 import { useLang, useT } from '../i18n/lang.tsx';
 import type { Dict } from '../i18n/ui.ts';
@@ -18,7 +18,8 @@ const HOST: Record<GameId, { act: RamiroAct; side: 'left' | 'right' }> = {
 
 export function voteSummary(session: SessionView, t: Dict): string {
   const vote = session.vote;
-  if (!vote?.tally || !vote.selected) return '';
+  if (!vote?.closed || !vote.tally || !vote.selected) return '';
+  if (vote.eligible.length === 1) return t.stage.ready.only;
   const votes = vote.tally[vote.selected];
   if (vote.drawn) return votes === 0 ? t.stage.ready.none : t.stage.ready.tie(votes);
   return t.stage.ready.votes(votes, session.seats.length);
@@ -30,14 +31,15 @@ export function Ready({ session, now }: { session: SessionView; now: number }) {
   const lang = useLang();
   const copy = t.games[game];
   const host = HOST[game];
+  const performance = ramiroScene(lang, session, 'choice');
   const rounds = session.rounds ?? 0;
   return (
     <section className={styles.ready} data-surface={GAME_SURFACE[game]} data-side={host.side} aria-label={t.stage.ready.aria}>
-      <Ramiro act={host.act} className={styles.ramiro} />
+      <Ramiro act={performance?.act ?? host.act} className={styles.ramiro} />
       <div className={styles.copy}>
         <p className={styles.kicker}>{voteSummary(session, t)}</p>
         <h1 className={styles.name} data-long={copy.name.length > 18 ? '' : undefined}>{copy.name}</h1>
-        <Bubble line={ramiroLine(lang, `chosen-${game}`, session.sessionId)} tail={host.side === 'left' ? 'left' : 'right'} className={styles.bubble} delay={1000} />
+        <Bubble intensity={performance?.intensity} eventId={performance?.id} line={performance?.line ?? ''} tail={host.side === 'left' ? 'left' : 'right'} className={styles.bubble} delay={1000} />
         <p className={styles.rule}>{copy.rule}</p>
         <p className={styles.scoring}>
           {copy.rounds(rounds)} · {copy.scoring}
