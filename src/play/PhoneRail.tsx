@@ -17,7 +17,7 @@ export function PhoneRail({ session, now, you }: { session: SessionView; now: nu
   const points = revealedPoints(session);
   const tiebreak = !!session.challenge?.tiebreak;
   return (
-    <ol className={rail.rail} aria-label={t.stage.rail.aria}>
+    <ol className={rail.rail} aria-label={t.stage.rail.aria} data-seats={session.seats.length}>
       {session.seats.map((seat) => {
         const s = seatStatus(seat, session, 'match', t);
         const delta = points?.[seat.seat];
@@ -31,11 +31,11 @@ export function PhoneRail({ session, now, you }: { session: SessionView; now: nu
             <span className={rail.name}>{seat.nickname}</span>
             <span className={rail.status} data-done={s.done ? '' : undefined}>
               {gained !== undefined ? (
-                <span key="gain" className={rail.gain} data-zero={gained === 0 ? '' : undefined}>{gained > 0 ? `+${gained}` : t.common.noPoint}</span>
+                <span key="gain" className={rail.gain} data-zero={gained === 0 ? '' : undefined}>{`+${gained}`}</span>
               ) : s.text ? (
                 <>
                   <span className={rail.dot} aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span>
-                  {s.text}
+                  <span className={rail.statusText}>{s.text}</span>
                 </>
               ) : null}
             </span>

@@ -576,9 +576,16 @@ export class Session {
     // and is the only way the change or the order reaches anyone.
     this.clearBoundary();
     const instants = new Set([startAt, engine.answersOpenAt(run), ...engine.disclosures(run)]);
-    for (const at of [...instants].sort((a, b) => a - b)) {
-      if (!Number.isFinite(at) || at <= this.o.clock.now()) continue;
-      this.boundaryTimers.push(this.o.clock.setTimeout(() => this.touch(), at - this.o.clock.now()));
+    // A timer may fire a moment before the clock reads its instant (timers and the wall
+    // clock round differently); then the view would still hide what it should show, and
+    // nothing else might send it. Such a timer waits out the rest before the snapshot.
+    const at = (instant: number) => {
+      const wait = instant - this.o.clock.now();
+      if (wait > 0) this.boundaryTimers.push(this.o.clock.setTimeout(() => at(instant), wait));
+      else this.touch();
+    };
+    for (const instant of [...instants].sort((a, b) => a - b)) {
+      if (Number.isFinite(instant) && instant > this.o.clock.now()) at(instant);
     }
   }
 

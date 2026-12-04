@@ -1,10 +1,12 @@
 /*
  * The vitrine stands in its own lilac room, edge to edge on the phone. Its height
- * is what the step leaves free (--chrome is the rest of the page), so the scene is
- * as large as it can be while observing and makes room for controls and verdicts.
+ * is what the step leaves free (--fit, measured from the page; until then, the
+ * viewport less an estimate of the rest), so the scene is as large as it can be
+ * while observing and makes room for controls and verdicts.
  */
 .room {
-  --chrome: 250px;
+  --chrome: 300px;
+  --fit: calc(100dvh - var(--chrome));
   position: relative;
   display: grid;
   justify-items: center;
@@ -16,7 +18,7 @@
 
 .frame {
   position: relative;
-  width: min(100%, max(176px, calc((100dvh - var(--chrome)) * 320 / 800)));
+  width: min(100%, max(var(--floor, 100px), calc(var(--fit) * 320 / 800)));
   aspect-ratio: 320 / 800;
 }
 

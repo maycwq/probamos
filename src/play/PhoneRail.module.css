@@ -136,6 +136,58 @@
   opacity: 0.45;
 }
 
+.seat[data-offline] .dot {
+  border-style: dashed;
+}
+
+/*
+ * Three columns on a phone: the name takes the whole first line, and the second
+ * carries the state as a dot (filled when answered, dashed when away; the words stay
+ * for screen readers) and the score.
+ */
+.rail[data-seats='3'] .seat {
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  grid-template-rows: 22px auto;
+  row-gap: 4px;
+}
+
+.rail[data-seats='3'] .seat > svg {
+  grid-row: 1;
+  width: 22px;
+  height: 22px;
+}
+
+.rail[data-seats='3'] .name {
+  grid-column: 2 / -1;
+}
+
+.rail[data-seats='3'] .status {
+  grid-column: 1 / 3;
+  grid-row: 2;
+  padding-left: 5px;
+}
+
+.rail[data-seats='3'] .score {
+  grid-column: 3;
+  grid-row: 2;
+  font-size: 22px;
+}
+
+.rail[data-seats='3'] .statusText {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.statusText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .seat[data-offline] .name {
   opacity: 0.6;
 }

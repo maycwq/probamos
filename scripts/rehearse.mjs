@@ -1,4 +1,6 @@
-// Local stage and independent phones over HTTP and WebSocket. Run with an installed Chrome.
+// Local rooms: independent phones and big screens over HTTP and WebSocket. Run with an installed Chrome.
+// Each game starts its room a different way: from a big screen's QR (eyes), from the
+// home page with the code typed on the screen (bancada), and by a link (cards).
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -13,7 +15,7 @@ import { CARD_LINES } from '../server/content/card-lines.ts';
 import { CARDS_CATALOG } from '../server/content/cards.ts';
 import { EYES_CATALOG } from '../server/content/eyes.ts';
 import { startServer } from '../server/http.ts';
-import { Station } from '../server/station.ts';
+import { Hub } from '../server/hub.ts';
 import { lineParts, ramiroScene, VOICE } from '../src/i18n/ramiro.ts';
 import { UI } from '../src/i18n/ui.ts';
 import { CARDS_DEFAULT_COUNT, GAME_IDS, MAX_TIEBREAKS_BY_GAME, regularRoundCount } from '../src/shared/rules.ts';
@@ -93,16 +95,15 @@ async function rehearse(game, lang, secondLang, ending) {
   let previous = new Set();
   // A disrupted regular card, its replacement, then a single eligible extra.
   const available = ending === 'exhausted' ? { ...catalog, cards: CARDS_CATALOG.slice(0,3) } : catalog;
-  const station = new Station({
-    catalog: game ? available : { eyes: [], bancada: [], cards: [] }, cardsCount, stationKey: 'rehearsal', lang,
+  const hub = new Hub({
+    catalog: game ? available : { eyes: [], bancada: [], cards: [] }, cardsCount,
     allowedContent: new Set(['approved']),
     ...(ending && { random: () => 0.99, finalDrawIndex: () => 0 }), // exercise a long winner name on every surface
     clock: { ...systemClock, setTimeout: (fn, ms) => setTimeout(fn, ms).unref() },
     timings: { ...DEFAULT_TIMINGS, introHold: 900, leadIn: 350, eyesObserve: 450, eyesChange: 200,
       eyesAnswer: 6500, cardsGuess: 15000, bancadaAssemble: 14000, cardsFlip: 450, revealHold: 3200, resultHold: 4500, nextRoundDelay: 950, ...(ending && { disconnectGrace: 250, resumeDelay: 450, introHold: 2600, leadIn: 1200, resultHold: 14000 }) },
   });
-  station.openSession();
-  const server = startServer(station, { port: 0, host: '127.0.0.1', staticRoot: root });
+  const server = startServer(hub, { port: 0, host: '127.0.0.1', staticRoot: root });
   await once(server, 'listening');
   const origin = 'http://127.0.0.1:' + server.address().port;
   const contexts = [];
@@ -115,22 +116,30 @@ async function rehearse(game, lang, secondLang, ending) {
     page.on('websocket', ws => assert(ws.url().startsWith(origin.replace('http:', 'ws:') + '/')));
     return page;
   }
-  async function playSession(session) {
-    const seen = new Set();
+  // The room's code, once a phone has started it, and the table its screens present.
+  let code;
+  const table = () => hub.room(code).current;
+  async function playSession() {
+    let seen = new Set();
+    let hand = 0;
     const stage = await pageFor(lang, ['fr','en'].includes(lang) ? 1920 : 1366, ['fr','en'].includes(lang) ? 1080 : 768);
-    let stageRetries = 0;
+    // A big screen is a spectator: like the phones, it learns the back of a card only at the reveal.
     if (game === 'cards') await stage.route('**/art/cards/*.svg', async route => {
-      if (++stageRetries === 1) {
-        assert.equal(session.phase, 'preparing');
-        return route.abort();
-      }
+      assert.equal(table().phase, 'reveal', 'screen requested art before the reveal');
       await route.continue();
     });
     let breakStageLink;
     let reconnects = 0;
+    let pairUrl;
     if (game === 'eyes') await stage.routeWebSocket('**/ws', route => {
       const referee = route.connectToServer();
       reconnects++;
+      // What the screen's QR carries, read off the wire.
+      referee.onMessage(raw => {
+        const view = JSON.parse(raw).view;
+        if (view?.pairUrl) pairUrl = view.pairUrl;
+        route.send(raw);
+      });
       breakStageLink = () => { referee.close(); route.close(); };
     });
     if (!game) {
@@ -154,7 +163,7 @@ async function rehearse(game, lang, secondLang, ending) {
         assert(fitsArch, 'landing copy fits inside the cream arch and both entrances clear the counter edge at ' + width);
       }
       await stage.setViewportSize(viewport);
-      for (const [route, name] of [['/stage', /palco · notebook/], ['/play', /entrar com um código/]]) {
+      for (const [route, name] of [['/play?nova', /criar uma sala/], ['/play', /entrar com um código/], ['/stage', /tela grande/]]) {
         const entry = stage.getByRole('link', { name });
         await entry.focus();
         await stage.keyboard.press('Enter');
@@ -162,7 +171,6 @@ async function rehearse(game, lang, secondLang, ending) {
         await stage.goBack();
       }
     }
-    await stage.goto(origin + '/stage#key=rehearsal');
     const a = await pageFor(lang, lang === 'en' ? 375 : 320, lang === 'en' ? 667 : 568);
     let holdReceipts = false;
     let disconnectOnDraft = false;
@@ -191,19 +199,55 @@ async function rehearse(game, lang, secondLang, ending) {
         route.send(raw);
       });
     });
-    const codeUrl = origin + '/play?c=' + session.joinCode;
-    await a.goto(codeUrl);
     const t = UI[lang];
+    // Who starts the room, and how its big screen finds it.
+    if (game === 'eyes') {
+      // A big screen first: its QR opens a new room on the phone that reads it.
+      await stage.goto(origin + '/stage');
+      await stage.getByRole('heading', { name: t.stage.pairing.title }).waitFor();
+      await stage.locator('[role="img"] svg').waitFor();
+      await eventually(() => !!pairUrl, 'screen pairing link');
+      assert(pairUrl.startsWith(origin + '/play?tela='), 'pairing link on the page origin');
+      await a.goto(pairUrl);
+      await a.getByRole('heading', { name: UI[lang].join.screenTitle }).waitFor();
+    } else if (game === 'bancada') {
+      await a.goto(origin);
+      await a.getByRole('link', { name: /criar uma sala/ }).click();
+      await a.waitForURL(origin + '/play?nova');
+    } else {
+      await a.goto(origin + '/play?nova');
+    }
+    await a.locator('#nickname').fill('X');
+    await a.locator('button[type=submit]').click();
+    await a.getByRole('alert').waitFor();
+    await a.locator('#nickname').fill(ending ? 'María de la Vega' : 'María da Luz');
+    await a.locator('button[type=submit]').click();
     if (!game) {
-      for (const page of [stage, a]) await page.getByRole('heading', { name: t.delivery.unavailable }).waitFor();
-      assert.equal(await stage.locator('[role="img"] svg').count(), 0);
-      await a.getByRole('button', { name: t.delivery.another }).click();
-      assert(await a.locator('#code').evaluate(el => el === document.activeElement));
-      await a.locator('#code').fill('ZZZZZ');
-      await a.getByRole('alert').waitFor();
-      console.log('approved-only: blocked stage, blocked phone, manual recovery and invalid code');
+      // Nothing approved: no room opens, the phone says why, and a screen keeps waiting.
+      await a.getByRole('alert').filter({ hasText: t.delivery.unavailableDetail }).waitFor();
+      assert.equal(hub.roomCount(), 0);
+      await stage.goto(origin + '/stage');
+      await stage.getByRole('heading', { name: t.stage.pairing.title }).waitFor();
+      const late = await pageFor(lang, 320, 568);
+      await late.goto(origin + '/play');
+      await late.locator('#code').fill('ZZZZZ');
+      await late.getByRole('alert').waitFor();
+      console.log('approved-only: no room without content, the phone says why, a waiting screen and an invalid code');
       return;
     }
+    await a.waitForURL(/\/play\?c=[A-Z]{5}$/);
+    code = new URL(a.url()).searchParams.get('c');
+    assert(hub.room(code), 'the phone started a room');
+    const opened = table();
+    const codeUrl = origin + '/play?c=' + code;
+    if (game === 'bancada') {
+      // A screen that watches a room already started: its code typed on the screen.
+      await stage.goto(origin + '/stage');
+      await stage.locator('#watch-code').fill(code);
+    } else if (game !== 'eyes') {
+      await stage.goto(origin + '/stage?c=' + code);
+    }
+    await stage.getByRole('heading', { name: t.stage.lobby.title }).waitFor();
     await stage.locator('[role="img"] svg').waitFor();
     await checkEditorialCopy(stage);
     await checkLines(stage, linesFor('reception','lobby-one','lobby-pair'), true);
@@ -218,20 +262,22 @@ async function rehearse(game, lang, secondLang, ending) {
     }
     const current = stage.locator('[role="radio"][aria-checked="true"]');
     await current.press('ArrowRight');
-    await eventually(async () => (await current.getAttribute('lang')) !== lang, 'stage language follows arrows');
+    // Each radio carries its language's tag (pt-BR, es, en, fr).
+    const tagOf = async () => (await current.getAttribute('lang')).split('-')[0];
+    await eventually(async () => (await tagOf()) !== lang, 'stage language follows arrows');
     await current.press('ArrowLeft');
-    await eventually(async () => (await current.getAttribute('lang')) === lang, 'stage language restored');
+    await eventually(async () => (await tagOf()) === lang, 'stage language restored');
     const b = await pageFor(secondLang, 390, 844);
     let missing;
     let delayedImage;
     if (game === 'cards') {
       for (const page of [a, b]) await page.route('**/art/cards/*.svg', async route => {
-        assert.equal(session.phase, 'reveal', 'phone requested art before the reveal');
+        assert.equal(table().phase, 'reveal', 'phone requested art before the reveal');
         if (page === b && missing === undefined) {
           missing = route.request().url();
           return route.abort();
         }
-        if (page === b && session.view('stage').session.challenge.number === 2) {
+        if (page === b && hand === 0 && table().view().session.challenge.number === 2) {
           delayedImage = route;
           return;
         }
@@ -240,17 +286,13 @@ async function rehearse(game, lang, secondLang, ending) {
     }
     await b.emulateMedia({ reducedMotion: 'reduce' });
     await b.goto(origin + '/play');
-    await b.locator('#code').fill(session.joinCode);
+    await b.locator('#code').fill(code);
     const phoneChoice = b.locator('[role="radio"][aria-checked="true"]');
     await phoneChoice.press('ArrowRight');
     await phoneChoice.press('ArrowLeft');
-    await a.locator('#nickname').fill('X');
-    await a.locator('button[type=submit]').click();
-    await a.getByRole('alert').waitFor();
-    for (const [page, name] of [[a, ending ? 'María de la Vega' : 'María da Luz'], [b, 'Bruno']]) {
-      await page.locator('#nickname').fill(name);
-      await page.locator('button[type=submit]').click();
-    }
+    await b.locator('#nickname').fill('Bruno');
+    await b.locator('button[type=submit]').click();
+    await b.waitForURL(codeUrl);
     const leave = a.getByRole('button', { name: t.shell.leave, exact: true });
     await leave.click();
     await a.getByRole('dialog').waitFor();
@@ -275,23 +317,27 @@ async function rehearse(game, lang, secondLang, ending) {
       assert(clock.y + clock.height < rail.y, 'intro clock clears the player rail');
       if (process.env.REHEARSAL_SHOTS) await stage.screenshot({ path: join(process.env.REHEARSAL_SHOTS, 'intro-'+lang+'.png'), animations: 'disabled' });
       await a.locator('#guess').waitFor();
-      const first = session.view('stage').session.challenge;
+      const first = table().view().session.challenge;
       await b.goto('about:blank');
       await stage.getByRole('heading', { name: t.pause.title }).waitFor();
       assert.equal(await stage.locator('p[data-tail]').count(), 0);
       await b.goto(codeUrl);
       await b.locator('#guess').waitFor();
-      const replacement = session.view('stage').session.challenge;
+      const replacement = table().view().session.challenge;
       assert.equal(replacement.mode, 'replacement');
       assert.notEqual(replacement.challengeId, first.challengeId);
       if (ending === 'abandon') {
         await a.getByRole('button', { name: t.shell.leave, exact: true }).click();
         await a.getByRole('dialog').getByRole('button').last().click();
         await stage.getByRole('heading', { name: t.stage.end.cancelled }).waitFor();
-        assert.equal(session.view('stage').session.result, undefined);
+        assert.equal(table().view().session.result, undefined);
+        // Someone left mid-match: the others are told, and the room opens its next table.
+        await b.getByRole('button', { name: UI[secondLang].outcome.backToRoom(code), exact: true }).waitFor();
+        await eventually(() => table() !== opened, 'next table after '+ending);
+        await stage.getByRole('heading', { name: t.stage.lobby.title }).waitFor();
       } else {
         async function correct(page) {
-          const id = session.view('stage').session.challenge.data.card.cardId;
+          const id = table().view().session.challenge.data.card.cardId;
           await page.locator('#guess').fill(CARDS_CATALOG.find(card => card.cardId === id).canonicalPt);
           await page.locator('button[type=submit]').click();
         }
@@ -312,14 +358,14 @@ async function rehearse(game, lang, secondLang, ending) {
             if (process.env.REHEARSAL_SHOTS) await stage.screenshot({ path: join(process.env.REHEARSAL_SHOTS, 'extra-'+lang+'.png'), animations: 'disabled' });
           }
           await a.locator('#guess').waitFor();
-          assert.equal(session.view('stage').session.challenge.tiebreak, true);
+          assert.equal(table().view().session.challenge.tiebreak, true);
           if (lottery) await a.getByRole('button', { name: t.cards.pass, exact: true }).click();
           else await correct(a);
           await b.getByRole('button', { name: UI[secondLang].cards.pass, exact: true }).click();
           if (three) await c.getByRole('button', { name: UI.fr.cards.pass, exact: true }).click();
         }
-        await eventually(() => session.phase === 'result', 'referee finalized');
-        const { result, seats } = session.view('stage').session;
+        await eventually(() => table().phase === 'result', 'referee finalized');
+        const { result, seats } = table().view().session;
         const method = lottery ? 'final-draw' : 'extra-score';
         assert.equal(result.resolution.method, method);
         const winner = seats.find(p => p.seat === result.winnerSeat).nickname;
@@ -335,7 +381,7 @@ async function rehearse(game, lang, secondLang, ending) {
             await page.getByText(UI[locale].competition[reason], { exact: false }).waitFor();
           }
         }
-        const actionBox = await stage.getByRole('button', { name: t.stage.result.next }).boundingBox();
+        const actionBox = await stage.getByRole('status').filter({ hasText: t.stage.result.again }).boundingBox();
         const kickerBox = await stage.getByText(t.games.cards.name, { exact: true }).boundingBox();
         assert(kickerBox.y >= 0 && actionBox.y + actionBox.height <= stage.viewportSize().height, 'result fits stage height');
         if (lottery) {
@@ -347,195 +393,220 @@ async function rehearse(game, lang, secondLang, ending) {
           assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'horizontal overflow: '+label);
           if (process.env.REHEARSAL_SHOTS) await page.screenshot({ path: join(process.env.REHEARSAL_SHOTS, [ending,lang,label].join('-')+'.png'), fullPage: true, animations: 'disabled' });
         }
-        await stage.getByRole('button', { name: t.stage.result.next }).click();
+        // Everyone plays again: the room keeps its code and the screen moves to the new table.
+        for (const [page, locale] of [[a,lang],[b,secondLang],[c,'fr']]) await page.getByRole('button', { name: UI[locale].outcome.playAgain, exact: true }).click();
+        await eventually(() => table() !== opened, 'next table after '+ending);
+        // Three seats again: the new table goes straight to the vote, on the screen and the phones.
+        assert.equal(table().view().session.seats.length, 3);
+        await stage.getByText(t.games.cards.rule, { exact: true }).waitFor();
+        await a.getByRole('radio').first().waitFor();
       }
-      await eventually(() => station.session !== session, 'next lobby after '+ending);
-      console.log('three phones: split vote, disconnect, replacement, '+ending+', new table');
+      console.log('three phones: split vote, disconnect, replacement, '+ending+', same room, new table');
       return;
     }
-    await a.getByRole('button', { name: t.lobby.startWith(2) }).click();
-    for (const id of GAME_IDS) await stage.getByText(t.games[id].rule, { exact: true }).waitFor();
-    if (process.env.REHEARSAL_SHOTS) await stage.screenshot({ path: join(process.env.REHEARSAL_SHOTS, 'vote-'+lang+'.png'), animations: 'disabled' });
-    if (game === 'eyes') {
-      const latecomer = await pageFor(lang, 320, 568);
-      await latecomer.goto(codeUrl);
-      await latecomer.getByRole('heading', { name: t.join.closed }).waitFor();
-      await latecomer.getByRole('button', { name: t.delivery.another }).click();
-      assert(await latecomer.locator('#code').evaluate(el => el === document.activeElement));
-    }
-    for (const page of [a,b]) await page.getByRole('radio').nth(GAME_IDS.indexOf(game)).click();
-    await checkLines(stage, linesFor('chosen-'+game, 'vote-tie', 'vote-only'), true);
-    for (let n = 1; n <= regularRoundCount(game, cardsCount); n++) {
-      await eventually(() => session.phase === 'active' && session.view('stage').session.challenge.number === n, game + ' start ' + n);
-      const data = session.view('stage').session.challenge.data;
-      if (n === 1) await Promise.all([stage, a].map(checkEditorialCopy));
-      if (game === 'eyes') {
-        const control = a.getByRole('radio').nth(data.change.position);
-        await control.click();
-        if (n === 1) {
-          await control.press('ArrowRight');
-          await a.keyboard.press('ArrowLeft');
-          assert.equal(await control.getAttribute('aria-checked'), 'true');
-        }
-        await b.getByRole('radio').nth((data.change.position + 1) % 3).click();
-      } else if (game === 'cards') {
-        assert.equal(seen.has(data.card.cardId), false, 'repeated card');
-        assert.equal(previous.has(data.card.cardId), false, 'previous hand repeated in the next hand');
-        seen.add(data.card.cardId);
-        assert(stageRetries >= 2, 'stage retried the failed preparation');
-        const word = CARDS_CATALOG.find(c => c.cardId === data.card.cardId).canonicalPt;
-        await a.locator('#guess').fill(word);
-        if (n === 1) {
-          const input = a.locator('#guess');
-          const received = a.locator('[data-delivery="received"]');
-          await received.waitFor();
-          holdReceipts = true;
-          await input.fill('rascunho');
-          await a.locator('[data-delivery="pending"]').waitFor();
-          await eventually(() => !!release, 'receipt held');
-          holdReceipts = false;
-          await input.fill(word);
-          await received.waitFor();
-          release();
-          assert.deepEqual(session.view('play', session.view('stage').session.seats[0].participantId).you.pending, { guess: word });
-          disconnectOnDraft = true;
-          await input.fill('');
-          await eventually(() => !!interruptedId && retriedId === interruptedId, 'same draft replayed after fresh hello');
-          await received.waitFor();
-          await input.fill(word);
-          await received.waitFor();
-          await a.reload();
-          await received.waitFor();
-          assert.equal(await input.inputValue(), word);
-        }
-        await b.locator('#guess').fill('palpite privado');
-        assert(!(await stage.locator('body').innerText()).includes('palpite privado'));
-      } else {
-        // Enter and Space exercise the tap alternative without pointer dragging.
-        const count = n === 1 ? 1 : 3;
-        for (let slot = 0; slot < count; slot++) {
-          const piece = data.pieces.find(p => p.pieceId === data.reference[data.board.slots[slot].slotId]);
-          await a.getByRole('button', { name: UI[lang].bancada.inTray(SWEETS[piece.sweet].name), exact: true }).press('Enter');
-          await a.locator('button[class*="slot"]').nth(slot).press('Space');
-        }
+    const hands = game === 'cards' && !allCards ? 2 : 1;
+    for (; hand < hands; hand++) {
+      const handTable = table();
+      await a.getByRole('button', { name: t.lobby.startWith(2) }).click();
+      for (const id of GAME_IDS) await stage.getByText(t.games[id].rule, { exact: true }).waitFor();
+      if (process.env.REHEARSAL_SHOTS) await stage.screenshot({ path: join(process.env.REHEARSAL_SHOTS, 'vote-'+lang+'.png'), animations: 'disabled' });
+      if (game === 'eyes' && hand === 0) {
+        const latecomer = await pageFor(lang, 320, 568);
+        await latecomer.goto(codeUrl);
+        await latecomer.getByRole('heading', { name: t.join.closed }).waitFor();
+        await latecomer.getByRole('button', { name: t.delivery.another }).click();
+        assert(await latecomer.locator('#code').evaluate(el => el === document.activeElement));
       }
-      await a.locator('[data-delivery="received"]').waitFor();
-      for (const page of [a,b]) {
-        assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'phone overflow in ' + game);
-        if (game === 'cards' && ((n === 2 && page === b) || n === 3)) {
-          const locale = page === a ? lang : secondLang;
-          await page.getByRole('button', { name: UI[locale].cards.pass, exact: true }).click();
-          if (page === a) {
-            await page.getByText(UI[locale].cards.passed, { exact: true }).waitFor();
-            await page.reload();
-            await page.getByText(UI[locale].cards.passed, { exact: true }).waitFor();
+      for (const page of [a,b]) await page.getByRole('radio').nth(GAME_IDS.indexOf(game)).click();
+      await checkLines(stage, linesFor('chosen-'+game, 'vote-tie', 'vote-only'), true);
+      for (let n = 1; n <= regularRoundCount(game, cardsCount); n++) {
+        await eventually(() => table().phase === 'active' && table().view().session.challenge.number === n, game + ' start ' + n);
+        // What changes in ojos and the order in bancada reach every surface only at their moment.
+        if (game === 'eyes') await eventually(() => !!table().view().session.challenge.data.change, 'eyes change is public');
+        if (game === 'bancada') await eventually(() => !!table().view().session.challenge.data.reference, 'bancada order is public');
+        const data = table().view().session.challenge.data;
+        if (n === 1) await Promise.all([stage, a].map(checkEditorialCopy));
+        if (game === 'eyes') {
+          const control = a.getByRole('radio').nth(data.change.position);
+          await control.click();
+          if (n === 1) {
+            await control.press('ArrowRight');
+            await a.keyboard.press('ArrowLeft');
+            assert.equal(await control.getAttribute('aria-checked'), 'true');
           }
-        } else if (game === 'cards') await page.locator('button[type=submit]').click();
-        if (game === 'eyes' && n !== 1) await page.getByRole('button', { name: UI[page === a ? lang : secondLang].eyes.confirm, exact: true }).click();
+          await b.getByRole('radio').nth((data.change.position + 1) % 3).click();
+        } else if (game === 'cards') {
+          assert.equal(seen.has(data.card.cardId), false, 'repeated card');
+          assert.equal(previous.has(data.card.cardId), false, 'previous hand repeated in the next hand');
+          seen.add(data.card.cardId);
+          const word = CARDS_CATALOG.find(c => c.cardId === data.card.cardId).canonicalPt;
+          await a.locator('#guess').fill(word);
+          if (n === 1) {
+            const input = a.locator('#guess');
+            const received = a.locator('[data-delivery="received"]');
+            await received.waitFor();
+            holdReceipts = true;
+            await input.fill('rascunho');
+            await a.locator('[data-delivery="pending"]').waitFor();
+            await eventually(() => !!release, 'receipt held');
+            holdReceipts = false;
+            await input.fill(word);
+            await received.waitFor();
+            release();
+            assert.deepEqual(table().view(table().view().session.seats[0].participantId).you.pending, { guess: word });
+            disconnectOnDraft = true;
+            await input.fill('');
+            await eventually(() => !!interruptedId && retriedId === interruptedId, 'same draft replayed after fresh hello');
+            await received.waitFor();
+            await input.fill(word);
+            await received.waitFor();
+            await a.reload();
+            await received.waitFor();
+            assert.equal(await input.inputValue(), word);
+          }
+          await b.locator('#guess').fill('palpite privado');
+          assert(!(await stage.locator('body').innerText()).includes('palpite privado'));
+        } else {
+          // Enter and Space exercise the tap alternative without pointer dragging.
+          const count = n === 1 ? 1 : 3;
+          for (let slot = 0; slot < count; slot++) {
+            const piece = data.pieces.find(p => p.pieceId === data.reference[data.board.slots[slot].slotId]);
+            await a.getByRole('button', { name: UI[lang].bancada.inTray(SWEETS[piece.sweet].name), exact: true }).press('Enter');
+            await a.locator('button[class*="slot"]').nth(slot).press('Space');
+          }
+        }
+        await a.locator('[data-delivery="received"]').waitFor();
+        for (const page of [a,b]) {
+          assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'phone overflow in ' + game);
+          if (game === 'cards' && ((n === 2 && page === b) || n === 3)) {
+            const locale = page === a ? lang : secondLang;
+            await page.getByRole('button', { name: UI[locale].cards.pass, exact: true }).click();
+            if (page === a) {
+              await page.getByText(UI[locale].cards.passed, { exact: true }).waitFor();
+              await page.reload();
+              await page.getByText(UI[locale].cards.passed, { exact: true }).waitFor();
+            }
+          } else if (game === 'cards') await page.locator('button[type=submit]').click();
+          if (game === 'eyes' && n !== 1) await page.getByRole('button', { name: UI[page === a ? lang : secondLang].eyes.confirm, exact: true }).click();
+          if (game === 'bancada') {
+            const copy = UI[page === a ? lang : secondLang].bancada;
+            const finish = page.getByRole('button', { name: copy.confirm, exact: true });
+            await finish.click();
+            if (n === 1) { await page.keyboard.press('Escape'); assert(await finish.evaluate(el => el === document.activeElement)); await finish.click(); }
+            await page.getByRole('button', { name: copy.confirmAnyway }).click();
+          }
+        }
+        await eventually(() => table().phase === 'reveal', game + ' reveal ' + n);
+        await stage.locator('p[data-tail]').waitFor();
+        const bubble = stage.locator('p[data-tail]').first();
+        const box = await bubble.boundingBox();
+        assert(box && box.x >= -1 && box.y >= -1 && box.x + box.width <= stage.viewportSize().width + 1 && box.y + box.height <= stage.viewportSize().height + 1, 'stage bubble clipped: '+JSON.stringify(box));
+        assert((await bubble.innerText()).trim().length > 0);
         if (game === 'bancada') {
-          const copy = UI[page === a ? lang : secondLang].bancada;
-          const finish = page.getByRole('button', { name: copy.confirm, exact: true });
-          await finish.click();
-          if (n === 1) { await page.keyboard.press('Escape'); assert(await finish.evaluate(el => el === document.activeElement)); await finish.click(); }
-          await page.getByRole('button', { name: copy.confirmAnyway }).click();
+          const count = n === 1 ? 1 : 3;
+          await a.locator('[data-partial]').getByText(t.bancada.result(count, 4), { exact: true }).waitFor();
+          assert((await a.locator('[data-partial]').ariaSnapshot()).includes(t.common.gained(count)));
+          if (n === 2 && process.env.REHEARSAL_SHOTS) await a.screenshot({ path: join(process.env.REHEARSAL_SHOTS, 'partial-'+lang+'.png'), fullPage: true, animations: 'disabled' });
         }
-      }
-      await eventually(() => session.phase === 'reveal', game + ' reveal ' + n);
-      await stage.locator('p[data-tail]').waitFor();
-      const bubble = stage.locator('p[data-tail]').first();
-      const box = await bubble.boundingBox();
-      assert(box && box.x >= -1 && box.y >= -1 && box.x + box.width <= stage.viewportSize().width + 1 && box.y + box.height <= stage.viewportSize().height + 1, 'stage bubble clipped: '+JSON.stringify(box));
-      assert((await bubble.innerText()).trim().length > 0);
-      if (game === 'bancada') {
-        const count = n === 1 ? 1 : 3;
-        await a.locator('[data-partial]').getByText(t.bancada.result(count, 4), { exact: true }).waitFor();
-        assert((await a.locator('[data-partial]').ariaSnapshot()).includes(t.common.gained(count)));
-        if (n === 2 && process.env.REHEARSAL_SHOTS) await a.screenshot({ path: join(process.env.REHEARSAL_SHOTS, 'partial-'+lang+'.png'), fullPage: true, animations: 'disabled' });
-      }
-      if (game === 'cards') {
-        const card = CARDS_CATALOG.find(card => card.cardId === data.card.cardId);
-        for (const page of [stage, a, b]) {
-          const fallback = n === 1 && page === b;
-          if (fallback) {
-            await page.getByText(UI[secondLang].stage.cards.pending, { exact: true }).waitFor();
-            await page.getByText(card.canonicalPt, { exact: true }).last().waitFor();
-            continue;
+        if (game === 'cards') {
+          const card = CARDS_CATALOG.find(card => card.cardId === data.card.cardId);
+          for (const page of [stage, a, b]) {
+            const fallback = hand === 0 && n === 1 && page === b;
+            if (fallback) {
+              await page.getByText(UI[secondLang].stage.cards.pending, { exact: true }).waitFor();
+              await page.getByText(card.canonicalPt, { exact: true }).last().waitFor();
+              continue;
+            }
+            let waitingBox;
+            if (hand === 0 && n === 2 && page === b) {
+              await eventually(() => !!delayedImage, 'delayed phone art');
+              const loading = page.locator('[aria-busy="true"]').filter({ hasText: UI[secondLang].stage.rail.loading });
+              waitingBox = await loading.boundingBox();
+              assert(waitingBox && waitingBox.height > 0, 'phone reserved the image area');
+              await delayedImage.continue();
+            }
+            const image = page.getByRole('img', { name: card.semanticScope, exact: true });
+            await image.waitFor();
+            await image.evaluate(el => el.decode());
+            if (waitingBox) assert.deepEqual(await image.locator('..').boundingBox(), waitingBox, 'image shifted the phone layout');
+            const fits = await image.evaluate(el => {
+              const slot = el.parentElement;
+              const card = slot.parentElement;
+              const fitsInside = child => child.offsetTop + child.offsetHeight <= card.clientHeight + 2;
+              return getComputedStyle(el).objectFit === 'contain' && el.clientWidth > 0 && el.clientHeight > 0 &&
+                Math.abs(slot.clientHeight - el.clientHeight) < 2 && card.scrollWidth <= card.clientWidth + 1 &&
+                [...card.children].every(fitsInside);
+            });
+            assert(fits, 'card content overflow: ' + card.lemmaEs + (page === stage ? ' stage' : ' phone'));
+            assert.equal(await image.getAttribute('src'), card.illustrationRef);
           }
-          let waitingBox;
-          if (n === 2 && page === b) {
-            await eventually(() => !!delayedImage, 'delayed phone art');
-            const loading = page.locator('[aria-busy="true"]').filter({ hasText: UI[secondLang].stage.rail.loading });
-            waitingBox = await loading.boundingBox();
-            assert(waitingBox && waitingBox.height > 0, 'phone reserved the image area');
-            await delayedImage.continue();
+          if (allCards && process.env.REHEARSAL_SHOTS) {
+            for (const [label, page] of [['stage',stage], ['phone',a]]) await page.screenshot({
+              path: join(process.env.REHEARSAL_SHOTS, card.cardId + '-' + label + '.png'),
+            });
           }
-          const image = page.getByRole('img', { name: card.semanticScope, exact: true });
-          await image.waitFor();
-          await image.evaluate(el => el.decode());
-          if (waitingBox) assert.deepEqual(await image.locator('..').boundingBox(), waitingBox, 'image shifted the phone layout');
-          const fits = await image.evaluate(el => {
-            const slot = el.parentElement;
-            const card = slot.parentElement;
-            const fitsInside = child => child.offsetTop + child.offsetHeight <= card.clientHeight + 2;
-            return getComputedStyle(el).objectFit === 'contain' && el.clientWidth > 0 && el.clientHeight > 0 &&
-              Math.abs(slot.clientHeight - el.clientHeight) < 2 && card.scrollWidth <= card.clientWidth + 1 &&
-              [...card.children].every(fitsInside);
-          });
-          assert(fits, 'card content overflow: ' + card.lemmaEs + (page === stage ? ' stage' : ' phone'));
-          assert.equal(await image.getAttribute('src'), card.illustrationRef);
         }
-        if (allCards && process.env.REHEARSAL_SHOTS) {
-          for (const [label, page] of [['stage',stage], ['phone',a]]) await page.screenshot({
-            path: join(process.env.REHEARSAL_SHOTS, card.cardId + '-' + label + '.png'),
+        if (n === 1) {
+          const view = table().view().session;
+          let publicLines;
+          if (game === 'eyes') publicLines = linesFor('eyes-one', 'eyes-all','eyes-found', 'eyes-missed').map(line => line.replace('{sweet}', 'frutas del bosque'));
+          if (game === 'bancada') publicLines = linesFor('bancada-all','bancada-perfect','bancada-partial','bancada-none');
+          if (game === 'cards') publicLines = CARDS_CATALOG.flatMap(card => {
+            const challenge = { ...view.challenge, data: { ...view.challenge.data, card, reveal: { ...view.challenge.data.reveal, stageLine: CARD_LINES[card.lemmaEs] } } };
+            return Object.keys(VOICE).map(locale => ramiroScene(locale, { ...view, challenge }, 'reveal', undefined, view.revealUntil - 1).line);
           });
+          await checkLines(stage, publicLines, true);
+          const privateCues = [game+'-empty', game+'-right', game+'-miss', 'locked-'+game];
+          if (game === 'bancada') privateCues.push('bancada-part');
+          await checkLines(a, linesFor(...privateCues), false);
+        }
+        if (n === 1 && !allCards && process.env.REHEARSAL_SHOTS) {
+          await bubble.locator('[aria-hidden="true"] span').last().evaluate(el => Promise.all(el.getAnimations().map(anim => anim.finished)));
+          for (const [label,page] of [['stage',stage],['phone',a]]) await page.screenshot({ path: join(process.env.REHEARSAL_SHOTS,[game,lang,label].join('-')+'.png'), fullPage: true });
         }
       }
-      if (n === 1) {
-        const view = session.view('stage').session;
-        let publicLines;
-        if (game === 'eyes') publicLines = linesFor('eyes-one', 'eyes-all','eyes-found', 'eyes-missed').map(line => line.replace('{sweet}', 'frutas del bosque'));
-        if (game === 'bancada') publicLines = linesFor('bancada-all','bancada-perfect','bancada-partial','bancada-none');
-        if (game === 'cards') publicLines = CARDS_CATALOG.flatMap(card => {
-          const challenge = { ...view.challenge, data: { ...view.challenge.data, card, reveal: { ...view.challenge.data.reveal, stageLine: CARD_LINES[card.lemmaEs] } } };
-          return Object.keys(VOICE).map(locale => ramiroScene(locale, { ...view, challenge }, 'reveal', undefined, view.revealUntil - 1).line);
-        });
-        await checkLines(stage, publicLines, true);
-        const privateCues = [game+'-empty', game+'-right', game+'-miss', 'locked-'+game];
-        if (game === 'bancada') privateCues.push('bancada-part');
-        await checkLines(a, linesFor(...privateCues), false);
+      if (allCards) assert.equal(seen.size, 32);
+      await a.getByRole('heading', { name: t.outcome.won }).waitFor();
+      await checkLines(stage, linesFor('win-'+game, 'win-extra', 'draw'), true);
+      await checkLines(a, linesFor('win-'+game, 'lost-'+game, 'draw', 'farewell-'+game), false);
+      assert.equal(table().view().session.result.winnerSeat, 0);
+      if (process.env.REHEARSAL_SHOTS) await stage.screenshot({ path: join(process.env.REHEARSAL_SHOTS, game+'-'+lang+'-result.png'), animations: 'disabled' });
+      previous = seen;
+      seen = new Set();
+      if (hand + 1 < hands) {
+        // Both play again in the same room: new table, same code, the screen follows.
+        await a.getByRole('button', { name: t.outcome.playAgain, exact: true }).click();
+        await stage.getByRole('status').filter({ hasText: t.stage.result.back('María da Luz', 1) }).waitFor();
+        await b.getByRole('button', { name: UI[secondLang].outcome.playAgain, exact: true }).click();
+        await eventually(() => table() !== handTable, 'same room, next table');
+        await stage.getByRole('heading', { name: t.stage.lobby.title }).waitFor();
+        await a.getByRole('heading', { name: t.lobby.title }).waitFor();
+        console.log(game + ': hand ' + (hand + 1) + ' done, both played again in room ' + code);
+        continue;
       }
-      if (n === 1 && !allCards && process.env.REHEARSAL_SHOTS) {
-        await bubble.locator('[aria-hidden="true"] span').last().evaluate(el => Promise.all(el.getAnimations().map(anim => anim.finished)));
-        for (const [label,page] of [['stage',stage],['phone',a]]) await page.screenshot({ path: join(process.env.REHEARSAL_SHOTS,[game,lang,label].join('-')+'.png'), fullPage: true });
-      }
+      // Nobody plays again: the result closes, everyone is thanked, the room's next table opens.
+      await Promise.all([stage, a].map(async page => {
+        const bakery = page.locator('img[src="/art/scene/confeitaria.svg"]');
+        await bakery.waitFor();
+        await bakery.evaluate(image => image.decode());
+        await checkEditorialCopy(page);
+        await page.locator('img[src="/art/ramiro/aprovacao-polegar.svg"]').waitFor();
+      }));
+      await a.getByRole('button', { name: t.outcome.backToRoom(code), exact: true }).waitFor();
+      await eventually(() => table() !== handTable, 'fresh table');
+      await stage.getByRole('heading', { name: t.stage.lobby.title }).waitFor();
     }
-    if (allCards) assert.equal(seen.size, 32);
-    await a.getByRole('heading', { name: t.outcome.won }).waitFor();
-    await checkLines(stage, linesFor('win-'+game, 'win-extra', 'draw'), true);
-    await checkLines(a, linesFor('win-'+game, 'lost-'+game, 'draw', 'farewell-'+game), false);
-    assert.equal(session.view('stage').session.result.winnerSeat, 0);
-    if (process.env.REHEARSAL_SHOTS) await stage.screenshot({ path: join(process.env.REHEARSAL_SHOTS, game+'-'+lang+'-result.png'), animations: 'disabled' });
-    if (game === 'cards') {
-      await stage.getByRole('button', { name: t.stage.result.next }).click();
-      await stage.locator('[role="img"] svg').waitFor();
-    }
-    await Promise.all((game === 'cards' ? [a] : [stage, a]).map(async page => {
-      const bakery = page.locator('img[src="/art/scene/confeitaria.svg"]');
-      await bakery.waitFor();
-      await bakery.evaluate(image => image.decode());
-      await checkEditorialCopy(page);
-      await page.locator('img[src="/art/ramiro/aprovacao-polegar.svg"]').waitFor();
-    }));
-    await eventually(() => station.session.sessionId !== session.sessionId, 'fresh round');
-    console.log(game + ': all regular challenges, private receipts, stage reveals, winner and next round (' + lang + '/' + secondLang + ')');
-    previous = seen;
+    console.log(game + ': all regular challenges, private receipts, reveals on every surface, winner and the room\'s next table (' + lang + '/' + secondLang + ')');
   }
   try {
-    await playSession(station.session);
-    if (game === 'cards' && !allCards && !ending) {
-      for (const context of contexts.splice(0)) await context.close();
-      await playSession(station.session);
+    await playSession();
+  } catch (error) {
+    // Leave a picture of every surface at the moment of the failure.
+    if (process.env.REHEARSAL_FAIL_DIR) {
+      let i = 0;
+      for (const context of contexts) for (const page of context.pages()) await page.screenshot({ path: join(process.env.REHEARSAL_FAIL_DIR, `fail-${game}-${i++}.png`), fullPage: true }).catch(() => {});
     }
+    throw error;
   } finally {
     for (const context of contexts) await context.close();
     await new Promise(resolve => server.close(resolve));

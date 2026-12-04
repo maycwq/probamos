@@ -41,6 +41,12 @@
   --chrome: 330px;
 }
 
+/* Typing: the card steps back, so the verb, the field and the buttons stay above the keyboard. */
+.form:focus-within .table {
+  --w: 150px;
+  padding-block: var(--space-12) calc(var(--space-12) + 10px);
+}
+
 .card {
   position: relative;
   width: max(150px, var(--w));
@@ -48,6 +54,7 @@
   transform-style: preserve-3d;
   transform: rotate(-1.2deg);
   animation: deal 420ms var(--ease-out) both;
+  transition: width 220ms var(--ease-out);
 }
 
 /* The turn of a real card: it lifts, turns, settles; joined at the point the shared clock says. */
@@ -186,6 +193,7 @@
   .verb,
   .found {
     animation: none;
+    transition: none;
   }
 
   /* No turn: the back simply replaces the front when the turn ends. */

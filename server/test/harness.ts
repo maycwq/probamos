@@ -78,8 +78,8 @@ export class TestClient {
   }
 }
 
-export function setup(options: { catalog?: ContentCatalog; finalDrawIndex?: (count: number) => number; emptyCatalog?: boolean; approvedOnly?: boolean; cardsCount?: number; seed?: number; publicUrl?: string | null; stageOrigin?: string; limits?: Partial<HubLimits> } = {}) {
-  const clock = new ManualClock();
+export function setup(options: { catalog?: ContentCatalog; finalDrawIndex?: (count: number) => number; emptyCatalog?: boolean; approvedOnly?: boolean; cardsCount?: number; seed?: number; publicUrl?: string | null; stageOrigin?: string; limits?: Partial<HubLimits>; clock?: ManualClock } = {}) {
+  const clock = options.clock ?? new ManualClock();
   const hub = new Hub({
     timings: T,
     cardsCount: options.cardsCount ?? 5,

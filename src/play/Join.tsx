@@ -35,7 +35,8 @@ function NicknameForm({ folio, title, lead, action, busyLabel, onSubmit, connect
         setServerError('');
         const reply = await onSubmit(check.display);
         setBusy(false);
-        if (!reply.ok) setServerError((reply.code && t.reject[reply.code]) || t.join.failed);
+        // Starting or joining a room finds no approved content: say so plainly.
+        if (!reply.ok) setServerError((reply.code === 'not-eligible' ? t.delivery.unavailableDetail : reply.code && t.reject[reply.code]) || t.join.failed);
       }}
     >
       {folio}

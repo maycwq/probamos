@@ -1,10 +1,11 @@
-import { useId, type CSSProperties, type ReactNode } from 'react';
+import { useId, useRef, type CSSProperties, type ReactNode } from 'react';
 import { Marker } from '../art/Marker.tsx';
 import { ClocheArt } from '../art/scene/Cloche.tsx';
 import { Awning } from '../art/scene/parts.tsx';
 import { PedestalArt } from '../art/scene/Pedestal.tsx';
 import { Contact } from '../art/scene/room.tsx';
 import { useT } from '../i18n/lang.tsx';
+import { useFit } from '../ui/useFit.ts';
 import type { EyesVariant } from '../shared/protocol.ts';
 import type { SeatIndex } from '../shared/seats.ts';
 import { SWEETS, sweetUrl, type SweetId } from '../shared/sweets.ts';
@@ -81,15 +82,21 @@ export interface VitrineProps {
   children?: ReactNode;
   className?: string;
   style?: CSSProperties;
+  /** Size the vitrine to the height the page leaves free (off where a layout sizes it). */
+  fit?: boolean;
 }
 
-export function EyesVitrine({ sweets, covered, change, reveal, held, label, children, className, style }: VitrineProps) {
+
+export function EyesVitrine({ sweets, covered, change, reveal, held, label, children, className, style, fit = true }: VitrineProps) {
   const t = useT();
+  const roomRef = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
+  useFit(roomRef, frameRef, fit);
   const e = t.stage.eyes;
   const uid = useId().replace(/[^A-Za-z0-9_-]/g, '');
   return (
-    <div className={`${styles.room} ${className ?? ''}`} style={style}>
-      <div className={styles.frame}>
+    <div ref={roomRef} className={`${styles.room} ${className ?? ''}`} style={style}>
+      <div ref={frameRef} className={styles.frame}>
         <svg className={styles.svg} viewBox={`0 0 ${VITRINE_W} ${VITRINE_H}`} role="img" aria-label={label}>
           <g data-layer="room">
             <rect x={-400} y={-200} width={1120} height={FLOOR + 200} fill="var(--lilac)" />

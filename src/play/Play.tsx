@@ -102,7 +102,8 @@ export function Play() {
   useEffect(() => {
     if (previousScreen.current === screenKey) return;
     previousScreen.current = screenKey;
-    if (document.querySelector('dialog[open]') || document.activeElement?.closest('header')) return;
+    // Never pull focus out of a sheet, the masthead or a field someone was just sent to.
+    if (document.querySelector('dialog[open]') || document.activeElement?.closest('header') || document.activeElement?.matches('input, textarea')) return;
     window.scrollTo({ top: 0, behavior: 'instant' });
     const target = document.querySelector<HTMLElement>('main h1, main, form h1');
     if (target) {

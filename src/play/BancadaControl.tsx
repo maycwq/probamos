@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerE
 import { Dish } from '../art/Dish.tsx';
 import { StationFront, StationWall } from '../art/scene/StationStrips.tsx';
 import { Sweet } from '../art/Sweet.tsx';
-import { listNames, slotLabel, useLang, useT } from '../i18n/lang.tsx';
+import { slotLabel, useLang, useT } from '../i18n/lang.tsx';
 import { ramiroScene } from '../i18n/ramiro.ts';
 import { Marker } from '../art/Marker.tsx';
 import { PhoneLine } from '../ui/Speech.tsx';
@@ -17,8 +17,9 @@ import type { BancadaAnswer, BancadaPublic, Command, Reply, SessionView, YouView
 import { SWEETS } from '../shared/sweets.ts';
 import { Plate, slotStyle } from '../ui/Plate.tsx';
 import { TimeLeft } from '../ui/TimeLeft.tsx';
+import { useFit } from '../ui/useFit.ts';
 import bancada from './BancadaControl.module.css';
-import { Committed, RevealLine, Waiting } from './common.tsx';
+import { Committed, OutOfTiebreak, RevealLine, Waiting } from './common.tsx';
 import styles from './phone.module.css';
 
 type Placements = Record<string, string>;
@@ -65,6 +66,9 @@ export function BancadaControl({ session, you, now, send, playing = true }: { se
   const slotRefs = useRef(new Map<string, HTMLElement>());
   const suppressClick = useRef(false);
   const boardRef = useRef<HTMLDivElement>(null);
+  const benchRef = useRef<HTMLDivElement>(null);
+  // The board takes the height the page leaves; the bench mounts when the challenge goes active.
+  useFit(benchRef, boardRef, playing && session.phase === 'active');
 
   // A new challenge starts from the canonical tray, or from the server's copy after a reload.
   const lastChallenge = useRef(challengeId);
@@ -77,7 +81,8 @@ export function BancadaControl({ session, you, now, send, playing = true }: { se
   }, [challengeId, you.draft]);
 
   const committed = playing ? (you.committed as BancadaAnswer | undefined) : undefined;
-  const started = !!challenge.startAt && now >= challenge.startAt;
+  // The order arrives at the start on the shared clock; its arrival is the start, whatever this clock says.
+  const started = (!!challenge.startAt && now >= challenge.startAt) || !!data.reference;
   const closed = challenge.closed || (challenge.deadlineAt !== undefined && now > challenge.deadlineAt);
   const editable = playing && session.phase === 'active' && started && !closed && !committed && !busy;
 
@@ -192,10 +197,10 @@ export function BancadaControl({ session, you, now, send, playing = true }: { se
   return (
     <main className={styles.screen} {...dragHandlers}>
       {header}
-      {/* The order and the clock side by side: the reference stays in sight while assembling. */}
+      {/* The command across the page, then the clock beside the order: the reference stays in sight while assembling. */}
       <div className={bancada.top}>
+        <h1 className={`${styles.titleSmall} ${bancada.title}`} aria-live="polite">{title}</h1>
         <div className={bancada.order}>
-          <h1 className={styles.titleSmall} aria-live="polite">{title}</h1>
           {started && challenge.deadlineAt !== undefined && (
             <div className={styles.clock}>
               <TimeLeft now={now} endsAt={challenge.deadlineAt} total={session.timings.bancadaAssemble} label={t.bancada.time} />
@@ -208,10 +213,10 @@ export function BancadaControl({ session, you, now, send, playing = true }: { se
       </div>
 
       {playing ? (
-        <div className={bancada.bench} data-locked={!editable ? '' : undefined}>
+        <div ref={benchRef} className={bancada.bench} data-locked={!editable ? '' : undefined}>
           <div className={bancada.wall}><StationWall /></div>
           <div className={bancada.worktop}>
-            <div ref={boardRef} className={bancada.board} style={{ aspectRatio: String(data.board.aspect) }} data-dragging={drag?.moving ? '' : undefined}>
+            <div ref={boardRef} className={bancada.board} style={{ aspectRatio: String(data.board.aspect), '--aspect': data.board.aspect } as CSSProperties} data-dragging={drag?.moving ? '' : undefined}>
               {data.board.slots.map((slot) => {
                 const pieceId = shown[slot.slotId];
                 return (
@@ -273,7 +278,7 @@ export function BancadaControl({ session, you, now, send, playing = true }: { se
           <div className={bancada.front}><StationFront /></div>
         </div>
       ) : (
-        <p className={styles.quiet}>{t.outcome.tiebreakBetween(listNames(session.seats.filter((s) => s.inPlay).map((s) => s.nickname), t))} {t.outcome.outOfThis}</p>
+        <OutOfTiebreak session={session} />
       )}
 
       {committed ? (
@@ -281,6 +286,9 @@ export function BancadaControl({ session, you, now, send, playing = true }: { se
       ) : playing && started ? (
         <>
           <DraftStatus {...delivery} closed={closed} arrangement={arrangement} />
+          {/* In the flow, not floating: a floating bar would cover the tray on short phones.
+              The last arrangement counts when time runs out, so reaching the button is never required. */}
+          {error && <p className={styles.error} role="alert">{error}</p>}
           <div className={bancada.tools}>
             <button type="button" className={styles.secondary} disabled={!history.length || !editable} onClick={() => {
               setPlacements(history.at(-1)!);
@@ -298,12 +306,7 @@ export function BancadaControl({ session, you, now, send, playing = true }: { se
                 {t.bancada.backToTray}
               </button>
             )}
-          </div>
-          {/* In the flow, not floating: a floating bar would cover the tray on short phones.
-              The last arrangement counts when time runs out, so reaching the button is never required. */}
-          <div className={styles.actions}>
-            {error && <p className={styles.error} role="alert">{error}</p>}
-            <button type="button" className={styles.primary} disabled={!editable} onClick={() => (emptySlots ? setConfirming(true) : confirm())}>
+            <button type="button" className={`${styles.primary} ${bancada.finish}`} disabled={!editable} onClick={() => (emptySlots ? setConfirming(true) : confirm())}>
               {busy ? t.common.sending : t.bancada.confirm}
             </button>
           </div>

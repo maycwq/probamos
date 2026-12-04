@@ -7,16 +7,16 @@
 | surface | language | who sets it | when it can change |
 | --- | --- | --- | --- |
 | phone | each person's own | the person, on the entry screen (four greetings: Olá · Hola · Hello · Salut); the browser's language is the default | on the entry and end screens. It never changes anyone else's screen. It is wiped with the rest of the phone's data when the seat ends, so a borrowed phone starts fresh for the next person |
-| stage (notebook) | one per round | at the bottom of the stage's lobby, or `STAGE_LANG` at boot | only outside a match (no round, a lobby, or a finished round). The server refuses the change during voting, the intro, play, pause and result, so the shared screen never switches mid-game |
+| screen (`/stage`, any number per room) | each screen's own | on the screen itself: the selector sits on its QR screen and at the bottom of the room's lobby; the browser's language is the default, and the choice is kept on that device | between matches, where the selector is shown. It never changes any phone or any other screen watching the same room, so two screens can show one match in two languages |
 
-The server never sends text to phones: rejections carry a code and each phone words it in its own language.
+The server never sends text to phones or screens: it sends state, and rejections carry a code that each device words in its own language. `STAGE_LANG`, which once set the single stage's language at boot, is ignored.
 
 ## Ramiro's voice
 
 Lines live in `src/i18n/ramiro.ts`, apart from the functional copy (`src/i18n/ui.ts`), as the verbal identity's editorial contract asks ("comando funcional, fala narrativa opcional e palavra estudada devem ter campos diferentes").
 
 - A welcome and introduction set the scene. The referee’s reveal opens the public reaction. In ojos he can name the sweet only after the change is public. In bancada he distinguishes a complete assembly from a partial one. Each known card has an action-specific line that waits for the flip to finish. A new verb uses a general kitchen line until an editor writes its performance.
-- The stage uses the group outcome. A phone can react to its own locked answer, partial plate or empty attempt. Waiting for assets, solving the challenge and recovering from outages have no patter. The same session and challenge select the same line after a redraw. Consecutive rounds rotate through alternatives for the same cue.
+- Screens use the group outcome; so does a phone that is not playing (outside a tiebreak). A phone can react to its own locked answer, partial plate or empty attempt. Waiting for assets, solving the challenge and recovering from outages have no patter. The same session and challenge select the same line after a redraw. Consecutive rounds rotate through alternatives for the same cue.
 - Voices were written for the performance in each locale. For a complete plate the French chef can declare « Les douceurs sont en place. Vite, un cadre ! Cette table entre au musée. » For a card victory the English chef proposes a toast and produces the butter. The Spanish chef addresses the group with *pasad* or *habéis*. Keep the art and the locally intelligible punchline together in review.
 - He never carries an instruction and never mocks a miss. A miss gets the smallest line, after the result is already on screen.
 - Spanish inserts are marked `*like this*`: they are set in Allo Black, rounder, in rose, and tagged `lang="es"` for screen readers. They appear only where they add a reaction or a discovery (*¡Exacto!*, *¡Ahí está!*, *¡Pero bueno!*, *probar*, *satisfecho*), with the meaning clear from context.

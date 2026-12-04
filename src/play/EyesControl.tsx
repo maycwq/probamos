@@ -2,13 +2,13 @@ import { verdictVisible } from '../shared/reveal.ts';
 import { useDraft } from '../net/useDraft.ts';
 import { DraftStatus } from './DraftStatus.tsx';
 import { RadioGroup, radioTab } from '../ui/RadioGroup.tsx';
-import { listNames, useT } from '../i18n/lang.tsx';
+import { useT } from '../i18n/lang.tsx';
 import { useState, type CSSProperties } from 'react';
 import type { Command, EyesAnswer, Reply, SessionView, YouView } from '../shared/protocol.ts';
 import { SWEETS, sweetUrl } from '../shared/sweets.ts';
 import { eyesMoment } from '../stage/EyesBoard.tsx';
 import { TimeLeft } from '../ui/TimeLeft.tsx';
-import { Committed, RevealLine, Waiting } from './common.tsx';
+import { Committed, OutOfTiebreak, RevealLine, Waiting } from './common.tsx';
 import { EyesVitrine, nicheBox } from './EyesVitrine.tsx';
 import { PhoneRail } from './PhoneRail.tsx';
 import vit from './EyesVitrine.module.css';
@@ -44,7 +44,7 @@ export function EyesControl({ session, you, now, send, playing = true }: { sessi
   if (session.phase === 'preparing') return <Waiting header={header} title={t.eyes.preparing} />;
 
   const vitrine = { sweets: data.sweets, covered: m.covered, change: m.swapped ? m.change : null, label: t.stage.eyes.aria };
-  const others = !playing ? <p className={styles.quiet}>{t.outcome.tiebreakBetween(listNames(session.seats.filter((s) => s.inPlay).map((s) => s.nickname), t))} {t.outcome.outOfThis}</p> : null;
+  const others = !playing ? <OutOfTiebreak session={session} /> : null;
 
   if (m.reveal) {
     const reveal = m.reveal;
@@ -56,7 +56,7 @@ export function EyesControl({ session, you, now, send, playing = true }: { sessi
       <main className={styles.screen}>
         {header}
         <div className={controls.reveal}>
-          <EyesVitrine {...vitrine} change={{ position: reveal.correct, variant: reveal.variant }} reveal={reveal} held={mine ?? null} className={controls.revealRoom} />
+          <EyesVitrine {...vitrine} change={{ position: reveal.correct, variant: reveal.variant }} reveal={reveal} held={mine ?? null} className={controls.revealRoom} fit={false} />
           {/* What changed, side by side and large: the sweet before, and the one in the lit niche now. */}
           <div className={controls.compare}>
             <p className={controls.compareTitle}><span className={controls.compareNumber}>{reveal.correct + 1}</span> {t.stage.eyes.changed}</p>
@@ -115,7 +115,7 @@ export function EyesControl({ session, you, now, send, playing = true }: { sessi
         )}
       </div>
       {detail && <p className={controls.detail}>{detail}</p>}
-      <EyesVitrine {...vitrine} held={choosing ? selected : committed ? committed.position : null} style={{ '--chrome': step === 'answer' ? '400px' : step === 'committed' ? '470px' : '236px' } as CSSProperties}>
+      <EyesVitrine {...vitrine} held={choosing ? selected : committed ? committed.position : null} style={{ '--chrome': step === 'answer' ? '400px' : step === 'committed' ? '470px' : '300px', '--floor': step === 'committed' ? '150px' : undefined } as CSSProperties}>
         {choosing && (
           <RadioGroup className={vit.choices} aria-label={t.eyes.group}>
             {data.sweets.map((sweet, i) => {
@@ -146,7 +146,8 @@ export function EyesControl({ session, you, now, send, playing = true }: { sessi
       {choosing && (
         <>
           {selected !== null ? <DraftStatus {...delivery} closed={closed} /> : <p className={styles.quiet}>{t.eyes.hint}</p>}
-          <div className={styles.actions}>
+          {/* Docked: on the smallest phones the vitrine can't leave room for it, and the button stays in reach. */}
+          <div className={`${styles.actions} ${controls.dock}`}>
             {error && <p className={styles.error} role="alert">{error}</p>}
             <button
               type="button"

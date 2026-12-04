@@ -1,5 +1,5 @@
 import type { SessionView, YouView } from '../shared/protocol.ts';
-import { useLang, useT } from '../i18n/lang.tsx';
+import { listNames, useLang, useT } from '../i18n/lang.tsx';
 import { ramiroScene } from '../i18n/ramiro.ts';
 import { PhoneLine } from '../ui/Speech.tsx';
 import type { ReactNode } from 'react';
@@ -70,5 +70,16 @@ export function RevealLine({ right, partial, title, detail, points, session, you
       </section>
       {points !== undefined && performance && <PhoneLine {...performance} size={host} />}
     </>
+  );
+}
+
+/** A phone outside a tiebreak follows the whole scene; one line says why it has no controls. */
+export function OutOfTiebreak({ session }: { session: SessionView }) {
+  const t = useT();
+  const leaders = session.seats.filter((s) => s.inPlay).map((s) => s.nickname);
+  return (
+    <p className={styles.quiet} role="status">
+      <strong>{t.outcome.tiebreakBetween(listNames(leaders, t))}</strong> <span>{t.outcome.outOfThis}</span>
+    </p>
   );
 }

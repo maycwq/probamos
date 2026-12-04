@@ -1,9 +1,13 @@
-/* The command and clock on the left, the order ticket on the right: the reference never leaves sight. */
+/* The command across the page; under it the clock on the left and the order ticket on the right: the reference never leaves sight. */
 .top {
   display: grid;
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
   align-items: start;
-  gap: var(--space-12);
+  gap: var(--space-8) var(--space-12);
+}
+
+.title {
+  grid-column: 1 / -1;
 }
 
 .order {
@@ -253,7 +257,8 @@
    No tray under the dishes: they stand on the worktop itself. */
 .board {
   position: relative;
-  width: 100%;
+  justify-self: center;
+  width: min(100%, max(240px, calc(var(--fit, 100vh) * var(--aspect))));
   touch-action: none;
 }
 
@@ -392,16 +397,24 @@
   pointer-events: none;
 }
 
+/* Undo beside the one action, so the bench keeps the height. */
 .tools {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-8);
+  margin-top: auto;
+  padding-top: var(--space-8);
+}
+
+.finish {
+  flex: 1 1 10ch;
 }
 
 
-/* On short phones the wall strip and the cabinet front, both drawings, give their
-   height to the dishes and the tray. */
-@media (max-height: 760px) {
+/* On all but the tallest phones the wall strip and the cabinet front, both drawings,
+   give their height to the dishes and the tray. */
+@media (max-height: 880px) {
   .wall,
   .front {
     display: none;

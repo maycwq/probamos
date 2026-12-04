@@ -165,7 +165,8 @@ export function Lobby({ session, room, online, lang, onLang, onLeave }: { sessio
         <div className={styles.window}>
           <Ramiro act={host?.act ?? 'wait'} className={styles.ramiro} />
           <Bubble intensity={host?.intensity} eventId={host?.id} line={host?.line ?? ''} tail="down-left" className={styles.bubble} delay={900} />
-          {available && <div className={styles.plate} data-full={full ? '' : undefined}>
+          {/* Offline, the room may be gone with the server: no QR until the link is back. */}
+          {available && online && <div className={styles.plate} data-full={full ? '' : undefined}>
             {full ? (
               <div className={styles.full}>
                 <p className={styles.fullTitle}>{l.full}</p>

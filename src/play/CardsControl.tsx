@@ -3,7 +3,7 @@ import { Marker } from '../art/Marker.tsx';
 import type { CSSProperties } from 'react';
 import { useDraft } from '../net/useDraft.ts';
 import { DraftStatus } from './DraftStatus.tsx';
-import { listNames, useLang, useT } from '../i18n/lang.tsx';
+import { useLang, useT } from '../i18n/lang.tsx';
 import { ramiroScene } from '../i18n/ramiro.ts';
 import { useEffect, useState } from 'react';
 import { phoneStorage } from '../net/storage.ts';
@@ -14,7 +14,7 @@ import type { SeatIndex } from '../shared/seats.ts';
 import { PhoneLine } from '../ui/Speech.tsx';
 import { TimeLeft } from '../ui/TimeLeft.tsx';
 import cards from './CardsControl.module.css';
-import { Committed, RevealLine, Waiting } from './common.tsx';
+import { Committed, OutOfTiebreak, RevealLine, Waiting } from './common.tsx';
 import { PhoneRail } from './PhoneRail.tsx';
 import styles from './phone.module.css';
 
@@ -86,7 +86,7 @@ export function CardsControl({ session, you, now, send, playing = true }: { sess
       <span>{challenge.tiebreak ? t.round.tiebreakOf(challenge.number, challenge.of) : t.round.of(t.games.cards.unit, challenge.number, challenge.of)}</span>
     </p>
   );
-  const others = !playing ? <p className={styles.quiet}>{t.outcome.tiebreakBetween(listNames(session.seats.filter((s) => s.inPlay).map((s) => s.nickname), t))} {t.outcome.outOfThis}</p> : null;
+  const others = !playing ? <OutOfTiebreak session={session} /> : null;
 
   if (session.phase === 'preparing') return <Waiting header={header} title={t.cards.shuffling} />;
 

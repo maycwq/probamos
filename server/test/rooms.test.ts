@@ -1,3 +1,4 @@
+import { ManualClock } from '../clock.ts';
 import { describe, expect, it } from 'vitest';
 import type { BancadaPublic, EyesPublic, ServerMessage } from '../../src/shared/protocol.ts';
 import { BANCADA_CATALOG } from '../content/bancada.ts';
@@ -132,6 +133,25 @@ describe('big screens only watch', () => {
     expect(phone).toEqual(screen);
     const data = a.view().session!.challenge!.data as BancadaPublic;
     expect(phone).toEqual(BANCADA_CATALOG.find((c) => c.pieces.map((p) => p.pieceId).join() === data.pieces.map((p) => p.pieceId).join())!.answerMap);
+  });
+
+  it('discloses on time even when a timer fires a moment early', () => {
+    // Real timers and the wall clock round differently: a timer may run 1 ms before its instant.
+    class EarlyClock extends ManualClock {
+      override setTimeout(fn: () => void, ms: number): unknown {
+        return super.setTimeout(fn, ms > 1 ? ms - 1 : ms);
+      }
+    }
+    const env = setup({ clock: new EarlyClock() });
+    const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
+    env.startGame([a, b], 'bancada');
+    env.ackAll([a, b]);
+    const reference = () => [a, env.stage].map((c) => (c.view().session!.challenge!.data as BancadaPublic).reference);
+    env.clock.advance(T.leadIn - 1);
+    expect(reference()).toEqual([undefined, undefined]);
+    env.clock.advance(1);
+    expect(reference()[0]).toBeDefined();
+    expect(reference()[1]).toEqual(reference()[0]);
   });
 
   it('starts a room from a screen\'s QR: the screen shows it, and a second scan joins it', async () => {

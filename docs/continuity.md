@@ -48,7 +48,7 @@ The room is the audience's view, the phone is the participant's next action, and
 | --- | --- |
 | Client | React 19, Vite, TypeScript and CSS Modules. [main.tsx](../src/main.tsx) picks Home, Stage or Play by path. [vercel.json](../vercel.json) rewrites /stage and /play to the bundle. Live /ops is a 404. |
 | Runtime | Node >=22.18 with native TypeScript stripping, ws, one process. [main.ts](../server/main.ts), [http.ts](../server/http.ts), [config.ts](../server/config.ts) handle process, static files, WebSocket and env. [render.yaml](../render.yaml) deploys the referee. No app database. |
-| Station | [station.ts](../server/station.ts) owns sockets, role and station-key checks, join codes, locale, next round and filtering. The current design is one round at a time. Terminal sessions remain in the process map so old credentials can receive a terminal reply. Revisit retention and lookup costs before adding multiple rooms or running a long-lived public service. |
+| Rooms | [hub.ts](../server/hub.ts) owns sockets, rooms, routing, creation limits, screen pairing, the room's next table and filtering; [room.ts](../server/room.ts) is one room (code, current and next table, card dealer). Since the rooms change (see the last section) there is no station key and no stage locale on the server. Terminal tables stay known for 30 minutes so old credentials get a terminal reply; empty rooms are forgotten after 3 minutes. Before 4 December this was `station.ts`, one round for one notebook. |
 | Referee | [session.ts](../server/session.ts) owns phase, deadlines, seats, scores, votes, challenges, draft and commit acceptance, recovery and final result. [games](../server/games) isolate timelines, validation, scoring and public views. [content](../server/content) is server-side, with homologation status and answer keys. |
 | Shared and network | [protocol.ts](../src/shared/protocol.ts), [rules.ts](../src/shared/rules.ts), [timings.ts](../src/shared/timings.ts) and [seats.ts](../src/shared/seats.ts) define wire/state and rules. [client.ts](../src/net/client.ts) reconnects and resends, pings estimate the server clock, [preload.ts](../src/net/preload.ts) ACKs images and [storage.ts](../src/net/storage.ts) handles seats and drafts across reload. |
 | Surfaces | [Stage.tsx](../src/stage/Stage.tsx) chooses scenes, [Play.tsx](../src/play/Play.tsx) chooses controls. [ui.ts](../src/i18n/ui.ts) localizes function, [ramiro.ts](../src/i18n/ramiro.ts) holds optional lines, [Speech.tsx](../src/ui/Speech.tsx) renders emphasis, [Ramiro.tsx](../src/art/Ramiro.tsx) maps acts to SVG masters. |
@@ -247,3 +247,20 @@ The card lines in the delta are the lines the published client was built and reh
 5. To roll back, call `POST /v1/services/srv-dc5knms9v7es73auudh0/rollback` with `{"deployId": "dep-dc8vjj2fngtc739c5nj0"}`. Then confirm which deploy is live.
 
 Any deploy or rollback restarts the process. A table in progress ends, and the stage opens a new one by itself.
+
+## 4 December 2026 · rooms
+
+The product direction of 4 December: any group of two or three can play anywhere, from their phones. "Uma sala, uma competição, um árbitro, diferentes apresentações." Implemented on `claude/keen-gauss-t4jpa2`, on top of 10a6bfb (the published client plus the vote-card fix), **not released**: Vercel and Render still serve what the referee release above describes.
+
+**Base.** 10a6bfb carries 4ae7541 whole (the tiebreak and the referee the published client expects) and nothing from `claude/ramiro-multilingue`: Ramiro's lines are unchanged, and the multilingual voice work stays on its own branch, unmerged.
+
+**What changed.**
+- The referee is a hub of independent rooms ([hub.ts](../server/hub.ts), [room.ts](../server/room.ts)); each table is still one [Session](../server/session.ts) with every rule it had. A phone opens a room (`create`), friends join by link, QR or code; after a result, `again` seats the same person at the room's next table.
+- Screens are spectators: a screen watches a room by code or by its own QR (`/play?tela=<token>`), never holds a seat or sends a command, doesn't count for pauses, and keeps its own language. Any number may watch one room.
+- Timed disclosure: the referee sends the ojos change when the observation ends (covers down) and the bancada order at the start, with a snapshot at each boundary, so no device can show either early. A boundary timer that fired a moment early used to skip that snapshot (the order never reached the phones in one rehearsal); the boundary now re-checks the clock, with a test.
+- Phones show each game's scene composed for a phone: observe (the scene leads), interact (controls and the reference lead), reveal (the result and Ramiro lead), with a compact scoreboard under every step. A phone outside a tiebreak follows it as a spectator. Reduced motion has still equivalents.
+- `STATION_KEY` and `STAGE_LANG` are ignored. No environment variable, plan, `render.yaml` entry or auto-deploy setting was changed.
+
+**Releasing it** needs the pages and the referee together (the protocol changed), at a moment with no match in play; see [hosting](hosting.md#updating-the-referee). The release of 4ae7541 above is independent and comes first.
+
+**Known limits.** In ojos a device holds the change once the covers drop (developer tools could read it). Card illustrations are public static files. Approved ojos variants can only be loaded when the change arrives. Bandwidth on Render Free (5 GB a month) is the limit to watch with open rooms. Real iOS and Android devices are still untested.
