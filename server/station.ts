@@ -28,6 +28,7 @@ export interface StationOptions {
   clock: Clock;
   stationKey: string;
   random?: () => number;
+  finalDrawIndex?: (count: number) => number;
   /** Language of the shared screen at boot. */
   lang?: StageLang;
   /**
@@ -87,6 +88,7 @@ export class Station {
       cardDealer: this.cardDealer,
       allowedContent: this.o.allowedContent,
       clock: this.o.clock,
+      finalDrawIndex: this.o.finalDrawIndex,
       random: this.o.random ?? Math.random,
       isStageConnected: () => this.stageConnected(),
       notify: () => this.broadcast(),

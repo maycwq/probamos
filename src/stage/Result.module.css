@@ -62,7 +62,7 @@
 .winner {
   margin-top: calc(var(--u) * 1);
   display: grid;
-  grid-template-columns: calc(var(--u) * 9) 1fr;
+  grid-template-columns: calc(var(--u) * 9) minmax(0, 1fr);
   gap: calc(var(--u) * 2);
   align-items: center;
 }
@@ -190,7 +190,7 @@
 .points small {
   display: block;
   white-space: nowrap;
-  font-size: 0.55em;
+  font-size: calc(var(--u) * 1.35);
   font-weight: 700;
 }
 
@@ -216,4 +216,15 @@
 .next:disabled { opacity: .55; }
 .score { min-width: 0; }
 .scoreName { overflow-wrap: anywhere; }
-.name[data-long] { font-size: calc(var(--u) * 5.1); }
+.name[data-long] { font-size: calc(var(--u) * 5.1); text-wrap: balance; }
+
+.explanation {
+  margin-top: calc(var(--u) * .75);
+  font: 500 calc(var(--u) * 1.7) / 1.25 var(--font);
+  overflow-wrap: anywhere;
+}
+
+/* The draw becomes public in a single snapshot on both surfaces. */
+.result[data-lottery],
+.result[data-lottery] .winner > svg,
+.result[data-lottery] .pop > span { animation: none; }

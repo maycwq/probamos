@@ -144,8 +144,9 @@
 }
 
 .score small {
-  font-size: 0.4em;
-  font-weight: 700;
+  display: block;
+  white-space: nowrap;
+  font: 700 calc(var(--u) * 1.35) / 1.2 var(--font);
 }
 
 .seat[data-out] {

@@ -1,6 +1,6 @@
 import { Marker } from '../art/Marker.tsx';
 import { BrandHeader } from './BrandHeader.tsx';
-import { listNames, useLang, useT, type Lang } from '../i18n/lang.tsx';
+import { drawExplanation, listNames, useLang, useT, type Lang } from '../i18n/lang.tsx';
 import { ramiroScene } from '../i18n/ramiro.ts';
 import { FarewellPoster } from '../art/FarewellPoster.tsx';
 import { PhoneLine } from '../ui/Speech.tsx';
@@ -43,6 +43,8 @@ export function Result({ session, you, now }: { session: SessionView; you: YouVi
   const performance = ramiroScene(lang, session, 'result', you, now);
 
   const title = result.technicalDraw ? t.outcome.draw : iWon ? t.outcome.won : t.outcome.someoneWon(winner?.nickname ?? '');
+  const explanation = drawExplanation(session, t);
+  const regularLead = Math.max(...session.seats.map(s => s.score));
   const detail = result.technicalDraw ? t.outcome.drawText : t.outcome.youScored(myScore);
 
   // The biggest moment on the phone: a win floods the page in your color.
@@ -50,9 +52,11 @@ export function Result({ session, you, now }: { session: SessionView; you: YouVi
   return (
     <main className={styles.screen}>
       <p className={styles.folio}><span>{t.games[result.game].name}</span><span>{t.outcome.finalScore}</span></p>
-      <section className={`${styles.field} ${out.result}`} data-tone={tone} data-won={iWon ? '' : undefined}>
+      <section className={`${styles.field} ${out.result}`} data-lottery={explanation ? '' : undefined} data-tone={tone} data-won={iWon ? '' : undefined}>
         <h1 className={`${styles.command} ${out.resultTitle}`}>{title}</h1>
-        <p className={styles.lead}>{detail}</p>
+        {result.resolution && <p className={styles.lead}>{t.competition[result.resolution.method]}</p>}
+        {explanation && <p className={styles.text}>{explanation}</p>}
+        <p className={styles.text}>{detail}</p>
       </section>
       {performance && <PhoneLine {...performance} />}
       <ol className={styles.rows} aria-label={t.outcome.finalScore}>
@@ -60,7 +64,9 @@ export function Result({ session, you, now }: { session: SessionView; you: YouVi
           <li key={s.seat} data-winner={s.seat === result.winnerSeat ? '' : undefined}>
             <Marker seat={s.seat} size={32} />
             <span>{s.nickname}{s.seat === you.seat ? <span className={styles.rowNote}> · {t.common.you}</span> : null}</span>
-            <span className={out.scorePoints}>{result.scores[s.seat as SeatIndex] ?? 0}</span>
+            <span className={out.scorePoints}>{result.scores[s.seat] ?? 0}
+              {result.tiebreaksUsed > 0 && s.score === regularLead && <small>{t.stage.result.extra(result.tiebreakScores[s.seat] ?? 0)}</small>}
+            </span>
           </li>
         ))}
       </ol>

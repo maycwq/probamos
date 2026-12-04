@@ -3,14 +3,14 @@
 // phases, deadlines, which answers count, scores and results. Nobody operates it:
 // every wait ends by itself (a seat left empty, a pause nobody resolves).
 
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { checkNickname, containsBlocked } from '../src/shared/nickname.ts';
 import type {
   AnswerPayload, ChallengeMode, ChallengeView, Command, ContentStatus,
-  PauseView, Receipt, RejectCode, Reply, Reset, ResultView, SessionPhase, SessionView, YouView,
+  PauseView, Receipt, RejectCode, Reply, Reset, FinalResult, DrawReason, Resolution, CandidateSeats, SessionPhase, SessionView, YouView,
 } from '../src/shared/protocol.ts';
 import {
-  GAME_IDS, MAX_PLAYERS, MAX_REPLACEMENTS, MAX_TIEBREAKS, MIN_PLAYERS, regularRoundCount, type GameId,
+  GAME_IDS, MAX_PLAYERS, MAX_REPLACEMENTS, MAX_TIEBREAKS_BY_GAME, MIN_PLAYERS, regularRoundCount, type GameId,
 } from '../src/shared/rules.ts';
 import { fallbackNickname, SEATS, type SeatIndex } from '../src/shared/seats.ts';
 import type { Timings } from '../src/shared/timings.ts';
@@ -32,6 +32,7 @@ export interface SessionOptions {
   allowedContent: ReadonlySet<ContentStatus>;
   clock: Clock;
   random: () => number;
+  finalDrawIndex?: (count: number) => number;
   isStageConnected: () => boolean;
   notify: () => void;
   revoke: (participantId: string, reason: Reset['reason'], ended?: SessionView['endedReason']) => void;
@@ -113,7 +114,8 @@ export class Session {
   private revealUntil?: number;
   private failures = 0;
   private pause?: PauseState;
-  private result?: ResultView;
+  private result?: FinalResult;
+  private matchSeats = new Map<string, SeatIndex>();
   private endedReason?: SessionView['endedReason'];
 
   private timer: unknown;
@@ -185,6 +187,7 @@ export class Session {
       contentStatus: this.o.allowedContent.has('development') ? 'development' : 'approved',
       timings: this.o.timings,
       game: this.game,
+      extraLimit: this.game ? MAX_TIEBREAKS_BY_GAME[this.game] : undefined,
       rounds: this.game ? regularRoundCount(this.game, this.o.cardsCount) : undefined,
       revealUntil: this.phase === 'reveal' ? this.revealUntil : undefined,
       readyDeadlineAt: this.phase === 'ready' ? this.readyDeadlineAt : undefined,
@@ -490,6 +493,7 @@ export class Session {
   private startMatch(): void {
     const game = this.game!;
     this.clearTimer();
+    this.matchSeats = new Map(this.participants.map(p => [p.participantId, p.seat]));
     this.regularTotal = regularRoundCount(game, this.o.cardsCount);
     if (game === 'cards') {
       const eligible = this.o.engines.cards.entries().filter(entry => this.o.allowedContent.has(entry.status));
@@ -513,11 +517,14 @@ export class Session {
     const preference: Pool[] =
       mode === 'replacement' ? ['reserve', tiebreak ? 'tiebreak' : 'regular', tiebreak ? 'regular' : 'tiebreak']
       : tiebreak ? ['tiebreak', 'reserve', 'regular'] : ['regular', 'reserve'];
+    if (this.game === 'cards' && !this.drawCard) return this.resolutionFailed('missing-deck');
     const contentId = this.drawCard ? this.drawCard() : this.pick(preference);
-    if (!contentId) {
+    if (contentId === undefined) {
+      if (mode === 'tiebreak') return this.finishDraw('extra-content-exhausted');
       this.cancel('no-content');
       return;
     }
+    if (!contentId || this.usedContent.has(contentId)) return this.resolutionFailed('invalid-content');
     this.usedContent.add(contentId);
     const inPlay = tiebreak ? [...this.tiebreakGroup] : this.participants.map((p) => p.participantId);
     for (const p of this.participants) p.lastPoints = undefined;
@@ -528,7 +535,7 @@ export class Session {
       mode,
       tiebreak,
       number: tiebreak ? this.tiebreakDone + 1 : this.regularDone + 1,
-      of: tiebreak ? MAX_TIEBREAKS : this.regularTotal,
+      of: tiebreak ? MAX_TIEBREAKS_BY_GAME[this.game!] : this.regularTotal,
       inPlay,
       marks: {},
       answers: new Map(),
@@ -666,60 +673,102 @@ export class Session {
     if (lead) run.marks.flipEndsAt = now + lead;
     this.phase = 'reveal';
     this.revealUntil = now + lead + this.o.timings.revealHold;
-    this.setTimer(this.revealUntil - now, () => this.afterReveal());
+    this.setTimer(this.revealUntil - now, () => this.afterReveal(run));
     this.touch();
   }
 
-  private afterReveal(): void {
-    const run = this.challenge!;
+  private afterReveal(run: ChallengeRun): void {
+    if (this.phase !== 'reveal' || this.challenge !== run || !run.closed || run.invalidated || this.result) return;
     if (run.tiebreak) this.tiebreakDone++;
     else this.regularDone++;
+    if (this.regularDone < this.regularTotal) return this.prepareNext('regular');
 
-    if (this.stageOfRounds === 'regular') {
-      if (this.regularDone < this.regularTotal) return this.prepareNext('regular');
-      const all = this.participants.map((p) => p.participantId);
-      const leaders = this.leaders(all, (p) => p.score);
-      if (leaders.length === 1) return this.finalize(leaders[0]!);
-      // Only the tied leaders play extras; everyone else is out of contention.
-      this.stageOfRounds = 'tiebreak';
-      this.tiebreakGroup = leaders;
-      return this.prepareNext('tiebreak');
+    const ids = run.tiebreak ? this.tiebreakGroup : [...this.matchSeats.keys()];
+    const candidates = this.candidates(ids);
+    if (!candidates || run.inPlay.length !== ids.length || !ids.every(id => run.inPlay.includes(id))) {
+      return this.resolutionFailed('invalid-contenders');
     }
-    const leaders = this.leaders(this.tiebreakGroup, (p) => p.tiebreakScore);
-    if (leaders.length === 1) return this.finalize(leaders[0]!);
-    if (this.tiebreakDone >= MAX_TIEBREAKS) return this.finalize(null);
-    this.tiebreakGroup = leaders;
+    const points = (p: Participant) => run.tiebreak ? p.tiebreakScore : p.score;
+    const best = Math.max(...candidates.map(points));
+    const leaders = candidates.filter(p => points(p) === best);
+    if (leaders.length === 1) {
+      return this.finalize(leaders[0]!.seat, { method: run.tiebreak ? 'extra-score' : 'regular-score' });
+    }
+
+    this.stageOfRounds = 'tiebreak';
+    this.tiebreakGroup = leaders.map(p => p.participantId);
+    if (this.tiebreakDone >= MAX_TIEBREAKS_BY_GAME[run.game]) return this.finishDraw('extra-limit-reached');
     this.prepareNext('tiebreak');
   }
 
-  private leaders(ids: string[], value: (p: Participant) => number): string[] {
-    const scored = ids.map((id) => ({ id, v: value(this.participant(id)!) }));
-    const max = Math.max(...scored.map((s) => s.v));
-    return scored.filter((s) => s.v === max).map((s) => s.id);
+  // A seat orders the audit record. It never breaks a tie.
+  private candidates(ids: string[]): Participant[] | undefined {
+    if (ids.length < MIN_PLAYERS || ids.length > MAX_PLAYERS || new Set(ids).size !== ids.length) return;
+    const players: Participant[] = [];
+    for (const id of ids) {
+      const p = this.participant(id);
+      if (!p || this.matchSeats.get(id) !== p.seat || !SEATS.includes(p.seat)
+        || !Number.isSafeInteger(p.score) || p.score < 0 || !Number.isSafeInteger(p.tiebreakScore) || p.tiebreakScore < 0) return;
+      players.push(p);
+    }
+    if (new Set(players.map(p => p.seat)).size !== players.length) return;
+    return players.sort((a, b) => a.seat - b.seat);
   }
 
-  // ---------- result ----------
+  private resolutionFailed(problem: string): void {
+    console.error('competition resolution failed', { sessionId: this.sessionId, problem });
+    this.cancel('resolution-failed');
+  }
 
-  private finalize(winnerId: string | null): void {
+  private finishDraw(drawReason: DrawReason): void {
+    if (this.result || this.phase !== 'reveal') return;
+    const players = this.candidates(this.tiebreakGroup);
+    if (!players || this.regularTotal < 1 || this.regularDone !== this.regularTotal ||
+      this.stageOfRounds !== 'tiebreak' || !this.challenge?.closed || this.challenge.invalidated) {
+      return this.resolutionFailed('invalid-draw');
+    }
+    const seats = players.map(p => p.seat);
+    const candidateSeats: CandidateSeats = seats.length === 2 ? [seats[0]!, seats[1]!] : [seats[0]!, seats[1]!, seats[2]!];
+    let selectedIndex: number;
+    try {
+      selectedIndex = (this.o.finalDrawIndex ?? randomInt)(candidateSeats.length);
+    } catch {
+      return this.resolutionFailed('entropy-unavailable');
+    }
+    if (!Number.isInteger(selectedIndex) || selectedIndex < 0 || selectedIndex >= candidateSeats.length) {
+      return this.resolutionFailed('invalid-draw-index');
+    }
+    this.finalize(candidateSeats[selectedIndex]!, {
+      method: 'final-draw', candidateSeats: Object.freeze(candidateSeats), drawReason, selectedIndex,
+    });
+  }
+
+  private finalize(winnerSeat: SeatIndex, resolution: Resolution): void {
+    if (this.result || this.phase !== 'reveal') return;
     this.clearTimer();
-    const now = this.o.clock.now();
-    const winner = winnerId ? this.participant(winnerId) : undefined;
-    const scores: ResultView['scores'] = {};
-    const tiebreakScores: ResultView['tiebreakScores'] = {};
+    const scores: FinalResult['scores'] = {};
+    const tiebreakScores: FinalResult['tiebreakScores'] = {};
     for (const p of this.participants) {
       scores[p.seat] = p.score;
       if (this.tiebreakDone) tiebreakScores[p.seat] = p.tiebreakScore;
     }
-    this.result = {
-      resultId: randomUUID(),
+    let resultId: string;
+    try {
+      resultId = randomUUID();
+    } catch {
+      return this.resolutionFailed('result-id-unavailable');
+    }
+    this.result = Object.freeze({
+      resultId,
       game: this.game!,
-      winnerSeat: winner ? winner.seat : null,
-      technicalDraw: !winner,
+      winnerSeat,
+      resolution: Object.freeze(resolution),
+      technicalDraw: false,
       tiebreaksUsed: this.tiebreakDone,
-      scores,
-      tiebreakScores,
-      finalizedAt: now,
-    };
+      scores: Object.freeze(scores),
+      tiebreakScores: Object.freeze(tiebreakScores),
+      finalizedAt: this.o.clock.now(),
+    });
     // The winner is celebrated on the stage and the phones; then the round closes
     // and the next one opens by itself.
     this.phase = 'result';
@@ -804,7 +853,7 @@ export class Session {
         break;
       case 'reveal':
         this.phase = 'reveal';
-        this.afterReveal();
+        this.afterReveal(this.challenge!);
         break;
       case 'active':
         if (this.challenge?.invalidated) {
@@ -855,10 +904,12 @@ export class Session {
 
   private setTimer(ms: number, fn: () => void): void {
     this.clearTimer();
-    this.timer = this.o.clock.setTimeout(() => {
+    const timer = this.o.clock.setTimeout(() => {
+      if (this.timer !== timer) return;
       this.timer = undefined;
       fn();
     }, ms);
+    this.timer = timer;
   }
 
   private clearTimer(): void {

@@ -16,7 +16,7 @@ import { startServer } from '../server/http.ts';
 import { Station } from '../server/station.ts';
 import { lineParts, ramiroScene, VOICE } from '../src/i18n/ramiro.ts';
 import { UI } from '../src/i18n/ui.ts';
-import { CARDS_DEFAULT_COUNT, GAME_IDS, regularRoundCount } from '../src/shared/rules.ts';
+import { CARDS_DEFAULT_COUNT, GAME_IDS, MAX_TIEBREAKS_BY_GAME, regularRoundCount } from '../src/shared/rules.ts';
 import { SWEETS } from '../src/shared/sweets.ts';
 import { DEFAULT_TIMINGS } from '../src/shared/timings.ts';
 
@@ -91,13 +91,15 @@ async function rehearse(game, lang, secondLang, ending) {
   const allCards = game === 'cards' && process.argv.includes('--all-cards');
   const cardsCount = ending ? 1 : allCards ? CARDS_CATALOG.length : CARDS_DEFAULT_COUNT;
   let previous = new Set();
+  // A disrupted regular card, its replacement, then a single eligible extra.
+  const available = ending === 'exhausted' ? { ...catalog, cards: CARDS_CATALOG.slice(0,3) } : catalog;
   const station = new Station({
-    catalog: game ? catalog : { eyes: [], bancada: [], cards: [] }, cardsCount, stationKey: 'rehearsal', lang,
+    catalog: game ? available : { eyes: [], bancada: [], cards: [] }, cardsCount, stationKey: 'rehearsal', lang,
     allowedContent: new Set(['approved']),
-    ...(ending && { random: () => 0.99 }),
+    ...(ending && { random: () => 0.99, finalDrawIndex: () => 0 }), // exercise a long winner name on every surface
     clock: { ...systemClock, setTimeout: (fn, ms) => setTimeout(fn, ms).unref() },
     timings: { ...DEFAULT_TIMINGS, introHold: 900, leadIn: 350, eyesObserve: 450, eyesChange: 200,
-      eyesAnswer: 6500, cardsGuess: 15000, bancadaAssemble: 14000, cardsFlip: 450, revealHold: 3200, resultHold: 4500, nextRoundDelay: 950, ...(ending && { disconnectGrace: 250, resumeDelay: 450, introHold: 1600 }) },
+      eyesAnswer: 6500, cardsGuess: 15000, bancadaAssemble: 14000, cardsFlip: 450, revealHold: 3200, resultHold: 4500, nextRoundDelay: 950, ...(ending && { disconnectGrace: 250, resumeDelay: 450, introHold: 2600, leadIn: 1200, resultHold: 14000 }) },
   });
   station.openSession();
   const server = startServer(station, { port: 0, host: '127.0.0.1', staticRoot: root });
@@ -245,7 +247,7 @@ async function rehearse(game, lang, secondLang, ending) {
     await a.locator('#nickname').fill('X');
     await a.locator('button[type=submit]').click();
     await a.getByRole('alert').waitFor();
-    for (const [page, name] of [[a, 'María da Luz'], [b, 'Bruno']]) {
+    for (const [page, name] of [[a, ending ? 'María de la Vega' : 'María da Luz'], [b, 'Bruno']]) {
       await page.locator('#nickname').fill(name);
       await page.locator('button[type=submit]').click();
     }
@@ -267,6 +269,11 @@ async function rehearse(game, lang, secondLang, ending) {
       await c.locator('button[type=submit]').click();
       for (const [i, page] of [a,b,c].entries()) await page.getByRole('radio').nth(i).click();
       await stage.getByText(t.stage.ready.tie(1), { exact: true }).waitFor();
+      await stage.getByText(t.competition.policy(MAX_TIEBREAKS_BY_GAME.cards), { exact: false }).waitFor();
+      const clock = await stage.locator('section [data-size="normal"]').boundingBox();
+      const rail = await stage.locator('section ol').boundingBox();
+      assert(clock.y + clock.height < rail.y, 'intro clock clears the player rail');
+      if (process.env.REHEARSAL_SHOTS) await stage.screenshot({ path: join(process.env.REHEARSAL_SHOTS, 'intro-'+lang+'.png'), animations: 'disabled' });
       await a.locator('#guess').waitFor();
       const first = session.view('stage').session.challenge;
       await b.goto('about:blank');
@@ -290,24 +297,56 @@ async function rehearse(game, lang, secondLang, ending) {
         }
         await correct(a);
         await correct(b);
-        await c.getByRole('button', { name: UI.fr.cards.pass, exact: true }).click();
-        await c.getByText(UI.fr.outcome.outOfThis, { exact: true }).waitFor();
-        assert.equal(await c.locator('#guess').count(), 0);
-        for (let n = 1; n <= (ending === 'draw' ? 3 : 1); n++) {
+        const three = ending === 'draw-three';
+        const lottery = three || ending === 'draw' || ending === 'exhausted';
+        const extraCount = lottery && ending !== 'exhausted' ? MAX_TIEBREAKS_BY_GAME.cards : 1;
+        if (three) await correct(c);
+        else {
+          await c.getByRole('button', { name: UI.fr.cards.pass, exact: true }).click();
+          await c.getByText(UI.fr.outcome.outOfThis, { exact: true }).waitFor();
+          assert.equal(await c.locator('#guess').count(), 0);
+        }
+        for (let n = 1; n <= extraCount; n++) {
+          if (n === 1) {
+            await stage.locator('[aria-live="assertive"]').filter({ hasText: t.round.tiebreakOf(1, MAX_TIEBREAKS_BY_GAME.cards) }).waitFor();
+            if (process.env.REHEARSAL_SHOTS) await stage.screenshot({ path: join(process.env.REHEARSAL_SHOTS, 'extra-'+lang+'.png'), animations: 'disabled' });
+          }
           await a.locator('#guess').waitFor();
           assert.equal(session.view('stage').session.challenge.tiebreak, true);
-          if (ending === 'draw') await a.getByRole('button', { name: t.cards.pass, exact: true }).click();
+          if (lottery) await a.getByRole('button', { name: t.cards.pass, exact: true }).click();
           else await correct(a);
           await b.getByRole('button', { name: UI[secondLang].cards.pass, exact: true }).click();
+          if (three) await c.getByRole('button', { name: UI.fr.cards.pass, exact: true }).click();
         }
-        await stage.getByRole('heading', { name: ending === 'draw' ? t.stage.result.draw : 'María da Luz' }).waitFor();
-        assert.equal(session.view('stage').session.result.technicalDraw, ending === 'draw');
-        assert.equal(await stage.locator('li').filter({ hasText: 'Sol' }).locator('small').count(), 0);
-        assert(await stage.getByText('Sol', { exact: true }).evaluate(el =>
-          el.getBoundingClientRect().height <= parseFloat(getComputedStyle(el).lineHeight) + 1
-        ), 'a short name fits on one line in the third score column');
-        if (ending === 'draw') assert(!(await stage.getByText(/seguiram empatados/).innerText()).includes('Sol'));
-        if (process.env.REHEARSAL_SHOTS) await stage.screenshot({ path: join(process.env.REHEARSAL_SHOTS, ending+'.png'), animations: 'disabled' });
+        await eventually(() => session.phase === 'result', 'referee finalized');
+        const { result, seats } = session.view('stage').session;
+        const method = lottery ? 'final-draw' : 'extra-score';
+        assert.equal(result.resolution.method, method);
+        const winner = seats.find(p => p.seat === result.winnerSeat).nickname;
+        await stage.getByRole('heading', { name: winner, exact: true }).waitFor();
+        assert.equal(await stage.locator('li').filter({ hasText: 'Sol' }).locator('small').count(), three ? 1 : 0);
+        for (const [i, [page, locale]] of [[a,lang],[b,secondLang],[c,'fr']].entries()) {
+          const title = result.winnerSeat === i ? UI[locale].outcome.won : UI[locale].outcome.someoneWon(winner);
+          await page.getByRole('heading', { name: title }).waitFor();
+          await page.getByText(UI[locale].competition[method], { exact: true }).waitFor();
+          if (lottery) {
+            const reason = ending === 'exhausted' ? 'extra-content-exhausted' : 'extra-limit-reached';
+            assert.equal(result.resolution.drawReason, reason);
+            await page.getByText(UI[locale].competition[reason], { exact: false }).waitFor();
+          }
+        }
+        const actionBox = await stage.getByRole('button', { name: t.stage.result.next }).boundingBox();
+        const kickerBox = await stage.getByText(t.games.cards.name, { exact: true }).boundingBox();
+        assert(kickerBox.y >= 0 && actionBox.y + actionBox.height <= stage.viewportSize().height, 'result fits stage height');
+        if (lottery) {
+          assert.deepEqual(result.resolution.candidateSeats, three ? [0,1,2] : [0,1]);
+          await checkLines(stage, linesFor('final-draw'), true);
+          await checkLines(a, linesFor('final-draw'), false);
+        }
+        for (const [label, page] of [['stage',stage],['a',a],['b',b],['c',c]]) {
+          assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'horizontal overflow: '+label);
+          if (process.env.REHEARSAL_SHOTS) await page.screenshot({ path: join(process.env.REHEARSAL_SHOTS, [ending,lang,label].join('-')+'.png'), fullPage: true, animations: 'disabled' });
+        }
         await stage.getByRole('button', { name: t.stage.result.next }).click();
       }
       await eventually(() => station.session !== session, 'next lobby after '+ending);
@@ -516,7 +555,14 @@ try {
       await rehearse(game, stageLanguage, languages[(second + pass) % 4]);
     }
   }
-  for (const ending of ['win','draw','abandon']) await rehearse('cards','pt','en',ending);
+  const extraLanguages = process.env.REHEARSAL_LANGS?.split(',') ?? (passes === 4 ? languages : ['pt']);
+  for (const locale of extraLanguages) {
+    const other = languages[(languages.indexOf(locale) + 2) % 4];
+    await rehearse('cards',locale,other,locale === 'es' || locale === 'fr' ? 'draw-three' : 'draw');
+  }
+  if (extraLanguages.includes('pt')) {
+    for (const ending of ['win','exhausted','abandon']) await rehearse('cards','pt','en',ending);
+  }
   assert.deepEqual(errors, []);
 } finally {
   await browser?.close();

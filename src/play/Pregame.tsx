@@ -178,6 +178,7 @@ export function ReadyCheck({ session, now }: { session: SessionView; now: number
         <p className={pre.introRule}>
           <span>{copy.rounds(session.rounds ?? 0)}</span>
           <span>{copy.scoring}</span>
+          {session.extraLimit && <span>{t.competition.policy(session.extraLimit)}</span>}
         </p>
       </section>
       {/* No second confirmation: the vote was it. How to play, then the match starts by itself. */}

@@ -28,7 +28,7 @@ export function EyesControl({ session, you, now, send }: { session: SessionView;
   const header = (
     <p className={styles.folio}>
       <span>{t.games.eyes.name}</span>
-      <span>{challenge.tiebreak ? t.round.tiebreak(challenge.number) : t.round.of(t.games.eyes.unit, challenge.number, challenge.of)}</span>
+      <span>{challenge.tiebreak ? t.round.tiebreakOf(challenge.number, challenge.of) : t.round.of(t.games.eyes.unit, challenge.number, challenge.of)}</span>
     </p>
   );
 

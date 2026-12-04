@@ -2,7 +2,7 @@ import { verdictVisible } from '../shared/reveal.ts';
 import { ramiroScene } from '../i18n/ramiro.ts';
 import { Bubble } from '../ui/Speech.tsx';
 import type { CSSProperties } from 'react';
-import { useLang, useT } from '../i18n/lang.tsx';
+import { listNames, useLang, useT } from '../i18n/lang.tsx';
 import type { Dict } from '../i18n/ui.ts';
 import { Ramiro } from '../art/Ramiro.tsx';
 import { GAME_SURFACE } from '../copy.ts';
@@ -99,7 +99,8 @@ export function Match({ session, now }: { session: SessionView; now: number }) {
       {leadIn > 0 && (
         <div className={styles.leadIn} aria-live="assertive">
           <div className={styles.countdown} data-extra={challenge.tiebreak || undefined}>
-            {challenge.tiebreak && <span className={styles.extra}>{t.round.tiebreak(challenge.number)}</span>}
+            {challenge.tiebreak && <span className={styles.extra}>{t.round.tiebreakOf(challenge.number, challenge.of)}</span>}
+            {challenge.tiebreak && <span>{t.outcome.tiebreakBetween(listNames(session.seats.filter(s => s.inPlay).map(s => s.nickname), t))}</span>}
             <span key={leadIn} className={styles.leadNumber}>{leadIn}</span>
           </div>
         </div>

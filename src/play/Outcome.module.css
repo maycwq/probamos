@@ -79,3 +79,9 @@
   flex: 1;
   min-height: 0;
 }
+
+.scorePoints small {
+  display: block;
+  font: 700 14px/1.25 var(--font);
+}
+.result[data-lottery], .result[data-lottery] .resultTitle { animation: none; }

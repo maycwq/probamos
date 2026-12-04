@@ -246,16 +246,24 @@ export interface PauseView {
   replacementsLeft: number;
 }
 
-export interface ResultView {
+export type DrawReason = 'extra-limit-reached' | 'extra-content-exhausted';
+export type CandidateSeats = readonly [SeatIndex, SeatIndex] | readonly [SeatIndex, SeatIndex, SeatIndex];
+export type Resolution =
+  | { method: 'regular-score' | 'extra-score' }
+  | { method: 'final-draw'; candidateSeats: CandidateSeats; selectedIndex: number; drawReason: DrawReason };
+
+interface ScoreRecord {
   resultId: string;
   game: GameId;
-  winnerSeat: SeatIndex | null;
-  technicalDraw: boolean;
   tiebreaksUsed: number;
   scores: Partial<Record<SeatIndex, number>>;
   tiebreakScores: Partial<Record<SeatIndex, number>>;
   finalizedAt: number;
 }
+
+export type FinalResult = ScoreRecord & { winnerSeat: SeatIndex; technicalDraw: false; resolution: Resolution };
+// A separately deployed older referee may still send a terminal tie.
+export type ResultView = FinalResult | (ScoreRecord & { winnerSeat: SeatIndex | null; technicalDraw: boolean; resolution?: never });
 
 export interface SessionView {
   sessionId: string;
@@ -277,12 +285,14 @@ export interface SessionView {
   game?: GameId;
   /** Regular rounds of the selected game (cards is configurable). */
   rounds?: number;
+  /** Present when the referee supports the final draw policy. */
+  extraLimit?: number;
   challenge?: ChallengeView;
   revealUntil?: number;
   pause?: PauseView;
   result?: ResultView;
   /** 'gone': someone (or the stage) didn't come back before the pause gave up. */
-  endedReason?: 'closed' | 'participant-left' | 'gone' | 'failures' | 'no-content';
+  endedReason?: 'closed' | 'participant-left' | 'gone' | 'failures' | 'no-content' | 'resolution-failed';
 }
 
 export interface YouView {

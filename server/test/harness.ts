@@ -1,6 +1,7 @@
 // Drives a real Station with a manual clock and in-process connections, so tests
 // go through the same routing, credentials and views as the WebSocket server.
 
+import type { ContentCatalog } from '../content/types.ts';
 import { ManualClock } from '../clock.ts';
 import { BANCADA_CATALOG } from '../content/bancada.ts';
 import { CARDS_CATALOG } from '../content/cards.ts';
@@ -78,12 +79,13 @@ export class TestClient {
   }
 }
 
-export function setup(options: { emptyCatalog?: boolean; approvedOnly?: boolean; cardsCount?: number; seed?: number; publicUrl?: string | null; stageOrigin?: string } = {}) {
+export function setup(options: { catalog?: ContentCatalog; finalDrawIndex?: (count: number) => number; emptyCatalog?: boolean; approvedOnly?: boolean; cardsCount?: number; seed?: number; publicUrl?: string | null; stageOrigin?: string } = {}) {
   const clock = new ManualClock();
   const station = new Station({
     timings: T,
     cardsCount: options.cardsCount ?? 5,
-    catalog: options.emptyCatalog ? { eyes: [], bancada: [], cards: [] } : { eyes: EYES_CATALOG, bancada: BANCADA_CATALOG, cards: CARDS_CATALOG },
+    finalDrawIndex: options.finalDrawIndex,
+    catalog: options.catalog ?? (options.emptyCatalog ? { eyes: [], bancada: [], cards: [] } : { eyes: EYES_CATALOG, bancada: BANCADA_CATALOG, cards: CARDS_CATALOG }),
     allowedContent: new Set(options.approvedOnly ? ['approved'] : ['approved', 'development']),
     clock,
     stationKey: KEY,

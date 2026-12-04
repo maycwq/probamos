@@ -39,6 +39,9 @@ export const VOICE = {
       "todo mundo acertou o verbo. o dicionário veio só pela sobremesa.",
       "o verbo foi unanimidade. posso devolver a lupa ao dicionário."
     ],
+    "final-draw": [
+      "minha balança pediu uma segunda opinião. a segunda balança também empatou!"
+    ],
     "win-extra": [
       "foi preciso desempate. tragam o prato de gala. o outro prato de gala!"
     ],
@@ -212,6 +215,9 @@ export const VOICE = {
       "pleno de significados. el diccionario se queda a merendar.",
       "todos a una. mi diccionario de gala se queda sin discurso."
     ],
+    "final-draw": [
+      "que conste en acta: hasta el fiel de mi balanza se ha declarado neutral."
+    ],
     "win-extra": [
       "¡después del desempate! sacad la vajilla buena. la buena de verdad."
     ],
@@ -383,6 +389,9 @@ export const VOICE = {
     "cards-all": [
       "everyone got the verb. my dictionary is here purely for the cake.",
       "a clean sweep. my dictionary can take the afternoon off."
+    ],
+    "final-draw": [
+      "i weighed the crumbs. even the crumbs demanded a second opinion."
     ],
     "win-extra": [
       "after a tiebreak! fetch the good china. no, the other good china."
@@ -556,6 +565,9 @@ export const VOICE = {
     "cards-all": [
       "tout le monde a trouvé. mon dictionnaire est venu pour le goûter.",
       "tout juste, partout. mon dictionnaire referme son éventail."
+    ],
+    "final-draw": [
+      "ma balance refuse de trancher. mon couteau aussi. quelle solidarité !"
     ],
     "win-extra": [
       "après le départage ! sortez le grand plat. celui qui a son propre placard."
@@ -770,8 +782,8 @@ export function ramiroScene(lang: Lang, session: SessionView, scene: Scene, you?
     if (!session.result || session.phase !== 'result') return null;
     if (now >= session.result.finalizedAt + 12_000) return null;
     const won = !you || session.result.winnerSeat === you.seat;
-    cue = session.result.technicalDraw ? 'draw' : won && session.result.tiebreaksUsed ? 'win-extra' : won ? `win-${game}` : `lost-${game}`;
-    act = cue === 'draw' ? 'doubt' : won ? 'victory' : 'encourage';
+    cue = session.result.resolution?.method === 'final-draw' ? 'final-draw' : session.result.technicalDraw ? 'draw' : won && session.result.tiebreaksUsed ? 'win-extra' : won ? `win-${game}` : `lost-${game}`;
+    act = cue === 'draw' || cue === 'final-draw' ? 'doubt' : won ? 'victory' : 'encourage';
   } else {
     if (session.phase !== 'closed' && session.phase !== 'result') return null;
     cue = `farewell-${game}`; act = 'approve';

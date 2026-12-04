@@ -19,7 +19,7 @@ The 03, 05, 06 and 07 pages supply the official drawings, voice, application rul
 | Bench reveal | Stage order tickets land; phone receives its own count | 2 | One complete order and a whole table of complete orders get distinct reactions. A partial arrangement earns visible positive points and a count. Zero correct, an empty submission and an absent submission have appropriate functional feedback. |
 | Card reveal | Stage and phone reach the referee's flip timestamp | 2 | The meaning and illustration lead. The host can react to the specific verb or recognize a unanimous discovery. Wrong text stays private. A person who passed still sees the meaning. |
 | Tiebreak or replacement | Existing countdown and folio | 0 | The extra has a labeled countdown. Only the tied leaders can act. A replacement keeps its round number and identifies itself in the folio. Recovery remains quiet. |
-| Winner or technical draw | Server finalizes a result | 3 | The proscenium, name and verdict lead. A win after an extra gets its own line. A draw names the tied finalists. The aside finishes after 12 seconds; the score and next-game action stay available. A losing phone gets a quieter acknowledgment. |
+| Winner by points or final draw | Server finalizes a result | 3 | The proscenium, name and verdict lead. A win after an extra gets its own line. A final draw names the tied finalists and gives its reason, equal chances and winning seat together. Ramiro reacts to the tie without grading the finalists. The aside finishes after 12 seconds; the score and next-game action stay available. A losing phone gets a quieter acknowledgment. |
 | End or interruption | Successful close vs. cancel, disconnect or load failure | 1 or 0 | The display, the order or the dictionary closes its own story. Faults explain recovery. The new-table button on the final score can bring the next group in immediately. The unattended station still reopens by itself. |
 
 ## Presentation and localization
@@ -37,7 +37,7 @@ Buttons, scores, accessible names and errors use functional language. Editorial 
 
 ## Verification and field review
 
-`npm run test:browser -- --all-languages` exercises all three games in each language plus three-seat endings. `REHEARSAL_SHOTS` selects an existing output directory. `REHEARSAL_LANGS=pt,es` can select stage languages within the full matrix. `--extras-only` runs the tied vote, replacement, win, draw and abandonment fixtures. The ordinary fixture uses five cards. The three-seat fixture uses one regular card to reproduce extras on a short clock.
+`npm run test:browser -- --all-languages` exercises all three games in each language plus three-seat endings. `REHEARSAL_SHOTS` selects an existing output directory. `REHEARSAL_LANGS=pt,es` can select stage languages within the full matrix. `--extras-only` runs the tied vote, replacement, extra-score win, final draw, exhausted extra content and abandonment fixtures. Add `--all-languages` to rehearse both two- and three-finalist draws across all four languages. The ordinary fixture uses five cards. The three-seat fixture uses one regular card to reproduce extras on a short clock.
 
 Browser checks cover 320 × 568, 375 × 667 and 390 × 844 phones and 1366 × 768 and 1920 × 1080 stages. They use real WebSockets, independent browser contexts, keyboard input, focus return, reduced motion, delayed receipts and delayed or failed artwork. The projection crop, touch keyboard, camera, actual speech output and the comic timing at fair noise levels still require physical rehearsal.
 

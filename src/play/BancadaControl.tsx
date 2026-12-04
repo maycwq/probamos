@@ -171,7 +171,7 @@ export function BancadaControl({ session, you, now, send }: { session: SessionVi
   const header = (
     <p className={styles.folio}>
       <span>{t.games.bancada.name}</span>
-      <span>{challenge.tiebreak ? t.round.tiebreak(challenge.number) : t.round.of(t.games.bancada.unit, challenge.number, challenge.of)}</span>
+      <span>{challenge.tiebreak ? t.round.tiebreakOf(challenge.number, challenge.of) : t.round.of(t.games.bancada.unit, challenge.number, challenge.of)}</span>
     </p>
   );
 

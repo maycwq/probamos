@@ -5,7 +5,7 @@ import { Marker } from '../art/Marker.tsx';
 import { RAMIRO, ramiroUrl } from '../art/Ramiro.tsx';
 import { Awning } from '../art/scene/parts.tsx';
 import { Contact } from '../art/scene/room.tsx';
-import { listNames, useLang, useT } from '../i18n/lang.tsx';
+import { drawExplanation, listNames, useLang, useT } from '../i18n/lang.tsx';
 import type { Command, Reply, SessionView } from '../shared/protocol.ts';
 import type { SeatIndex } from '../shared/seats.ts';
 import styles from './Result.module.css';
@@ -92,27 +92,30 @@ export function Result({ session, send, online, now }: { now: number; session: S
   const r = t.stage.result;
   const performance = ramiroScene(lang, session, 'result', undefined, now);
   const winner = result.winnerSeat !== null ? session.seats.find((s) => s.seat === result.winnerSeat) : undefined;
+  const explanation = drawExplanation(session, t);
+  const longName = winner && Array.from(winner.nickname).length > 10;
   const finalists = session.seats.filter(s => s.inPlay);
   const bestExtra = Math.max(...finalists.map(s => s.tiebreakScore));
   const tiedSeats = finalists.filter(s => s.tiebreakScore === bestExtra);
   const regularLead = Math.max(...session.seats.map(s => s.score));
 
   return (
-    <section className={styles.result} data-draw={result.technicalDraw ? '' : undefined} aria-label={r.aria}>
-      <RamiroStage host={winner ? 'victory' : 'doubt'} />
+    <section className={styles.result} data-lottery={explanation ? '' : undefined} data-draw={result.technicalDraw ? '' : undefined} aria-label={r.aria}>
+      <RamiroStage host={explanation || !winner ? 'doubt' : 'victory'} />
       <div className={styles.copy}>
         <p className={styles.kicker}>{t.games[result.game].name}</p>
         {winner ? (
           <>
+            {explanation && <p className={styles.explanation}>{explanation}</p>}
             <div className={styles.winner}>
               <Marker seat={winner.seat} size="100%" />
-              <h1 className={`${styles.name} ${styles.pop}`} data-long={Array.from(winner.nickname).length > 10 || undefined} aria-label={winner.nickname}>
-                {[...winner.nickname].map((ch, i) => (
+              <h1 className={`${styles.name} ${styles.pop}`} data-long={longName || undefined} aria-label={winner.nickname}>
+                {explanation || longName ? winner.nickname : [...winner.nickname].map((ch, i) => (
                   <span key={i} aria-hidden="true" style={{ '--i': i, '--tilt': `${[-2, 1.5, -1, 2, -1.5][i % 5]}deg` } as CSSProperties}>{ch === ' ' ? '\u00a0' : ch}</span>
                 ))}
               </h1>
             </div>
-            <p className={styles.verdict}>{r.won}{result.tiebreaksUsed ? r.inTiebreak(result.tiebreaksUsed) : ''}.</p>
+            <p className={styles.verdict}>{result.resolution ? t.competition[result.resolution.method] : r.won + (result.tiebreaksUsed ? r.inTiebreak(result.tiebreaksUsed) : '') + '.'}</p>
             <Bubble intensity={performance?.intensity} eventId={performance?.id} line={performance?.line ?? ''} tail="left" className={styles.bubble} delay={1300} />
           </>
         ) : (

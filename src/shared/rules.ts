@@ -1,4 +1,4 @@
-// Product rules from the official spec (Figma, 07 · game experience).
+// Competition rules from Figma 07 and the amendments in docs/product-decisions.md.
 // These are not operational settings: changing one changes the competition.
 
 export const GAME_IDS = ['eyes', 'bancada', 'cards'] as const;
@@ -13,7 +13,7 @@ export const BANCADA_ASSEMBLIES = 2;
 /** Default from the spec; operators may change it (CARDS_COUNT) without changing the mechanic. */
 export const CARDS_DEFAULT_COUNT = 5;
 
-export const MAX_TIEBREAKS = 3;
+export const MAX_TIEBREAKS_BY_GAME: Readonly<Record<GameId, number>> = { eyes: 3, bancada: 1, cards: 2 };
 /** Challenge replacements after failures; the next relevant failure cancels the session. */
 export const MAX_REPLACEMENTS = 2;
 

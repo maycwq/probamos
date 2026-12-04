@@ -67,6 +67,21 @@ When an open point is decided, move it to the decided list. When a decision chan
 
 ### result
 
+#### one winner per completed competition · 4 December 2026
+
+The highest regular total wins (`regular-score`). Only joint leaders play extras in the same game, against the same challenge and deadline. Ojos allows three extra observations, bancada one assembly, and cards two guesses. An assembly lasts 75 seconds and offers four scoring positions. The shorter one-point challenges allow more attempts. Scoring, accepted synonyms and the value of drafts at the deadline stay the same. Receipt time and order of confirmation have no competitive value.
+
+Extra points accumulate separately. After each valid extra the referee keeps only those still level at the highest extra total among its contenders. A sole leader wins by `extra-score`. With two or three still tied at the limit, the referee draws once by `crypto.randomInt(count)`. If a complete regular competition has exhausted the eligible unused extra content, it draws immediately among the remaining joint leaders. The draw confers equal chances. Seat order only maps a random index to a person.
+
+A result stores its ID, decision time, winner, method and both scores. A `final-draw` also records the ordered candidate seats, selected index and reason (`extra-limit-reached` or `extra-content-exhausted`). The same immutable in-memory record feeds the stage, phones and reconnects. It contains no token. This provides an internal decision trace. Independent verification against the referee itself would require a separate entropy commitment and reveal protocol.
+
+**Termination.** At most three people enter. The candidate set can only shrink and every scored extra consumes one of the finite attempts. On exhaustion, an integer in the range of a validated, nonempty candidate list identifies exactly one winner. This guarantee assumes a functioning referee. An incomplete regular match, abandonment, expired pause, excessive interruptions or a failed replacement may cancel the competition. An invalid finalist set or failure of secure selection cancels with `resolution-failed`. A disrupted open challenge consumes no attempt and awards no points.
+
+**Separate deployments.** An updated referee advertises `extraLimit` in game snapshots. An updated client shows the policy only when advertised and can display a legacy result, including a genuine old terminal tie. New results always include a winning seat and `technicalDraw: false` for older clients. An old client cannot explain a final draw, so update the frontend first, refresh the stage, and let existing rounds finish before switching the WebSocket referee. A server restart loses its in-memory sessions. There is no database migration.
+
+**Handoff.** In Figma page 07, the three modality rules, state transitions, result entity, scoring and acceptance scenarios still describe the superseded terminal tie. Update those sections in the next design handoff. On the new clients the result snapshot reveals the reason, equal chances and winner together. No device runs a second reveal clock.
+
+
 - **Every result closes itself after `resultHold`** (60 s) so borrowed phones are freed, and the next round opens `nextRoundDelay` (8 s) later. The winner's name is on the stage for the whole time, which is what the stand needs to hand anything over.
 - **Ramiro never promises a prize.** His lines talk about the game and the curiosity; the result stage has no alfajor on a pedestal. Whatever the stand gives is the stand's call.
 
@@ -109,7 +124,7 @@ Taken further, the review's direction leaves nobody to operate the game at all: 
 
 - Approved derived variants for ojos: at least six regular challenges, extras and reserves, with legibility tested at the stand's real distance.
 - Two validated bancada compositions plus extras, tested on 320 to 390 px phones.
-- Review Portuguese meanings and accepted whole-answer variants for all 32 illustrated verbs. For event readiness approve enough distinct entries for the regular hand, three tiebreaks and two replacements.
+- Review Portuguese meanings and accepted whole-answer variants for all 32 illustrated verbs. For event readiness approve enough distinct entries for the regular hand, two extra cards and two replacements.
 - Real durations for every parameter in `TIMINGS`, measured with visitors.
 - Rooms for an open internet version: each stage with its own round and join code, no station key.
 - Whether the project is non-commercial in the sense of Vercel's Hobby terms (see `docs/hosting.md`).

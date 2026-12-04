@@ -43,6 +43,7 @@ export function Ready({ session, now }: { session: SessionView; now: number }) {
         <p className={styles.rule}>{copy.rule}</p>
         <p className={styles.scoring}>
           {copy.rounds(rounds)} · {copy.scoring}
+          {session.extraLimit && <><br />{t.competition.policy(session.extraLimit)}</>}
         </p>
         <div className={styles.confirm}>
           <p className={styles.confirmText}>{t.stage.ready.confirm}</p>

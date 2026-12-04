@@ -74,5 +74,5 @@ Every move above has a still equivalent on the same schedule: poses swap without
 | countdown | each second lands with a small anticipation; the digit then softens from `ROND` 0 to 100 as the second runs out; tabular figures | `src/stage/Match.module.css` |
 | scores | a new score bumps (0.88 → 1.12 → 1) and softens for a beat | `src/stage/SeatRail.module.css` |
 | chosen game | its name arrives from ExtraLight to Black | `src/stage/Ready.module.css` |
-| winner | the name in Allo's celebratory voice: Black, `ROND` 100, two flat palette layers behind, letters landing one by one at slightly different angles | `src/stage/Result.module.css` |
+| winner | the name in Allo's celebratory voice: Black, `ROND` 100, two flat palette layers behind, letters landing one by one at slightly different angles for short merit winners. A final draw shows the complete name and marker immediately on both screens. Long names wrap by word | `src/stage/Result.module.css` |
 | language choice | the chosen greeting swells from Light to Black and softens a little, with a check beside it | `src/play/LangChoice.module.css` |

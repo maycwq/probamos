@@ -10,7 +10,7 @@ import { createEyesEngine } from '../server/games/eyes.ts';
 import { createBancadaEngine } from '../server/games/bancada.ts';
 import { createCardsEngine } from '../server/games/cards.ts';
 import type { ContentStatus } from '../src/shared/protocol.ts';
-import { CARDS_DEFAULT_COUNT, GAME_IDS, regularRoundCount } from '../src/shared/rules.ts';
+import { CARDS_DEFAULT_COUNT, GAME_IDS, MAX_TIEBREAKS_BY_GAME, regularRoundCount } from '../src/shared/rules.ts';
 
 const development = process.argv.includes('--development');
 const allowed = new Set<ContentStatus>(development ? ['approved', 'development'] : ['approved']);
@@ -23,11 +23,11 @@ console.log(development ? 'Local rehearsal policy: development content admitted.
 for (const game of GAME_IDS) {
   const entries = engines[game].entries();
   const regular = regularRoundCount(game, cardsCount);
-  const counts = poolCounts(entries, allowed, regular);
+  const counts = poolCounts(entries, allowed, game, regular);
   const pools = preparedPools(counts, game, cardsCount);
   const supply = game === 'cards'
-    ? `${entries.filter(entry => allowed.has(entry.status)).length} shared verbs for ${regular} regular, up to 3 tiebreaks and 2 replacements`
-    : `regular ${counts.regular}/${regular}, tiebreak ${counts.tiebreak}/3, reserve ${counts.reserve}/2`;
+    ? `${entries.filter(entry => allowed.has(entry.status)).length} shared verbs for ${regular} regular, up to ${MAX_TIEBREAKS_BY_GAME[game]} tiebreaks and 2 replacements`
+    : `regular ${counts.regular}/${regular}, tiebreak ${counts.tiebreak}/${MAX_TIEBREAKS_BY_GAME[game]}, reserve ${counts.reserve}/2`;
   console.log(`${game}: ${eligible.includes(game) ? 'can start' : 'blocked'}; ${supply}`);
   ready &&= pools;
 }

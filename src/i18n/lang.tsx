@@ -1,4 +1,5 @@
 import { createContext, useContext, type ReactNode } from 'react';
+import type { SessionView } from '../shared/protocol.ts';
 import { UI, type Dict } from './ui.ts';
 
 export type Lang = 'pt' | 'es' | 'en' | 'fr';
@@ -40,6 +41,14 @@ export function useT(): Dict {
 export function listNames(names: string[], t: Dict): string {
   if (names.length <= 1) return names[0] ?? '';
   return `${names.slice(0, -1).join(', ')} ${t.common.and} ${names.at(-1)}`;
+}
+
+/** Both surfaces describe the recorded finalists, even when the last challenge included other seats. */
+export function drawExplanation(session: SessionView, t: Dict): string | undefined {
+  const resolution = session.result?.resolution;
+  if (resolution?.method !== 'final-draw') return;
+  const names = resolution.candidateSeats.map(seat => session.seats.find(p => p.seat === seat)!.nickname);
+  return t.competition.finalists(listNames(names, t)) + ' ' + t.competition[resolution.drawReason];
 }
 
 /** Spoken position of a bancada slot, for screen readers and announcements. */
