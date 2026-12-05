@@ -282,7 +282,7 @@ export function BancadaControl({ session, you, now, send, playing = true }: { se
       )}
 
       {committed ? (
-        <Committed session={session} you={you} title={t.bancada.committed} detail={t.bancada.committedText} />
+        <Committed session={session} you={you} now={now} title={t.bancada.committed} detail={t.bancada.committedText} />
       ) : playing && started ? (
         <>
           <DraftStatus {...delivery} closed={closed} arrangement={arrangement} />

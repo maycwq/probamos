@@ -1,4 +1,4 @@
-import { SpeechAvailable } from '../ui/Speech.tsx';
+import { RamiroRoom, SpeechAvailable } from '../ui/Speech.tsx';
 import { useEffect, useRef, useState } from 'react';
 import { Marker } from '../art/Marker.tsx';
 import { useAssetAck } from '../net/preload.ts';
@@ -165,7 +165,7 @@ export function Play() {
       screenBody = <Voting session={session} you={you} now={now} send={station.send} />;
       break;
     case 'ready':
-      screenBody = <ReadyCheck session={session} now={now} />;
+      screenBody = <ReadyCheck session={session} you={you} now={now} />;
       break;
     case 'preparing':
     case 'active':
@@ -189,7 +189,7 @@ export function Play() {
   }
 
   return (
-    <LangProvider lang={lang}><SpeechAvailable.Provider value={station.status === 'open'}><div className={styles.phone} data-color={marker.color}>
+    <LangProvider lang={lang}><SpeechAvailable.Provider value={station.status === 'open'}><RamiroRoom.Provider value={view.room?.code}><div className={styles.phone} data-color={marker.color}>
       <header className={styles.identity}>
         <Marker seat={you.seat} size={40} />
         <div className={styles.who}>
@@ -219,6 +219,6 @@ export function Play() {
           }}
         />
       )}
-    </div></SpeechAvailable.Provider></LangProvider>
+    </div></RamiroRoom.Provider></SpeechAvailable.Provider></LangProvider>
   );
 }

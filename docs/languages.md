@@ -1,6 +1,6 @@
 # languages
 
-¿probamos? speaks four languages: **español**, **português**, **english** and **français**. Functional text (instructions, controls, errors, scores) is plain and complete in the chosen language. Spanish mixes in only through Ramiro's voice: portunhol in Portuguese, Spanglish in English, fragnol in French, and no mixing at all in Spanish.
+¿probamos? speaks four languages: **español**, **português**, **english** and **français**. Functional text (instructions, controls, errors, scores) is plain and complete in the chosen language. Languages mix only in Ramiro's voice: portunhol in Portuguese, Spanglish in English, fragnol in French, and in Spanish the reverse, a Spaniard who brings back Portuguese words from Brazil.
 
 ## who chooses what
 
@@ -13,13 +13,15 @@ The server never sends text to phones or screens: it sends state, and rejections
 
 ## Ramiro's voice
 
-Lines live in `src/i18n/ramiro.ts`, apart from the functional copy (`src/i18n/ui.ts`), as the verbal identity's editorial contract asks ("comando funcional, fala narrativa opcional e palavra estudada devem ter campos diferentes").
+Event lines live in `src/i18n/ramiro-voice.ts` and his own asides in `src/i18n/ramiro-talk.ts`, apart from the functional copy (`src/i18n/ui.ts`), as the verbal identity's editorial contract asks ("comando funcional, fala narrativa opcional e palavra estudada devem ter campos diferentes").
 
 - A welcome and introduction set the scene. The referee’s reveal opens the public reaction. In ojos he can name the sweet only after the change is public. In bancada he distinguishes a complete assembly from a partial one. Each known card has an action-specific line that waits for the flip to finish. A new verb uses a general kitchen line until an editor writes its performance.
 - Screens use the group outcome; so does a phone that is not playing (outside a tiebreak). A phone can react to its own locked answer, partial plate or empty attempt. Waiting for assets, solving the challenge and recovering from outages have no patter. The same session and challenge select the same line after a redraw. Consecutive rounds rotate through alternatives for the same cue.
 - Voices were written for the performance in each locale. For a complete plate the French chef can declare « Les douceurs sont en place. Vite, un cadre ! Cette table entre au musée. » For a card victory the English chef proposes a toast and produces the butter. The Spanish chef addresses the group with *pasad* or *habéis*. Keep the art and the locally intelligible punchline together in review.
 - He never carries an instruction and never mocks a miss. A miss gets the smallest line, after the result is already on screen.
-- Spanish inserts are marked `*like this*`: they are set in Allo Black, rounder, in rose, and tagged `lang="es"` for screen readers. They appear only where they add a reaction or a discovery (*¡Exacto!*, *¡Ahí está!*, *¡Pero bueno!*, *probar*, *satisfecho*), with the meaning clear from context.
+- Spanish inserts are marked `*like this*` and Portuguese inserts in a Spanish line `~like this~`: both are set in Allo Black, rounder, in rose, and tagged `lang="es-ES"` or `lang="pt-BR"` for screen readers. A `|` is a beat: the rest of the line appears a moment later.
+- The mix carries the joke or nothing: a false friend that changes the meaning (*propina*, *embarazada*, *exquisito*), an idiom taken literally, a word he is sure of and gets wrong. Never a word followed by its translation, never a stock exclamation dropped in for colour, at most one switch per line, and many lines with no switch at all. Each language gets the jokes that work in it: French and English have their own false friends and idioms instead of translations of the Portuguese ones.
+- How he decides when to speak on his own, what he remembers and how he avoids repeating himself is in [ramiro.md](ramiro.md).
 - The verbal identity page covers es-ES, pt-BR and English. French follows the same rules (*fragnol*) and **needs review by a native speaker** before the fair, as any new locale would.
 
 ## the cards game

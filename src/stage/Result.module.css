@@ -194,7 +194,14 @@
   font-weight: 700;
 }
 
-/* Ramiro's line, set in the column with its tail toward the stage he dances on. */
+/* Ramiro's line, set in the column with its tail toward the stage he dances on.
+   His lines come and go during the hold: the column keeps room for four lines, so
+   the name and the scores never move when he speaks or goes quiet. */
+.say {
+  display: flex;
+  min-height: calc(var(--u) * 1.6 * (4 * 1.25 + 1.33) + var(--u) * 1.6);
+}
+
 .bubble {
   align-self: flex-start;
   margin-top: calc(var(--u) * 1.6);

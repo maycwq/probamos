@@ -149,3 +149,32 @@
 /* A quiet aside lands as one phrase; save the longer cadence for the finale. */
 .bubble[data-intensity='1'] { --pace: 14ms; }
 .bubble[data-intensity='3'] { --pace: 65ms; }
+
+/* An aside leaves the way it came, a little quicker. */
+.bubble[data-leaving] {
+  animation: bubble-out 260ms var(--ease-out) both;
+}
+
+.bubble[data-leaving] .word,
+.bubble[data-leaving] .es {
+  animation: none;
+}
+
+@keyframes bubble-out {
+  to {
+    transform: translateY(0.3em) scale(0.94);
+    opacity: 0;
+  }
+}
+
+/* Where he talks on his own, his corner keeps the height of four lines: quiet or not, nothing below moves. */
+.phone[data-hold] {
+  min-height: calc(4 * 1.25 * 15px + 1.15em + 0.18em + var(--space-16));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bubble[data-leaving] {
+    animation: none;
+    opacity: 0;
+  }
+}

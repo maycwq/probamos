@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { lineParts, ramiroScene, VOICE } from '../../src/i18n/ramiro.ts';
+import { plainLine } from '../../src/i18n/ramiro-mind.ts';
 import { CARDS_CATALOG } from '../content/cards.ts';
 import { setup, T, TestClient } from './harness.ts';
 
@@ -11,7 +12,7 @@ describe('Ramiro follows the reveal', () => {
       expect(Object.keys(VOICE[lang]).sort()).toEqual(Object.keys(VOICE.es).sort());
       for (const options of Object.values(VOICE[lang])) {
         expect(new Set(options).size).toBe(options.length);
-        for (const line of options) expect(lineParts(line).map(part => part.text).join('')).toEqual(line.replaceAll('*', ''));
+        for (const line of options) expect(lineParts(line).map(part => part.text).join('')).toEqual(plainLine(line));
       }
     }
   });
@@ -124,7 +125,7 @@ describe('localized functional and optional text', () => {
       expect(t.stage.ready.tie(2)).toContain('2');
       expect(t.bancada.result(3,4)).toMatch(/3.*4/);
       for (const variants of Object.values(VOICE[lang])) for (const line of variants) {
-        expect(lineParts(line).every(part => !part.text.includes('*'))).toBe(true);
+        expect(lineParts(line).every(part => !/[*~|]/.test(part.text))).toBe(true);
         // English I and proper names retain their normal spelling.
         const words: string[] = line.match(/\p{L}+/gu) ?? [];
         expect(words.filter(word => word !== word.toLowerCase() && !['I','Ramiro','Migas','Spanish','Portuguese'].includes(word))).toEqual([]);

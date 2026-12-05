@@ -465,12 +465,15 @@
   }
 }
 
+/* Between the signature and Ramiro's head there is room for about three lines. The
+   bubble may use the wall up to the invitation column, and a longer line is set a
+   little smaller (--chars comes from the bubble) instead of growing into the signature. */
 .bubble {
   position: absolute;
   left: 6.5%;
   bottom: 67%;
-  max-width: 22%;
-  font-size: calc(var(--u) * 1.45);
+  max-width: calc(var(--crop-x) + var(--set-w) * .354 - 6.5% - var(--u) * 2.5);
+  font-size: calc(var(--u) * clamp(1.1, 1.45 - (var(--chars, 0) - 70) * .0052, 1.45));
   z-index: 2;
 }
 

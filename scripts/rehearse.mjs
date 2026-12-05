@@ -17,6 +17,8 @@ import { EYES_CATALOG } from '../server/content/eyes.ts';
 import { startServer } from '../server/http.ts';
 import { Hub } from '../server/hub.ts';
 import { lineParts, ramiroScene, VOICE } from '../src/i18n/ramiro.ts';
+import { plainLine } from '../src/i18n/ramiro-mind.ts';
+import { BITS, TALK } from '../src/i18n/ramiro-talk.ts';
 import { UI } from '../src/i18n/ui.ts';
 import { CARDS_DEFAULT_COUNT, GAME_IDS, MAX_TIEBREAKS_BY_GAME, regularRoundCount } from '../src/shared/rules.ts';
 import { SWEETS } from '../src/shared/sweets.ts';
@@ -48,8 +50,11 @@ async function checkLines(page, lines, stage) {
       const sample = words.querySelector('span');
       const wordClass = [...words.querySelectorAll('span')].find(el => !el.lang)?.className ?? sample.className;
       const accentClass = [...words.querySelectorAll('span')].find(el => el.lang)?.className ?? wordClass;
+      // The signature on the stage's reception wall: a bubble never grows into it.
+      const signature = stage ? document.querySelector('[class*="signature"]')?.getBoundingClientRect() : undefined;
       for (const parts of alternatives) {
         words.replaceChildren();
+        probe.style.setProperty('--chars', String(parts.map(part => part.text).join('').length));
         for (const part of parts) for (const token of part.text.split(/(\s+)/)) {
           if (!token.trim()) { words.append(token); continue; }
           const word = document.createElement('span');
@@ -65,7 +70,8 @@ async function checkLines(page, lines, stage) {
           const box = word.getBoundingClientRect();
           return box.left < rect.left - 1 || box.right > rect.right + 1 || box.bottom > rect.bottom + 1;
         });
-        if (outside || textOutside) return { line: words.textContent, box: rect.toJSON(), outside, textOutside };
+        const overSignature = !!signature && rect.top < signature.bottom && rect.bottom > signature.top && rect.right > signature.left && rect.left < signature.right;
+        if (outside || textOutside || overSignature) return { line: words.textContent, box: rect.toJSON(), outside, textOutside, overSignature };
       }
       return null;
     } finally {
@@ -76,6 +82,10 @@ async function checkLines(page, lines, stage) {
 }
 
 const linesFor = (...cues) => Object.values(VOICE).flatMap(dict => cues.flatMap(cue => dict[cue]));
+// Ramiro's own asides for a surface and some places (src/i18n/ramiro-talk.ts); a phone keeps the short ones.
+const talkFor = (surface, ...pools) => Object.values(TALK).flatMap(dict => Object.entries(dict)
+  .filter(([id, line]) => BITS[id].pools.some(pool => pools.includes(pool)) && (!BITS[id].surface || BITS[id].surface === surface) && (surface === 'stage' || plainLine(line).length <= 118))
+  .map(([, line]) => line));
 
 // A scenic column may sit in the middle of its panel. Its copy still reads from the left.
 async function checkEditorialCopy(page) {
@@ -250,7 +260,7 @@ async function rehearse(game, lang, secondLang, ending) {
     await stage.getByRole('heading', { name: t.stage.lobby.title }).waitFor();
     await stage.locator('[role="img"] svg').waitFor();
     await checkEditorialCopy(stage);
-    await checkLines(stage, linesFor('reception','lobby-one','lobby-pair'), true);
+    await checkLines(stage, [...linesFor('reception','lobby-one','lobby-pair'), ...talkFor('stage', 'room', 'back', 'left', 'silence')], true);
     if (game === 'eyes') {
       await stage.reload();
       await stage.locator('p[data-tail][data-seen]').waitFor();
@@ -558,17 +568,18 @@ async function rehearse(game, lang, secondLang, ending) {
           await checkLines(stage, publicLines, true);
           const privateCues = [game+'-empty', game+'-right', game+'-miss', 'locked-'+game];
           if (game === 'bancada') privateCues.push('bancada-part');
-          await checkLines(a, linesFor(...privateCues), false);
+          await checkLines(a, [...linesFor(...privateCues), ...talkFor('phone', 'locked', 'phone')], false);
         }
         if (n === 1 && !allCards && process.env.REHEARSAL_SHOTS) {
-          await bubble.locator('[aria-hidden="true"] span').last().evaluate(el => Promise.all(el.getAnimations().map(anim => anim.finished)));
-          for (const [label,page] of [['stage',stage],['phone',a]]) await page.screenshot({ path: join(process.env.REHEARSAL_SHOTS,[game,lang,label].join('-')+'.png'), fullPage: true });
+          // A line with a beat can still be arriving when the short rehearsal reveal ends: the picture shows it whole.
+          await bubble.waitFor();
+          for (const [label,page] of [['stage',stage],['phone',a]]) await page.screenshot({ path: join(process.env.REHEARSAL_SHOTS,[game,lang,label].join('-')+'.png'), fullPage: true, animations: 'disabled' });
         }
       }
       if (allCards) assert.equal(seen.size, 32);
       await a.getByRole('heading', { name: t.outcome.won }).waitFor();
-      await checkLines(stage, linesFor('win-'+game, 'win-extra', 'draw'), true);
-      await checkLines(a, linesFor('win-'+game, 'lost-'+game, 'draw', 'farewell-'+game), false);
+      await checkLines(stage, [...linesFor('win-'+game, 'win-extra', 'draw'), ...talkFor('stage', 'result')], true);
+      await checkLines(a, [...linesFor('win-'+game, 'lost-'+game, 'draw', 'farewell-'+game), ...talkFor('phone', 'result')], false);
       assert.equal(table().view().session.result.winnerSeat, 0);
       if (process.env.REHEARSAL_SHOTS) await stage.screenshot({ path: join(process.env.REHEARSAL_SHOTS, game+'-'+lang+'-result.png'), animations: 'disabled' });
       previous = seen;

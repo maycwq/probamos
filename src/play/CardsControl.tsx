@@ -153,7 +153,7 @@ export function CardsControl({ session, you, now, send, playing = true }: { sess
         </div>
         <Card data={data} started={started} />
         {committed && (
-          <Committed session={session} you={you} title={passed ? t.cards.passed : t.cards.committed} detail={passed ? t.cards.waitForFlip : t.cards.secret}>
+          <Committed session={session} you={you} now={now} title={passed ? t.cards.passed : t.cards.committed} detail={passed ? t.cards.waitForFlip : t.cards.secret}>
             {'guess' in committed && <p className={cards.yourGuess}>“{committed.guess}”</p>}
           </Committed>
         )}

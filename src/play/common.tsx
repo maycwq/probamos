@@ -2,6 +2,7 @@ import type { SessionView, YouView } from '../shared/protocol.ts';
 import { listNames, useLang, useT } from '../i18n/lang.tsx';
 import { ramiroScene } from '../i18n/ramiro.ts';
 import { PhoneLine } from '../ui/Speech.tsx';
+import { useRamiroTalk } from '../ui/useRamiroTalk.ts';
 import type { ReactNode } from 'react';
 import { TimeLeft } from '../ui/TimeLeft.tsx';
 import styles from './phone.module.css';
@@ -35,9 +36,15 @@ export function Waiting({
  * Sent and accepted are different things: this only appears once the server's
  * receipt is back. A small moment, a stamp: it never says whether the answer is right.
  */
-export function Committed({ title, detail, children, session, you }: { title: string; detail: string; children?: ReactNode; session: SessionView; you: YouView }) {
+export function Committed({ title, detail, children, session, you, now }: { title: string; detail: string; children?: ReactNode; session: SessionView; you: YouView; now?: number }) {
   const lang = useLang();
-  const performance = ramiroScene(lang, session, 'locked', you);
+  const base = ramiroScene(lang, session, 'locked', you);
+  // A long wait for the others (the counter, the cards) gets one more line; never about the answer.
+  const game = session.challenge?.data.game;
+  const deadline = session.challenge?.deadlineAt;
+  const talks = !!base && (game === 'bancada' || game === 'cards') && !!deadline && now !== undefined;
+  const talk = useRamiroTalk({ pace: 'locked', pool: 'locked', surface: 'phone', lang, scene: `locked:${session.challenge?.challengeId}:${lang}`, base, game, maxChars: 118, endsAt: talks ? Date.now() + deadline! - now! - 2_500 : undefined, enabled: talks });
+  const performance = talk.performance;
   return (
     <>
       <div className={common.stamp} role="status">
@@ -48,7 +55,7 @@ export function Committed({ title, detail, children, session, you }: { title: st
         {children}
         <p className={common.stampMeta}>{detail}</p>
       </div>
-      {performance && <PhoneLine {...performance} />}
+      {(performance || talks) && <PhoneLine act={performance?.act ?? 'wait'} line={performance?.line ?? ''} id={performance?.id} intensity={performance?.intensity} leaving={talk.leaving} hold={talks} />}
     </>
   );
 }

@@ -2,6 +2,7 @@ import { RadioGroup, radioTab } from '../ui/RadioGroup.tsx';
 import { useRef, useState } from 'react';
 import { ramiroScene } from '../i18n/ramiro.ts';
 import { PhoneLine } from '../ui/Speech.tsx';
+import { useRamiroTalk } from '../ui/useRamiroTalk.ts';
 import { useQr } from '../ui/useQr.ts';
 import { EmptySeat, Marker } from '../art/Marker.tsx';
 import { GAME_SURFACE } from '../copy.ts';
@@ -90,7 +91,11 @@ export function Lobby({ session, you, room, send }: { session: SessionView; you:
   const others = session.seats.filter((s) => s.participantId !== you.participantId);
   const t = useT();
   const lang = useLang();
-  const host = ramiroScene(lang, session, 'lobby');
+  const base = ramiroScene(lang, session, 'lobby', you);
+  // With a big screen watching, the screen is where he performs; alone, the phone is his stage.
+  const alone = !!room && room.screens === 0;
+  const talk = useRamiroTalk({ pace: 'phone', pool: 'phone', surface: 'phone', lang, scene: `phone:${room?.code}:${session.seats.length}:${lang}`, base, room: room?.code, seats: session.seats.length, maxChars: 118, enabled: alone && !editing });
+  const host = alone ? talk.performance : base;
   const nickMessage = (p: NonNullable<ReturnType<typeof checkNickname>['problem']>) => (p === 'too-short' ? t.nickname['too-short'](NICKNAME_MIN_GRAPHEMES) : p === 'too-long' ? t.nickname['too-long'](NICKNAME_MAX_GRAPHEMES) : t.nickname[p]);
 
   return (
@@ -151,7 +156,7 @@ export function Lobby({ session, you, room, send }: { session: SessionView; you:
       </ul>
       {others.length === 0 && <p className={styles.quiet}>{t.lobby.nobody}</p>}
       {room && session.seats.length < MAX_PLAYERS && room.open && <Invite room={room} seats={session.seats.length} />}
-      {host && <PhoneLine {...host} />}
+      {(host || alone) && <PhoneLine act={host?.act ?? 'wait'} line={host?.line ?? ''} id={host?.id} intensity={host?.intensity} leaving={alone && talk.leaving} hold={alone} />}
       {room && <ScreenNote room={room} />}
       {session.eligibleGames?.length === 0 ? <p role="status" className={styles.lead}>{t.delivery.unavailable} {t.delivery.unavailableDetail}</p> : session.seats.length >= MIN_PLAYERS ? (
         <div className={styles.actions}>
@@ -236,12 +241,12 @@ export function Voting({ session, you, now, send }: { session: SessionView; you:
   );
 }
 
-export function ReadyCheck({ session, now }: { session: SessionView; now: number }) {
+export function ReadyCheck({ session, you, now }: { session: SessionView; you: YouView; now: number }) {
   const game = session.game!;
   const t = useT();
   const lang = useLang();
   const copy = t.games[game];
-  const choice = ramiroScene(lang, session, 'choice');
+  const choice = ramiroScene(lang, session, 'choice', you);
   return (
     <main className={styles.screen}>
       {/* The chosen game takes the page: its color, its name, how to play it. */}

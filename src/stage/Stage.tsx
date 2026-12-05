@@ -1,4 +1,4 @@
-import { SpeechAvailable } from '../ui/Speech.tsx';
+import { RamiroRoom, SpeechAvailable } from '../ui/Speech.tsx';
 import { browserLang, isLang, LANG_TAG, LangProvider, type Lang } from '../i18n/lang.tsx';
 import { UI } from '../i18n/ui.ts';
 import { useEffect, useRef, useState } from 'react';
@@ -136,7 +136,7 @@ export function Stage() {
   }
 
   return (
-    <LangProvider lang={lang}><SpeechAvailable.Provider value={station.status === 'open'}><div className={styles.stage} lang={LANG_TAG[lang]}>
+    <LangProvider lang={lang}><SpeechAvailable.Provider value={station.status === 'open'}><RamiroRoom.Provider value={view?.room?.code}><div className={styles.stage} lang={LANG_TAG[lang]}>
       {scene}
       {station.status !== 'open' && session && session.phase !== 'lobby' && (
         <p className={styles.link} role="status">
@@ -144,6 +144,6 @@ export function Stage() {
         </p>
       )}
       {session?.contentStatus === 'development' && <p className={styles.devNote} data-reception={session.phase === 'lobby' || undefined}>{t.stage.devContent}</p>}
-    </div></SpeechAvailable.Provider></LangProvider>
+    </div></RamiroRoom.Provider></SpeechAvailable.Provider></LangProvider>
   );
 }

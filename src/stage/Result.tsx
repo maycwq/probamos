@@ -1,5 +1,6 @@
 import { ramiroScene } from '../i18n/ramiro.ts';
 import { Bubble } from '../ui/Speech.tsx';
+import { useRamiroTalk } from '../ui/useRamiroTalk.ts';
 import { useId, type CSSProperties } from 'react';
 import { Marker } from '../art/Marker.tsx';
 import { RAMIRO, ramiroUrl } from '../art/Ramiro.tsx';
@@ -90,7 +91,11 @@ export function Result({ session, now, room }: { now: number; session: SessionVi
   const t = useT();
   const lang = useLang();
   const r = t.stage.result;
-  const performance = ramiroScene(lang, session, 'result', undefined, now);
+  const line = ramiroScene(lang, session, 'result', undefined, now);
+  // After the result line, while people still look at the scores: an afterthought or two.
+  const talk = useRamiroTalk({ pace: 'result-stage', pool: 'result', surface: 'stage', lang, scene: `result:${session.sessionId}:${lang}`, base: line, room: room?.code, outcome: result.technicalDraw || result.resolution?.method === 'final-draw' ? 'draw' : 'won', startIn: Math.max(2_500, result.finalizedAt + 17_000 - now), endsAt: Date.now() + session.timings.resultHold - (now - result.finalizedAt) - 3_000 });
+  const performance = talk.performance;
+  const bubbleDelay = performance === line ? 1300 : 200;
   const winner = result.winnerSeat !== null ? session.seats.find((s) => s.seat === result.winnerSeat) : undefined;
   const explanation = drawExplanation(session, t);
   const longName = winner && Array.from(winner.nickname).length > 10;
@@ -116,7 +121,7 @@ export function Result({ session, now, room }: { now: number; session: SessionVi
               </h1>
             </div>
             <p className={styles.verdict}>{result.resolution ? t.competition[result.resolution.method] : r.won + (result.tiebreaksUsed ? r.inTiebreak(result.tiebreaksUsed) : '') + '.'}</p>
-            <Bubble intensity={performance?.intensity} eventId={performance?.id} line={performance?.line ?? ''} tail="left" className={styles.bubble} delay={1300} />
+            <div className={styles.say}><Bubble intensity={performance?.intensity} eventId={performance?.id} line={performance?.line ?? ''} leaving={talk.leaving} tail="left" className={styles.bubble} delay={bubbleDelay} /></div>
           </>
         ) : (
           <>
@@ -124,7 +129,7 @@ export function Result({ session, now, room }: { now: number; session: SessionVi
             <p className={styles.verdict}>
               {r.drawText(listNames(tiedSeats.map((s) => s.nickname), t))}
             </p>
-            <Bubble intensity={performance?.intensity} eventId={performance?.id} line={performance?.line ?? ''} tail="left" className={styles.bubble} delay={1300} />
+            <div className={styles.say}><Bubble intensity={performance?.intensity} eventId={performance?.id} line={performance?.line ?? ''} leaving={talk.leaving} tail="left" className={styles.bubble} delay={bubbleDelay} /></div>
           </>
         )}
 

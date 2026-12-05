@@ -6,6 +6,7 @@ import { FarewellPoster } from '../art/FarewellPoster.tsx';
 import type { Command, Reply, Reset, RoomView, SessionView, YouView } from '../shared/protocol.ts';
 import { useState } from 'react';
 import { Bubble } from '../ui/Speech.tsx';
+import { useRamiroTalk } from '../ui/useRamiroTalk.ts';
 import { RamiroStage } from '../stage/Result.tsx';
 import type { SeatIndex } from '../shared/seats.ts';
 import { pauseCopy } from '../stage/Pause.tsx';
@@ -35,7 +36,9 @@ export function Result({ session, you, now, room, send }: { session: SessionView
   const myScore = result.scores[you.seat as SeatIndex] ?? 0;
   const t = useT();
   const lang = useLang();
-  const performance = ramiroScene(lang, session, 'result', you, now);
+  const line = ramiroScene(lang, session, 'result', you, now);
+  const talk = useRamiroTalk({ pace: 'result-phone', pool: 'result', surface: 'phone', lang, scene: `result:${session.sessionId}:${lang}`, base: line, room: room?.code, outcome: result.technicalDraw || result.resolution?.method === 'final-draw' ? 'draw' : iWon ? 'won' : 'lost', maxChars: 118, startIn: Math.max(2_500, result.finalizedAt + 19_000 - now), endsAt: Date.now() + session.timings.resultHold - (now - result.finalizedAt) - 3_000 });
+  const performance = talk.performance;
   const [busy, setBusy] = useState<'again' | 'leave' | ''>('');
   const [error, setError] = useState('');
 
@@ -67,7 +70,7 @@ export function Result({ session, you, now, room, send }: { session: SessionView
       {/* Ramiro on his own little stage, the same drawing as the big screen's result. */}
       <div className={out.podium} data-lottery={explanation ? '' : undefined}>
         <RamiroStage host={explanation || !winner ? 'doubt' : 'victory'} className={out.podiumArt} />
-        {performance && <Bubble intensity={performance.intensity} eventId={performance.id} line={performance.line} tail="down-left" className={out.podiumBubble} delay={900} />}
+        {performance && <Bubble intensity={performance.intensity} eventId={performance.id} line={performance.line} leaving={talk.leaving} tail="down-left" className={out.podiumBubble} delay={performance === line ? 900 : 200} />}
       </div>
       <ol className={styles.rows} aria-label={t.outcome.finalScore}>
         {session.seats.map((s) => (

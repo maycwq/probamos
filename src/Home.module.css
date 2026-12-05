@@ -13,6 +13,32 @@
   color: var(--ink);
   background: var(--cream) url('/art/scene/landing.svg') center calc(var(--crop-position) * 100%) / cover no-repeat;
 }
+/*
+ * Ramiro's bubble, anchored to the Ramiro of the drawing. This layer has the box of
+ * the background, so the drawing's own coordinates (1920 × 1080) can be mapped with
+ * the same cover math: its size, then its offset (the background position).
+ */
+.home { position: relative; }
+.art {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  container-type: size;
+  z-index: 1;
+  --img-w: max(100cqw, 177.78cqh);
+  --img-h: calc(var(--img-w) * 9 / 16);
+  --ox: calc((100cqw - var(--img-w)) * .5);
+  --oy: calc((100cqh - var(--img-h)) * var(--crop-position));
+}
+/* Up and to the left of his face, over the raised hand: the tail lands at his mouth. */
+.bubble {
+  position: absolute;
+  right: calc(100cqw - var(--ox) - var(--img-w) * 1352 / 1920);
+  bottom: calc(100cqh - var(--oy) - var(--img-h) * 262 / 1080);
+  width: max-content;
+  max-width: calc(var(--img-w) * .17);
+  font-size: clamp(14px, calc(var(--img-w) * .0105), 24px);
+}
 .hero {
   grid-area: 2 / 1;
   align-self: center;
@@ -129,6 +155,33 @@
     background: url('/art/scene/landing.svg') 89% 8% / cover no-repeat;
     z-index: -1;
   }
+  /* The same box as the drawing behind the cards; the bubble spans the top of it, its tail at his head. */
+  .art {
+    position: relative;
+    inset: auto;
+    grid-area: 2 / 1 / 4;
+    margin-bottom: clamp(32px,9vw,105px);
+    z-index: 0;
+    --ox: calc((100cqw - var(--img-w)) * .89);
+    --oy: calc((100cqh - var(--img-h)) * .08);
+  }
+  .links { position: relative; z-index: 1; }
+  /* Above his head, ending a little past it, never past the page's gutter; the tail finds his face. */
+  .art {
+    --gutter: clamp(16px, 5vw, 40px);
+    --face-x: calc(var(--ox) + var(--img-w) * 1392 / 1920);
+    --r: max(var(--gutter), calc(100cqw - var(--face-x) - 5em));
+  }
+  .bubble {
+    right: var(--r);
+    max-width: min(30rem, calc(100cqw - var(--r) - var(--gutter)));
+    bottom: calc(100cqh - var(--oy) - var(--img-h) * 178 / 1080);
+    font-size: clamp(15px, 2.2vw, 18px);
+  }
+  .home .bubble[data-tail]::after {
+    left: auto;
+    right: clamp(1em, calc(100cqw - var(--r) - var(--face-x) - .45em), calc(100% - 2em));
+  }
   /* Three cards of one size: the drawing on top, the words under it, type in fixed sizes. */
   .links { grid-area: 3 / 1; width: min(94%, 62rem); margin: clamp(26px,8vw,84px) auto clamp(20px,5vw,44px); gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .links a { grid-template-columns: minmax(0, 1fr) 28px; grid-template-rows: auto 1fr; align-items: start; gap: 10px 8px; min-height: 0; padding: 14px 18px 20px; border-radius: 26px; --edge: 8px; }
@@ -150,5 +203,5 @@
   .links a { min-height: calc(clamp(112px,32vw,152px) - var(--edge)); grid-template-columns: 28% 1fr 6%; }
   .links span { font-size: max(15px,4.25cqw); }
   .links strong { font-size: max(21px,6.7cqw); }
-  .home::before { margin-bottom: clamp(125px,35vw,169px); }
+  .home::before, .art { margin-bottom: clamp(125px,35vw,169px); }
 }

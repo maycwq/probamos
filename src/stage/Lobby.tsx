@@ -1,6 +1,7 @@
 import { RadioGroup, radioTab } from '../ui/RadioGroup.tsx';
 import { ramiroScene } from '../i18n/ramiro.ts';
 import { Bubble } from '../ui/Speech.tsx';
+import { useRamiroTalk } from '../ui/useRamiroTalk.ts';
 import { LANG_NAME, LANG_TAG, LANGS, useT, type Lang } from '../i18n/lang.tsx';
 import { useRef, useState, type CSSProperties } from 'react';
 import { useQr } from '../ui/useQr.ts';
@@ -37,6 +38,8 @@ export function Pairing({ pairUrl, missing, online, onCode, lang, onLang }: { pa
   const p = t.stage.pairing;
   const [code, setCode] = useState('');
   const input = useRef<HTMLInputElement>(null);
+  // Alone at its stand, the screen still has someone behind the counter.
+  const talk = useRamiroTalk({ pace: 'pairing', pool: 'pairing', surface: 'stage', lang, scene: `pairing:${lang}`, enabled: online && !missing });
   return (
     <section className={styles.lobby} aria-label={p.aria}>
       <div className={styles.scene}>
@@ -87,7 +90,8 @@ export function Pairing({ pairUrl, missing, online, onCode, lang, onLang }: { pa
         </div>
 
         <div className={styles.window}>
-          <Ramiro act="welcome" className={styles.ramiro} />
+          <Ramiro act={talk.performance?.act ?? 'welcome'} className={styles.ramiro} />
+          <Bubble intensity={1} eventId={talk.performance?.id} line={talk.performance?.line ?? ''} leaving={talk.leaving} tail="down-left" className={styles.bubble} delay={200} />
           <div className={styles.plate}>
             {pairUrl ? (
               <>
@@ -124,7 +128,9 @@ export function Lobby({ session, room, online, lang, onLang, onLeave }: { sessio
 
   const games = session.eligibleGames ?? GAME_IDS;
   const available = games.length > 0;
-  const host = ramiroScene(lang, session, 'lobby');
+  const base = ramiroScene(lang, session, 'lobby');
+  const talk = useRamiroTalk({ pace: 'room', pool: 'room', surface: 'stage', lang, scene: `room:${joinCode}:${taken}:${lang}`, base, room: joinCode, seats: taken, enabled: online && available && !!joinCode });
+  const host = talk.performance;
   const occupancy = taken < 2 ? l.needTwo(taken, MAX_PLAYERS) : l.canStartSelf(taken, MAX_PLAYERS);
   return (
     <section className={styles.lobby} aria-label={l.aria}>
@@ -164,7 +170,7 @@ export function Lobby({ session, room, online, lang, onLang, onLeave }: { sessio
 
         <div className={styles.window}>
           <Ramiro act={host?.act ?? 'wait'} className={styles.ramiro} />
-          <Bubble intensity={host?.intensity} eventId={host?.id} line={host?.line ?? ''} tail="down-left" className={styles.bubble} delay={900} />
+          <Bubble intensity={host?.intensity} eventId={host?.id} line={host?.line ?? ''} leaving={talk.leaving} tail="down-left" className={styles.bubble} delay={host === base ? 900 : 200} />
           {/* Offline, the room may be gone with the server: no QR until the link is back. */}
           {available && online && <div className={styles.plate} data-full={full ? '' : undefined}>
             {full ? (
