@@ -141,7 +141,9 @@ export function fits(meta: BitMeta, ctx: Context, memory: Memory): boolean {
 const mixes = (line: string) => /[*~]/.test(line);
 
 /**
- * The weight of a bit right now. Freshness first; then rhythm: no two tales in a
+ * The weight of a bit right now. Freshness first: something this device said within
+ * its cooldown weighs nothing, so he would rather keep quiet than repeat himself.
+ * Then rhythm: no two tales in a
  * row, no two language switches in a row, no opening with a monologue; a callback
  * or the next chapter of a story beats a random thought.
  */
@@ -150,8 +152,8 @@ export function weigh(id: string, meta: BitMeta, line: string, ctx: Context, mem
   let w = 1;
   if (said) {
     const age = ctx.now - said.at;
-    if (age < COOLDOWN[ctx.surface]) w *= 0.002 * Math.max(age / COOLDOWN[ctx.surface], 0.05);
-    else w *= 0.6;
+    if (age < COOLDOWN[ctx.surface]) return 0;
+    w *= 0.6;
   }
   const last = ctx.visit.at(-1);
   const lastKind = last ? repertoire[last]?.kind : undefined;
@@ -186,9 +188,10 @@ export function chooseBit(
   // The first thing said in a place is an opener when there is a fresh one (or the hour).
   const openers = candidates.filter(c => (c[1].opener || c[1].kind === 'time') && c[2] >= 0.5);
   if (ctx.visit.length === 0 && openers.some(c => c[1].opener)) candidates.splice(0, candidates.length, ...openers);
-  // Fresh bits always win over repeats; repeats only when the drawer is empty.
+  // The likely ones; nothing he said recently (weight 0) is ever drawn.
   const best = Math.max(...candidates.map(c => c[2]));
-  const pool = candidates.filter(c => c[2] >= best * 0.02);
+  if (best <= 0) return null;
+  const pool = candidates.filter(c => c[2] > 0 && c[2] >= best * 0.02);
   const total = pool.reduce((sum, c) => sum + c[2], 0);
   let roll = rand() * total;
   const [id, meta] = pool.find(c => (roll -= c[2]) < 0) ?? pool.at(-1)!;
@@ -232,12 +235,12 @@ export function plainLine(line: string): string {
 export function readingTime(line: string, surface: 'stage' | 'phone' | 'home' = 'phone'): number {
   const chars = plainLine(line).length;
   const beats = (line.match(/\|/g) ?? []).length;
-  const ms = 1500 + 58 * chars + BEAT_MS * beats;
-  return Math.min(12_000, Math.max(3_800, ms)) + (surface === 'stage' ? 1_800 : 600);
+  const ms = 1_200 + 52 * chars + BEAT_MS * beats;
+  return Math.min(10_500, Math.max(3_200, ms)) + (surface === 'stage' ? 1_200 : 400);
 }
 
 /** The pause a `|` puts inside a line, before the rest lands. */
-export const BEAT_MS = 850;
+export const BEAT_MS = 500;
 
 /**
  * Pacing per place: the first aside, then the gaps between asides (growing, so a
@@ -246,13 +249,13 @@ export const BEAT_MS = 850;
  */
 export interface Pace { first: number; gaps: readonly number[]; cap: number; rest?: readonly [number, number]; silence?: boolean }
 export const PACE: Record<'pairing' | 'room' | 'phone' | 'locked' | 'result-stage' | 'result-phone' | 'home', Pace> = {
-  pairing: { first: 4_500, gaps: [14_000, 24_000, 34_000, 48_000, 65_000], cap: 6, rest: [150_000, 240_000] },
-  room: { first: 17_000, gaps: [22_000, 34_000, 50_000], cap: 4, silence: true },
-  phone: { first: 22_000, gaps: [45_000], cap: 2 },
-  locked: { first: 10_000, gaps: [], cap: 1 },
-  'result-stage': { first: 0, gaps: [20_000], cap: 2 },
-  'result-phone': { first: 0, gaps: [], cap: 1 },
-  home: { first: 3_200, gaps: [26_000, 48_000], cap: 3 },
+  pairing: { first: 1_500, gaps: [5_000, 7_000, 9_000, 12_000, 15_000, 20_000], cap: 7, rest: [40_000, 70_000] },
+  room: { first: 3_000, gaps: [5_000, 8_000, 11_000, 15_000, 20_000], cap: 6, silence: true, rest: [45_000, 75_000] },
+  phone: { first: 3_000, gaps: [9_000, 14_000], cap: 3 },
+  locked: { first: 2_500, gaps: [8_000], cap: 2 },
+  'result-stage': { first: 0, gaps: [6_000, 9_000], cap: 3 },
+  'result-phone': { first: 0, gaps: [8_000], cap: 2 },
+  home: { first: 900, gaps: [5_000, 8_000, 12_000, 16_000], cap: 5 },
 };
 
 /** A gap with some give: ±20%, so the rhythm breathes instead of ticking. */

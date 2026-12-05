@@ -165,13 +165,14 @@ describe('choosing what to say', () => {
   });
 
   it('paces itself: a breath per beat, slower and slower, then rest or silence', () => {
-    expect(readingTime('oi.')).toBeGreaterThanOrEqual(3_800);
+    expect(readingTime('oi.')).toBeGreaterThanOrEqual(3_200);
     expect(readingTime('uma frase bem mais comprida que a outra, | com uma pausa no meio')).toBeGreaterThan(readingTime('uma frase bem mais comprida que a outra, com uma pausa no meio'));
-    expect(readingTime('x'.repeat(400))).toBeLessThanOrEqual(12_000 + 1_800);
+    expect(readingTime('x'.repeat(400))).toBeLessThanOrEqual(10_500 + 1_200);
     const mid = () => 0.5;
     expect(gapAfter(PACE.room, 1, mid)).toBeLessThan(gapAfter(PACE.room, 3, mid));
-    expect(gapAfter(PACE.room, PACE.room.cap, mid)).toBe(Infinity);
-    expect(gapAfter(PACE.pairing, PACE.pairing.cap, mid)).toBeGreaterThanOrEqual(150_000);
+    expect(gapAfter(PACE.phone, PACE.phone.cap, mid)).toBe(Infinity);
+    expect(gapAfter(PACE.pairing, PACE.pairing.cap, mid)).toBeGreaterThanOrEqual(40_000);
+    expect(gapAfter(PACE.room, PACE.room.cap, mid)).toBeGreaterThanOrEqual(40_000);
   });
 });
 

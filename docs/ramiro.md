@@ -26,7 +26,7 @@ Each aside in `BITS` declares where it can be said (`pools`: pairing, room, back
 
 The director (`chooseBit`) filters what fits and weighs the rest:
 
-- **Freshness first.** Something said on this device within the cooldown (3 h on a stage, 12 h on a phone or the home) is almost never picked while anything fresh fits. After the cooldown it competes again, slightly lower.
+- **Freshness first.** Something said on this device within the cooldown (3 h on a stage, 12 h on a phone or the home) is never said again: when everything that fits is used up, he keeps quiet rather than repeat himself. After the cooldown it competes again, slightly lower.
 - **Openers open.** The first thing he says in a place is an opener or a remark about the hour when one is fresh, never a tale or a vocabulary bit.
 - **Rhythm.** No two of the same kind in a row (dry remarks excepted), no two language switches in a row, a dry line is likelier right after a long one, and one remark about the hour per half hour.
 - **Continuity.** The next chapter of a story he started (the flan that crossed the Atlantic, the informant crumb, the 1998 contest he lost to a pão de queijo) outweighs a new thought; a story left for more than 12 hours starts over. A running gag only comes back after its setup was said on this device; a callback to a game moment only happens in the same room within 45 minutes.
@@ -40,22 +40,24 @@ If nothing fits, he says nothing.
 
 | place | first aside | then | after the last |
 | --- | --- | --- | --- |
-| stage, waiting for someone to scan | 4.5 s | 14, 24, 34, 48, 65 s | rests 2.5–4 min between thoughts, all day |
-| stage, room lobby | 17 s | 22, 34, 50 s | one line about the silence, then quiet |
-| phone lobby, only when no big screen watches the room | 22 s | 45 s | quiet |
-| phone, answer locked in bancada or cards | 10 s | — | quiet; never past the deadline |
-| stage result | after the event line (≈17 s) | 20 s | quiet; never past the result hold |
-| phone result | after the event line (≈19 s) | — | quiet |
-| home | 3.2 s | 26, 48 s | quiet |
+| stage, waiting for someone to scan | 1.5 s | 5, 7, 9, 12, 15, 20 s | a thought every 40–70 s, while he has fresh ones |
+| stage, room lobby | once the event line is read | 5, 8, 11, 15, 20 s | one line about the silence, then a thought every 45–75 s |
+| phone lobby, only when no big screen watches the room | once the event line is read | 9, 14 s | quiet |
+| phone, answer locked in bancada or cards | once the event line is read | 8 s | quiet; never past the deadline |
+| stage result | once the event line is read | 6, 9 s | quiet; never past the result hold |
+| phone result | once the event line is read | 8 s | quiet |
+| home | 0.9 s | 5, 8, 12, 16 s | quiet |
+
+The gaps count from the moment a line leaves, and each varies ±20%. "Once the event line is read" is its reading time plus about a second.
 
 He also:
 
-- **starts over when the scene changes:** someone arrives, leaves, the language changes or a match ends. Someone leaving is itself the occasion: he speaks to it after 1.4 s. A group coming back from a match gets a remark about what just happened in that match (the eyes, the bench, the cards, a draw, an extra) instead of the welcome again;
-- **waits for people:** nothing while an input has focus, while the tab is hidden, or within 8 s of a tap or a key;
+- **starts over when the scene changes:** someone arrives, leaves, the language changes or a match ends. Someone leaving is itself the occasion: he speaks to it after 0.9 s. A group coming back from a match gets a remark about what just happened in that match (the eyes, the bench, the cards, a draw, an extra) instead of the welcome again;
+- **waits for people:** nothing while an input has focus, while the tab is hidden, or within 4 s of a tap or a key;
 - **never talks over the game:** silent during a challenge, during outages and while answers are written; an aside that would still be on screen at the deadline or at the end of the result is not started;
 - **leaves the stage to the stage:** when a big screen watches the room, the phones get no lobby asides;
-- **gives the reader time:** a line stays for its reading time on that surface, a `|` in a line is a beat (850 ms) before the rest appears, and the bubble fades out before the next;
-- **on the home,** can be nudged: lingering on a card (650 ms with the mouse, or focusing it) makes him think of something about it, at most once per card and once every 9 s.
+- **gives the reader time:** a line stays for its reading time on that surface, a `|` in a line is a beat (half a second) before the rest appears, and the bubble fades out before the next;
+- **on the home,** can be nudged: lingering on a card (400 ms with the mouse, or focusing it) makes him think of something about it, at most once per card and once every 5 s.
 
 Nothing moves when he speaks or goes quiet: on a phone the bubble keeps its space, on the stage's result the column keeps room for four lines, and on the reception wall the bubble widens toward the invitation and sets a long line a little smaller instead of growing into the ¿probamos? signature (`npm run test:browser` checks every line against it).
 

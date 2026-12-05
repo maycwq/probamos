@@ -93,9 +93,9 @@ export function Result({ session, now, room }: { now: number; session: SessionVi
   const r = t.stage.result;
   const line = ramiroScene(lang, session, 'result', undefined, now);
   // After the result line, while people still look at the scores: an afterthought or two.
-  const talk = useRamiroTalk({ pace: 'result-stage', pool: 'result', surface: 'stage', lang, scene: `result:${session.sessionId}:${lang}`, base: line, room: room?.code, outcome: result.technicalDraw || result.resolution?.method === 'final-draw' ? 'draw' : 'won', startIn: Math.max(2_500, result.finalizedAt + 17_000 - now), endsAt: Date.now() + session.timings.resultHold - (now - result.finalizedAt) - 3_000 });
+  const talk = useRamiroTalk({ pace: 'result-stage', pool: 'result', surface: 'stage', lang, scene: `result:${session.sessionId}:${lang}`, base: line, room: room?.code, outcome: result.technicalDraw || result.resolution?.method === 'final-draw' ? 'draw' : 'won', startIn: Math.max(0, result.finalizedAt + 1_300 - now), endsAt: Date.now() + session.timings.resultHold - (now - result.finalizedAt) - 3_000 });
   const performance = talk.performance;
-  const bubbleDelay = performance === line ? 1300 : 200;
+  const bubbleDelay = performance === line ? 1300 : 100;
   const winner = result.winnerSeat !== null ? session.seats.find((s) => s.seat === result.winnerSeat) : undefined;
   const explanation = drawExplanation(session, t);
   const longName = winner && Array.from(winner.nickname).length > 10;

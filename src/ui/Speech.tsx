@@ -86,7 +86,7 @@ export function PhoneLine({ act, line, id, intensity, size, leaving, hold }: { i
   return (
     <div className={styles.phone} data-size={size} data-hold={hold || undefined}>
       <Ramiro act={act} className={styles.phoneRamiro} />
-      {line ? <Bubble intensity={intensity} eventId={id} line={line} tail="left" className={styles.phoneBubble} delay={200} leaving={leaving} /> : <span aria-hidden="true" />}
+      {line ? <Bubble intensity={intensity} eventId={id} line={line} tail="left" className={styles.phoneBubble} delay={120} leaving={leaving} /> : <span aria-hidden="true" />}
     </div>
   );
 }

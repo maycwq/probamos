@@ -14,7 +14,7 @@ export function Home() {
     onPointerEnter: (e: React.PointerEvent) => {
       if (e.pointerType !== 'mouse') return;
       window.clearTimeout(dwell.current);
-      dwell.current = window.setTimeout(() => talk.say(topic), 650);
+      dwell.current = window.setTimeout(() => talk.say(topic), 400);
     },
     onPointerLeave: () => window.clearTimeout(dwell.current),
     onFocus: () => talk.say(topic),
@@ -28,7 +28,7 @@ export function Home() {
         <p>de 2 a 3 pessoas, cada uma no seu celular. crie uma sala, chame quem você quiser e joguem juntos, perto ou longe.</p>
       </div>
       <div className={styles.art} aria-hidden="true">
-        <Bubble intensity={1} eventId={line?.id} line={line?.line ?? ''} leaving={talk.leaving} tail="down-right" className={styles.bubble} delay={150} />
+        <Bubble intensity={1} eventId={line?.id} line={line?.line ?? ''} leaving={talk.leaving} tail="down-right" className={styles.bubble} delay={80} />
       </div>
       <nav className={styles.links} aria-label="acessos ao jogo">
         <a href="/play?nova" {...linger('create')}>

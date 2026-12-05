@@ -91,7 +91,7 @@ export function Pairing({ pairUrl, missing, online, onCode, lang, onLang }: { pa
 
         <div className={styles.window}>
           <Ramiro act={talk.performance?.act ?? 'welcome'} className={styles.ramiro} />
-          <Bubble intensity={1} eventId={talk.performance?.id} line={talk.performance?.line ?? ''} leaving={talk.leaving} tail="down-left" className={styles.bubble} delay={200} />
+          <Bubble intensity={1} eventId={talk.performance?.id} line={talk.performance?.line ?? ''} leaving={talk.leaving} tail="down-left" className={styles.bubble} delay={100} />
           <div className={styles.plate}>
             {pairUrl ? (
               <>
@@ -170,7 +170,7 @@ export function Lobby({ session, room, online, lang, onLang, onLeave }: { sessio
 
         <div className={styles.window}>
           <Ramiro act={host?.act ?? 'wait'} className={styles.ramiro} />
-          <Bubble intensity={host?.intensity} eventId={host?.id} line={host?.line ?? ''} leaving={talk.leaving} tail="down-left" className={styles.bubble} delay={host === base ? 900 : 200} />
+          <Bubble intensity={host?.intensity} eventId={host?.id} line={host?.line ?? ''} leaving={talk.leaving} tail="down-left" className={styles.bubble} delay={host === base ? 600 : 100} />
           {/* Offline, the room may be gone with the server: no QR until the link is back. */}
           {available && online && <div className={styles.plate} data-full={full ? '' : undefined}>
             {full ? (

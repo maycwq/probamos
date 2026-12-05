@@ -33,8 +33,8 @@ export interface TalkOptions {
 type Shown = { perf: Performance; since: number; until: number; leaving: boolean };
 
 const LEAVE_MS = 260;
-const QUIET_AFTER_ACTIVITY = 8_000;
-const TOPIC_COOLDOWN = 9_000;
+const QUIET_AFTER_ACTIVITY = 4_000;
+const TOPIC_COOLDOWN = 5_000;
 
 function typing() {
   return !!document.activeElement?.matches('input, textarea, select, [contenteditable="true"]');
@@ -74,7 +74,10 @@ export function useRamiroTalk(options: TalkOptions) {
     st.silenced = false;
     st.opening = left ? 'left' : back ? 'back' : undefined;
     if (back) st.backDone = true;
-    st.nextAt = Date.now() + (st.opening ? 1_400 : Math.max(0, o.startIn ?? pace.first));
+    // The event's own line (when it is shown) is read first: he takes over right after it.
+    const base = !st.opening && !st.backDone && o.base?.line ? o.base.line : '';
+    const first = base ? Math.max(0, o.startIn ?? 0) + readingTime(base, o.surface) + 1_200 : Math.max(0, o.startIn ?? pace.first);
+    st.nextAt = Date.now() + (st.opening ? 900 : first);
     setShown(null);
     // Back from a match, the same people are not arriving: no welcome line again.
     setRetired(!!st.opening || st.backDone);
@@ -111,7 +114,7 @@ export function useRamiroTalk(options: TalkOptions) {
     const speak = () => {
       const o = opts.current;
       if (document.hidden) return;
-      if (typing()) { st.nextAt = Date.now() + 4_000; return bump(); }
+      if (typing()) { st.nextAt = Date.now() + 3_000; return bump(); }
       const silenceTurn = st.step >= pace.cap && !!pace.silence && !st.silenced;
       const pool: Pool = st.opening ?? (silenceTurn ? 'silence' : o.pool);
       let bit = choose(pool);
@@ -148,7 +151,7 @@ export function useRamiroTalk(options: TalkOptions) {
         window.clearTimeout(timer);
         setShown(null);
       } else {
-        st.nextAt = Math.max(st.nextAt, Date.now() + 3_000);
+        st.nextAt = Math.max(st.nextAt, Date.now() + 1_500);
         bump();
       }
     };
