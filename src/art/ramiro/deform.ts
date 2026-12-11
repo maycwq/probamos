@@ -10,6 +10,8 @@ import { OP_C, OP_L, OP_M, type PoseModel } from './model.ts';
 const RAD = Math.PI / 180;
 const r1 = (v: number) => Math.round(v * 10) / 10;
 
+const written = new WeakMap<Element, string>();
+
 export function deform(pose: PoseModel, f: Frame, els: SVGPathElement[]) {
   const a = pose.anatomy;
   const [nx, ny] = a.neck;
@@ -163,7 +165,11 @@ export function deform(pose: PoseModel, f: Frame, els: SVGPathElement[]) {
         d += r1(x) + ' ' + r1(y) + (c < count - 1 ? ' ' : '');
       }
     }
-    el.setAttribute('d', d);
+    // Parts at rest (the feet, mostly) don't change from frame to frame: skip the write.
+    if (written.get(el) !== d) {
+      el.setAttribute('d', d);
+      written.set(el, d);
+    }
     if (path.underlay) {
       const fill = blink > 0.02 ? path.underlay[1] : path.underlay[0];
       if (el.getAttribute('fill') !== fill) el.setAttribute('fill', fill);

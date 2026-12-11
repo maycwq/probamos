@@ -25,7 +25,8 @@ export type RamiroAct = keyof typeof RAMIRO;
 export const ramiroUrl = (act: RamiroAct) => `/art/ramiro/${RAMIRO[act].file}.svg`;
 
 /**
- * Ramiro has no rig, so he moves only as a whole drawing (docs/motion.md): a pose
+ * The light Ramiro, for the phone (the stage uses the rig in ./ramiro/). He moves
+ * only as a whole drawing (docs/motion.md): a pose
  * change dips (anticipation), swaps pose at the lowest point, rises past rest and
  * settles; at rest he shifts his weight around his feet on his own period. Both
  * are added on top of whatever entrance the screen gives him (Web Animations,
@@ -94,10 +95,4 @@ export function Ramiro({ act, className, style, alive = true }: { act: RamiroAct
       style={{ transformOrigin: '50% 100%', ...style }}
     />
   );
-}
-
-/** The same, inside a scene drawing: place() gives the box for a pose. */
-export function RamiroImage({ act, place, className }: { act: RamiroAct; place: (act: RamiroAct) => { x: number; y: number; width: number; height: number }; className?: string }) {
-  const { ref, shown } = useRamiroMotion<SVGImageElement>(act);
-  return <image ref={ref} href={ramiroUrl(shown)} {...place(shown)} className={className} style={{ transformBox: 'fill-box', transformOrigin: '50% 100%' }} />;
 }

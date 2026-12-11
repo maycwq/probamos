@@ -119,7 +119,6 @@ export function RamiroRig({ act, temper = 'lively', look = 0, cue, talk, classNa
       actorRef.current = null;
     };
     // The rig is built once per mount; later props reach the actor below.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const withActor = (run: (a: RamiroActor) => void) => {
@@ -142,7 +141,6 @@ export function RamiroRig({ act, temper = 'lively', look = 0, cue, talk, classNa
       return;
     }
     actorRef.current.swap(act, BIG.has(act));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [act]);
 
   useEffect(() => {
@@ -150,20 +148,17 @@ export function RamiroRig({ act, temper = 'lively', look = 0, cue, talk, classNa
       a.temper = temper;
       a.look = look;
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [temper, look]);
 
   useEffect(() => {
     if (!cue) return;
     withActor((a) => a.play(cue.beat, cue.param ?? 0, (cue.delay ?? 0) / 1000));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cue?.key, cue?.beat]);
 
   useEffect(() => {
     if (!talk?.line) return;
     const seconds = Math.min(4.6, 1 + talk.line.length * 0.038);
     withActor((a) => a.play('talk', seconds, (talk.delay ?? 0) / 1000));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [talk?.line]);
 
   const common = {

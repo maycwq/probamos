@@ -36,12 +36,15 @@ The official site, [allo.joshpuckett.me](https://allo.joshpuckett.me/), was reco
 
 ## what Ramiro can and cannot do
 
-The Figma sheet of his 21 performances says it plainly: the layers can be located, but **there is no functional rig**, and joint and continuity tests are still needed. So:
+The Figma sheet of his 21 performances says there is **no functional rig** in the files. We built one in code instead of asking for one (`src/art/ramiro/`), on one rule: **at rest he is the master, path for path.** Every movement is a displacement of the official points that returns to zero; nothing is redrawn, recoloured or replaced.
 
-- **Never:** in-betweens drawn by us, bending limbs, non-uniform scaling of the body, morphing one pose into another, cross-fading two poses (it shows two Ramiros at once).
-- **Yes:** pose-to-pose with the official poses, as limited animation does. The swap happens inside fast motion (anticipation down, swap at the lowest point, overshoot up, settle), where the eye accepts a cut. The whole figure moves rigidly: translate, and a rotation of a degree or two around his feet. A single frame of flat motion arcs in his own gold, like the effect lines drawn in his celebration poses, can cover a big change.
-- **Idle:** a slow weight shift around the feet (under 1°, about 3.4 s per cycle). It stops whenever he speaks or reacts, and is removed with reduced motion.
-- **Amplitude follows meaning:** celebration is the biggest move and the rarest; approval is medium; encouragement after a miss is small and comes after the result is already readable.
+- **How:** each performance's SVG is parsed into its points. Parts are found by colour and position (hair and beard are the dark masses high in the drawing, eyes are a white holding a near-black, the earring is the small gold by the ear, the sash and the bow are the pink and green hanging from the waist), plus a few joints per pose written by hand in `anatomy.ts` (feet, hip, neck, shoulders, hands, moustache tips). Every point gets weights, and each frame bends them: head around the neck, upper body around the hip, a crouch that compresses the legs, arms turning around the shoulder with falloff into the sleeve.
+- **What hangs follows, late:** hair on two springs (near the scalp stiff, the ends loose) with a ripple that travels from the roots to the tips when the head moves, then a slow wind that never repeats; moustache tips, earring (a pendulum), apron bow and sash each on their own spring. They take the motion of what they hang from, overshoot and settle, so a head turn reads through the whole figure.
+- **Eyes:** pupils glance inside the white (never out of it); blinks bring down a lid in the face's own colour, trim the pupils from above and finish as a dark lash line along the lower lid, like the closed eyes drawn in his other poses. Wherever a drawing's eye can't be read safely, that eye simply stays as drawn.
+- **Beats, not loops:** nod, flourish, hop, celebrate, toss (the hair), puff, twitch (the moustache), glance, double-take, shake, lean-in, hum, gasp, sigh, shrug, and talk, which strings accents to the length of his line. Each is keyframed with anticipation, a hold and follow-through, and added on top of the idle (breath, a weight that never quite settles, eyes that wander), which is value noise, never a period.
+- **Temper per scene:** `show` (lobby, result), `lively` (ready, reveals), `watch` (while people play: little, eyes on the island), `calm` (waiting, pause, cancellation). The temper sets how often he does something on his own; each pose has its own repertoire (crossed arms don't flourish, a celebration doesn't sigh).
+- **Still never:** in-betweens drawn by us, morphing one pose into another, cross-fading two poses. A pose change still happens inside the motion: the beat's anticipation goes down, the swap happens at its lowest point, the springs carry over to the new drawing so hair and moustache keep moving through the cut.
+- **Amplitude follows meaning:** celebration is the biggest move and the rarest; approval is medium; encouragement after a miss is small and comes after the result is already readable. Silence is a choice: while people build or guess, he mostly watches.
 
 ## timing
 
@@ -58,14 +61,17 @@ The Figma sheet of his 21 performances says it plainly: the layers can be locate
 
 ## reduced motion
 
-Every move above has a still equivalent on the same schedule: poses swap without travel, lines appear without movement, signs change without turning, nothing idles. No information exists only in motion.
+Every move above has a still equivalent on the same schedule: Ramiro is the master drawing at rest and poses swap without travel, lines appear without movement, signs change without turning, nothing idles. No information exists only in motion.
 
 ## what is implemented
 
 | moment | motion | where |
 | --- | --- | --- |
-| Ramiro changes pose | dip 170 ms (ease-in), swap at the lowest point, rise past rest and settle 520–620 ms; bigger for celebration poses | `useRamiroMotion` in `src/art/Ramiro.tsx`, for every stage Ramiro (HTML and inside scene drawings) |
-| Ramiro at rest | weight shift around his feet, ±0.55°, on a period of 3.1–4.2 s that depends on the pose, so two Ramiros never sync | same |
+| Ramiro, everywhere on the stage | the rig: idle, beats, springs, blinks; one `requestAnimationFrame` loop per Ramiro writing only the paths that changed (about 1 ms a frame on a laptop) | `RamiroRig` in `src/art/ramiro/`; the phone keeps the light `Ramiro` image |
+| Ramiro changes pose | the beat's anticipation, swap at its lowest point, springs carried over; a jump for celebration poses | `RamiroActor.swap` |
+| lobby | open arms and his line; a reaction to every arrival (a double-take for the first, a hop or a flourish after, surprise when the table is full), a sigh when someone leaves; alone for long, a little scene of his own (an idea, a lorota, a suspicious look) and back | `LobbyHost` in `src/stage/Lobby.tsx` |
+| verdicts | la bancada: crossed arms for 1.3 s before approving or encouraging, the line after; cards: up from behind the counter already hopping or nodding; result: a celebration, or a shrug for a draw | the boards and `Result.tsx` |
+| between challenges | the scene stays while the server prepares the next one; the waiting room appears only if that takes longer than 0.9 s | `useWaiting` in `src/stage/Match.tsx` |
 | Ramiro speaks | the bubble rises from his side 300 ms after he settles; words land one by one (45 ms apart) from Light to the line's weight; Spanish words land last in Black and soften to full roundness | `src/ui/Speech.tsx` |
 | order ticket (la bancada) | swings in on its clip when a new assembly starts and settles at a slight angle | `OrderTicket` in `src/stage/BancadaBoard.tsx` |
 | covers (ojos) | a small lift before dropping, a short settle on the stand; a small press before lifting; all three on the same frames | `src/stage/EyesBoard.module.css` (the pixel test still finds no leak at four screen sizes) |
