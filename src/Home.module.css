@@ -12,7 +12,7 @@
   display: grid;
   grid-template-rows: var(--arch-top) minmax(min-content,1fr) minmax(max-content,calc(100svh - var(--counter-top)));
   color: var(--ink);
-  background: var(--cream) url('/art/scene/landing.svg') center calc(var(--crop-position) * 100%) / cover no-repeat;
+  background: var(--cream) url('/art/scene/landing-cena.svg') center calc(var(--crop-position) * 100%) / cover no-repeat;
 }
 /*
  * Ramiro's bubble, anchored to the Ramiro of the drawing. This layer has the box of
@@ -26,10 +26,33 @@
   pointer-events: none;
   container-type: size;
   z-index: 1;
+  /* What the drawing has below its own box (his legs, under the counter) never shows past it. */
+  clip-path: inset(-100vh -100vw 0 -100vw);
   --img-w: max(100cqw, 177.78cqh);
   --img-h: calc(var(--img-w) * 9 / 16);
   --ox: calc((100cqw - var(--img-w)) * .5);
   --oy: calc((100cqh - var(--img-h)) * var(--crop-position));
+}
+/*
+ * Ramiro himself: the welcome pose stands exactly where the poster drew him (its
+ * 1107 × 1341 drawing at 948 × 145.3, scale .787, in the poster's 1920 × 1080); the
+ * scene file is the poster with him taken out and the wall behind him rebuilt.
+ */
+.ramiro {
+  position: absolute;
+  left: calc(var(--ox) + var(--img-w) * 948 / 1920);
+  top: calc(var(--oy) + var(--img-h) * 145.3 / 1080);
+  width: calc(var(--img-w) * 871.2 / 1920);
+  height: auto;
+  aspect-ratio: 1107 / 1341;
+}
+/* He stands behind the counter: the same scene, from the counter top (y 781) down,
+   drawn again over him, so whatever he does below it stays behind it. */
+.counter {
+  position: absolute;
+  inset: 0;
+  background: url('/art/scene/landing-cena.svg') var(--ox) var(--oy) / var(--img-w) var(--img-h) no-repeat;
+  clip-path: inset(calc(var(--oy) + var(--img-h) * 781 / 1080) 0 0 0);
 }
 /* Up and to the left of his face, over the raised hand: the tail lands at his mouth. */
 .bubble {
@@ -60,6 +83,8 @@
 }
 .links {
   grid-area: 3 / 1;
+  position: relative;
+  z-index: 2;
   align-self: center;
   width: min(87%, 190svh);
   margin-inline: auto;
@@ -153,7 +178,7 @@
     grid-area: 2 / 1 / 4;
     align-self: stretch;
     margin-bottom: clamp(32px,9vw,105px);
-    background: url('/art/scene/landing.svg') 89% 8% / cover no-repeat;
+    background: url('/art/scene/landing-cena.svg') 89% 8% / cover no-repeat;
     z-index: -1;
   }
   /* The same box as the drawing behind the cards; the bubble spans the top of it, its tail at his head. */

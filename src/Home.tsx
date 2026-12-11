@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { RamiroRig } from './art/ramiro/RamiroRig.tsx';
 import { Wordmark } from './art/Wordmark.tsx';
 import type { Topic } from './i18n/ramiro-mind.ts';
 import { Bubble } from './ui/Speech.tsx';
@@ -6,7 +7,8 @@ import { useRamiroTalk } from './ui/useRamiroTalk.ts';
 import styles from './Home.module.css';
 
 export function Home() {
-  // The Ramiro of the drawing talks: his bubble is anchored to the scene, there is no second figure.
+  // The Ramiro of the drawing talks: he is the welcome pose, set where the poster had him and alive,
+  // his bubble anchored to the scene; there is no second figure.
   const talk = useRamiroTalk({ pace: 'home', pool: 'home', surface: 'home', lang: 'pt', scene: 'home' });
   const dwell = useRef(0);
   // A card someone lingers on (not one they pass over) can make him think of something.
@@ -28,6 +30,8 @@ export function Home() {
         <p>de 2 a 3 pessoas, cada uma no seu celular. crie uma sala, chame quem você quiser e joguem juntos, perto ou longe.</p>
       </div>
       <div className={styles.art} aria-hidden="true">
+        <RamiroRig act="welcome" temper="calm" look={1} talk={line?.line ? { line: line.line, delay: 120 } : null} className={styles.ramiro} />
+        <div className={styles.counter} />
         <Bubble intensity={1} eventId={line?.id} line={line?.line ?? ''} leaving={talk.leaving} tail="down-right" className={styles.bubble} delay={80} />
       </div>
       <nav className={styles.links} aria-label="acessos ao jogo">
