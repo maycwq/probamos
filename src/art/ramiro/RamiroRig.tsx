@@ -56,7 +56,7 @@ const WORD_MS = 45;
 
 /** Warm every performance so a pose swap never waits for the network. */
 export function preloadRamiroRig() {
-  for (const act of Object.keys(RAMIRO) as RamiroAct[]) loadPose(act, ramiroUrl(act)).catch(() => {});
+  for (const act of Object.keys(RAMIRO) as RamiroAct[]) loadPose(act, ramiroUrl(act), false).catch(() => {});
 }
 
 /**

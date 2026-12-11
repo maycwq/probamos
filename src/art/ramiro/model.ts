@@ -477,13 +477,13 @@ export function buildPose(act: RamiroAct, svgText: string): PoseModel {
   // Whether a shape of the drawing covers a point.
   const ctx = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(1, 1).getContext('2d') : null;
   const shapes = new Map<number, Path2D>();
+  const rules = elements.map((el) => (el.getAttribute('fill-rule') as CanvasFillRule | null) ?? 'nonzero');
   const contains = (j: number, x: number, y: number) => {
-    const el = elements[j]!;
     const b = raws[j]!.box;
     if (!ctx || x < b[0] || x > b[2] || y < b[1] || y > b[3]) return false;
     let shape = shapes.get(j);
-    if (!shape) shapes.set(j, (shape = new Path2D(el.getAttribute('d') ?? '')));
-    return ctx.isPointInPath(shape, x, y, (el.getAttribute('fill-rule') as CanvasFillRule | null) ?? 'nonzero');
+    if (!shape) shapes.set(j, (shape = new Path2D(elements[j]!.getAttribute('d') ?? '')));
+    return ctx.isPointInPath(shape, x, y, rules[j]);
   };
   // Eyes: a white shape holding a near-black one.
   const eyes: EyeModel[] = [];
@@ -718,46 +718,55 @@ export function buildPose(act: RamiroAct, svgText: string): PoseModel {
   // face and the brows stay put, so nothing on the face moves without the face.
   const moustache = (r: Raw) => anatomy.stache.some(([tx, ty]) => tx >= r.box[0] - 8 && tx <= r.box[2] + 8 && ty >= r.box[1] - 8 && ty <= r.box[3] + 8);
   const pinReach = head.r * 0.35;
-  const pinGrid = new Map<number, number[]>();
-  const PIN_CELL = 24;
-  {
-    raws.forEach((r, j) => {
-      if (r.kind === 'dark' || elements[j]!.getAttribute('fill') === 'none') return;
-      if (r.box[2] < hx0 - pinReach || r.box[0] > hx1 + pinReach || r.box[3] < hy0 - pinReach || r.box[1] > hy1 + pinReach * 3) return;
-      for (const poly of flatten(r.ops, r.rest, 4)) {
-        for (let k = 0; k < poly.length; k++) {
-          const [ax, ay] = poly[k]!;
-          const [bx, by] = poly[(k + 1) % poly.length]!;
-          const gx0 = Math.floor((Math.min(ax, bx) - pinReach) / PIN_CELL);
-          const gx1 = Math.floor((Math.max(ax, bx) + pinReach) / PIN_CELL);
-          const gy0 = Math.floor((Math.min(ay, by) - pinReach) / PIN_CELL);
-          const gy1 = Math.floor((Math.max(ay, by) + pinReach) / PIN_CELL);
-          for (let gx = gx0; gx <= gx1; gx++) {
-            for (let gy = gy0; gy <= gy1; gy++) {
-              const key = gx * 4096 + gy;
-              const list = pinGrid.get(key) ?? [];
-              list.push(ax, ay, bx, by);
-              pinGrid.set(key, list);
-            }
-          }
+  // (a distance field on a coarse grid: how far each spot is from the nearest such edge)
+  const PIN = 4;
+  const fx0 = hx0 - pinReach;
+  const fy0 = hy0 - pinReach;
+  const FW = Math.ceil((hx1 - hx0 + 2 * pinReach) / PIN) + 1;
+  const FH = Math.ceil((hy1 - hy0 + 4 * pinReach) / PIN) + 1;
+  const field = new Float32Array(FW * FH).fill(1e9);
+  raws.forEach((r, j) => {
+    if (r.kind === 'dark' || elements[j]!.getAttribute('fill') === 'none') return;
+    if (r.box[2] < hx0 - pinReach || r.box[0] > hx1 + pinReach || r.box[3] < hy0 - pinReach || r.box[1] > hy1 + pinReach * 3) return;
+    for (const poly of flatten(r.ops, r.rest, 4)) {
+      for (let k = 0; k < poly.length; k++) {
+        const [ax, ay] = poly[k]!;
+        const [bx, by] = poly[(k + 1) % poly.length]!;
+        const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / (PIN / 2)));
+        for (let q = 0; q <= n; q++) {
+          const x = ax + ((bx - ax) * q) / n;
+          const y = ay + ((by - ay) * q) / n;
+          const cx = Math.round((x - fx0) / PIN);
+          const cy = Math.round((y - fy0) / PIN);
+          if (cx < 0 || cy < 0 || cx >= FW || cy >= FH) continue;
+          const d = Math.hypot(x - (fx0 + cx * PIN), y - (fy0 + cy * PIN));
+          if (d < field[cy * FW + cx]!) field[cy * FW + cx] = d;
         }
       }
-    });
+    }
+  });
+  {
+    const D = PIN;
+    const E = PIN * Math.SQRT2;
+    const at = (x: number, y: number) => (x < 0 || y < 0 || x >= FW || y >= FH ? 1e9 : field[y * FW + x]!);
+    for (let y = 0; y < FH; y++)
+      for (let x = 0; x < FW; x++)
+        field[y * FW + x] = Math.min(field[y * FW + x]!, at(x - 1, y) + D, at(x, y - 1) + D, at(x - 1, y - 1) + E, at(x + 1, y - 1) + E);
+    for (let y = FH - 1; y >= 0; y--)
+      for (let x = FW - 1; x >= 0; x--)
+        field[y * FW + x] = Math.min(field[y * FW + x]!, at(x + 1, y) + D, at(x, y + 1) + D, at(x + 1, y + 1) + E, at(x - 1, y + 1) + E);
   }
   const pinned = (x: number, y: number) => {
-    const list = pinGrid.get(Math.floor(x / PIN_CELL) * 4096 + Math.floor(y / PIN_CELL));
-    if (!list) return 1;
-    let best = pinReach;
-    for (let k = 0; k < list.length; k += 4) {
-      const ax = list[k]!;
-      const ay = list[k + 1]!;
-      const vx = list[k + 2]! - ax;
-      const vy = list[k + 3]! - ay;
-      const len2 = vx * vx + vy * vy || 1;
-      const t = Math.max(0, Math.min(1, ((x - ax) * vx + (y - ay) * vy) / len2));
-      best = Math.min(best, Math.hypot(x - ax - vx * t, y - ay - vy * t));
-    }
-    return smooth(0, pinReach, best);
+    const gx = (x - fx0) / PIN;
+    const gy = (y - fy0) / PIN;
+    if (gx < 0 || gy < 0 || gx >= FW - 1 || gy >= FH - 1) return 1;
+    const ix = Math.floor(gx);
+    const iy = Math.floor(gy);
+    const tx = gx - ix;
+    const ty = gy - iy;
+    const f = (a: number, b: number) => Math.min(pinReach, field[b * FW + a]!);
+    const d = (f(ix, iy) * (1 - tx) + f(ix + 1, iy) * tx) * (1 - ty) + (f(ix, iy + 1) * (1 - tx) + f(ix + 1, iy + 1) * tx) * ty;
+    return smooth(0, pinReach, d);
   };
 
   const weigh = (r: Raw, i: number): PathModel => {
@@ -1424,9 +1433,52 @@ export function buildPose(act: RamiroAct, svgText: string): PoseModel {
   const SEAM = 2.4;
   const seams: Array<{ model: PathModel; fill: string }> = [];
   {
-    const solid = (j: number) => !drop.has(j) && elements[j]!.getAttribute('fill') !== 'none';
+    const solidAt = elements.map((el, j) => !drop.has(j) && el.getAttribute('fill') !== 'none');
+    const solid = (j: number) => solidAt[j]!;
+    // (the shapes over each patch of the drawing, topmost first: a point asks only those)
+    const CELL = 32;
+    const cells = new Map<number, number[]>();
+    for (let j = elements.length - 1; j >= 0; j--) {
+      if (!solidAt[j]) continue;
+      const b = raws[j]!.box;
+      for (let gx = Math.floor(b[0] / CELL); gx <= Math.floor(b[2] / CELL); gx++)
+        for (let gy = Math.floor(b[1] / CELL); gy <= Math.floor(b[3] / CELL); gy++) {
+          const key = gx * 4096 + gy;
+          const list = cells.get(key);
+          if (list) list.push(j);
+          else cells.set(key, [j]);
+        }
+    }
+    // A coverage mask of the whole drawing answers most points at once: clear is
+    // uncovered, solid is covered (the asking shape's own antialiasing alone never makes
+    // a pixel solid); only a point on some edge asks the shapes themselves.
+    const S = 1;
+    const MW = Math.ceil(w * S);
+    const MH = Math.ceil(h * S);
+    let mask: Uint8ClampedArray | null = null;
+    if (typeof OffscreenCanvas !== 'undefined') {
+      const g = new OffscreenCanvas(MW, MH).getContext('2d');
+      if (g) {
+        g.scale(S, S);
+        for (let j = 0; j < elements.length; j++) {
+          if (!solidAt[j]) continue;
+          let shape = shapes.get(j);
+          if (!shape) shapes.set(j, (shape = new Path2D(elements[j]!.getAttribute('d') ?? '')));
+          g.fill(shape, rules[j]);
+        }
+        mask = g.getImageData(0, 0, MW, MH).data;
+      }
+    }
     const covered = (x: number, y: number, self: number) => {
-      for (let j = elements.length - 1; j >= 0; j--) if (j !== self && solid(j) && contains(j, x, y)) return true;
+      if (mask) {
+        const mx = Math.floor(x * S);
+        const my = Math.floor(y * S);
+        if (mx < 0 || my < 0 || mx >= MW || my >= MH) return false;
+        const alpha = mask[(my * MW + mx) * 4 + 3]!;
+        if (alpha === 0) return false;
+        if (alpha === 255) return true;
+      }
+      for (const j of cells.get(Math.floor(x / CELL) * 4096 + Math.floor(y / CELL)) ?? []) if (j !== self && contains(j, x, y)) return true;
       return false;
     };
     raws.forEach((r, i) => {
@@ -1440,6 +1492,7 @@ export function buildPose(act: RamiroAct, svgText: string): PoseModel {
       let sy = 0;
       let pi = 0;
       let open = false;
+      let side = 0;
       // Is this stretch of outline (a line, or a curve's control points) an inner edge?
       const inner = (c: number[]) => {
         let hits = 0;
@@ -1464,10 +1517,14 @@ export function buildPose(act: RamiroAct, svgText: string): PoseModel {
           if (len < 1e-6) continue;
           let nx = -dy / len;
           let ny = dx / len;
-          const a = contains(i, px + nx * 0.7, py + ny * 0.7);
-          const b = contains(i, px - nx * 0.7, py - ny * 0.7);
-          if (a === b) continue;
-          if (a) {
+          // Which side is the shape's inside: the same all along one closed outline, so
+          // asked once per outline (where the answer is clear) and remembered.
+          if (!side) {
+            const a = contains(i, px + nx * 0.7, py + ny * 0.7);
+            if (a === contains(i, px - nx * 0.7, py - ny * 0.7)) continue;
+            side = a ? 1 : -1;
+          }
+          if (side > 0) {
             nx = -nx;
             ny = -ny;
           }
@@ -1494,6 +1551,7 @@ export function buildPose(act: RamiroAct, svgText: string): PoseModel {
           y = sy = fine.pts[pi * 2 + 1]!;
           pi += 1;
           open = false;
+          side = 0;
         } else if (op === OP_L) {
           const c = [x, y, fine.pts[pi * 2]!, fine.pts[pi * 2 + 1]!];
           take(OP_L, c);
@@ -1606,19 +1664,57 @@ export function buildPose(act: RamiroAct, svgText: string): PoseModel {
 const cache = new Map<RamiroAct, Promise<PoseModel>>();
 const resolved = new Map<RamiroAct, PoseModel>();
 
-export function loadPose(act: RamiroAct, url: string): Promise<PoseModel> {
+// Building a pose takes a few dozen milliseconds of the page's time: one at a time,
+// each in a task of its own, so a page warming every pose never stalls a frame for
+// longer than one build, and a pose a Ramiro is waiting for goes ahead of the warm-up.
+const builds: Array<{ act: RamiroAct; urgent: boolean; run: () => void }> = [];
+let building = false;
+function nextBuild() {
+  if (building || !builds.length) return;
+  building = true;
+  setTimeout(() => {
+    const k = Math.max(0, builds.findIndex((b) => b.urgent));
+    const [job] = builds.splice(k, 1);
+    try {
+      job?.run();
+    } finally {
+      building = false;
+      nextBuild();
+    }
+  }, 0);
+}
+
+/** A performance's model; `urgent` when a Ramiro is waiting for it (not a warm-up). */
+export function loadPose(act: RamiroAct, url: string, urgent = true): Promise<PoseModel> {
   let p = cache.get(act);
-  if (!p) {
-    p = fetch(url)
-      .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
-      .then((text) => {
-        const model = buildPose(act, text);
-        resolved.set(act, model);
-        return model;
-      });
-    p.catch(() => cache.delete(act));
-    cache.set(act, p);
+  if (p) {
+    if (urgent) builds.forEach((b) => b.act === act && (b.urgent = true));
+    return p;
   }
+  p = fetch(url)
+    .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
+    .then(
+      (text) =>
+        new Promise<PoseModel>((resolve, reject) => {
+          const queued = builds.find((b) => b.act === act);
+          builds.push({
+            act,
+            urgent: urgent || !!queued?.urgent,
+            run: () => {
+              try {
+                const model = buildPose(act, text);
+                resolved.set(act, model);
+                resolve(model);
+              } catch (e) {
+                reject(e);
+              }
+            },
+          });
+          nextBuild();
+        }),
+    );
+  p.catch(() => cache.delete(act));
+  cache.set(act, p);
   return p;
 }
 
