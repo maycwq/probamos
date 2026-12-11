@@ -2,7 +2,8 @@ import { ramiroScene } from '../i18n/ramiro.ts';
 import { Bubble } from '../ui/Speech.tsx';
 import { useLang, useT } from '../i18n/lang.tsx';
 import type { Dict } from '../i18n/ui.ts';
-import { Ramiro, type RamiroAct } from '../art/Ramiro.tsx';
+import type { RamiroAct } from '../art/Ramiro.tsx';
+import { RamiroRig } from '../art/ramiro/RamiroRig.tsx';
 import { GAME_SURFACE } from '../copy.ts';
 import type { SessionView } from '../shared/protocol.ts';
 import type { GameId } from '../shared/rules.ts';
@@ -35,7 +36,7 @@ export function Ready({ session, now }: { session: SessionView; now: number }) {
   const rounds = session.rounds ?? 0;
   return (
     <section className={styles.ready} data-surface={GAME_SURFACE[game]} data-side={host.side} aria-label={t.stage.ready.aria}>
-      <Ramiro act={performance?.act ?? host.act} className={styles.ramiro} />
+      <RamiroRig act={performance?.act ?? host.act} temper="lively" look={host.side === 'left' ? 1 : -1} talk={performance?.line ? { line: performance.line, delay: 1000 } : null} className={styles.ramiro} />
       <div className={styles.copy}>
         <p className={styles.kicker}>{voteSummary(session, t)}</p>
         <h1 className={styles.name} data-long={copy.name.length > 18 ? '' : undefined}>{copy.name}</h1>

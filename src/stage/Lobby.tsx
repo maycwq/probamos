@@ -3,10 +3,11 @@ import { ramiroScene } from '../i18n/ramiro.ts';
 import { Bubble } from '../ui/Speech.tsx';
 import { useRamiroTalk } from '../ui/useRamiroTalk.ts';
 import { LANG_NAME, LANG_TAG, LANGS, useT, type Lang } from '../i18n/lang.tsx';
-import { useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useQr } from '../ui/useQr.ts';
 import { EmptySeat, Marker } from '../art/Marker.tsx';
-import { Ramiro } from '../art/Ramiro.tsx';
+import type { RamiroAct } from '../art/Ramiro.tsx';
+import { RamiroRig, type Cue } from '../art/ramiro/RamiroRig.tsx';
 import { Wordmark } from '../art/Wordmark.tsx';
 import type { RoomView, SessionView } from '../shared/protocol.ts';
 import { GAME_IDS, MAX_PLAYERS } from '../shared/rules.ts';
@@ -90,7 +91,7 @@ export function Pairing({ pairUrl, missing, online, onCode, lang, onLang }: { pa
         </div>
 
         <div className={styles.window}>
-          <Ramiro act={talk.performance?.act ?? 'welcome'} className={styles.ramiro} />
+          <RamiroRig act={talk.performance?.act ?? 'welcome'} temper="show" look={1} talk={talk.performance?.line ? { line: talk.performance.line, delay: 220 } : null} className={styles.ramiro} />
           <Bubble intensity={1} eventId={talk.performance?.id} line={talk.performance?.line ?? ''} leaving={talk.leaving} tail="down-left" className={styles.bubble} delay={100} />
           <div className={styles.plate}>
             {pairUrl ? (
@@ -169,7 +170,7 @@ export function Lobby({ session, room, online, lang, onLang, onLeave }: { sessio
         </div>
 
         <div className={styles.window}>
-          <Ramiro act={host?.act ?? 'wait'} className={styles.ramiro} />
+          <LobbyHost act={host?.act ?? 'wait'} taken={taken} line={host?.line} delay={host === base ? 720 : 220} />
           <Bubble intensity={host?.intensity} eventId={host?.id} line={host?.line ?? ''} leaving={talk.leaving} tail="down-left" className={styles.bubble} delay={host === base ? 600 : 100} />
           {/* Offline, the room may be gone with the server: no QR until the link is back. */}
           {available && online && <div className={styles.plate} data-full={full ? '' : undefined}>
@@ -196,4 +197,29 @@ export function Lobby({ session, room, online, lang, onLang, onLeave }: { sessio
       </div>
     </section>
   );
+}
+
+/**
+ * The host at the door. Every arrival gets a reaction of the body (the first one a
+ * double take, then a hop or a flourish, the table complete a moment of open
+ * surprise); someone leaving gets a sigh. What he says, and the pose he says it
+ * in, still come from his talk; this only adds how the room lands on him.
+ */
+function LobbyHost({ act, taken, line, delay }: { act: RamiroAct; taken: number; line?: string; delay: number }) {
+  const [cue, setCue] = useState<Cue | null>(null);
+  const [moment, setMoment] = useState<RamiroAct | null>(null);
+  const before = useRef(taken);
+  useEffect(() => {
+    const was = before.current;
+    before.current = taken;
+    if (taken === was) return;
+    if (taken < was) return setCue({ beat: 'sigh', key: Date.now() });
+    if (taken >= MAX_PLAYERS) {
+      setMoment('surprise');
+      const back = window.setTimeout(() => setMoment(null), 2_400);
+      return () => window.clearTimeout(back);
+    }
+    setCue({ beat: was === 0 ? 'double-take' : taken % 2 ? 'hop' : 'flourish', key: Date.now() });
+  }, [taken]);
+  return <RamiroRig act={moment ?? act} temper="show" look={1} cue={cue} talk={line ? { line, delay } : null} className={styles.ramiro} />;
 }

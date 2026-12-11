@@ -3,7 +3,8 @@ import { Bubble } from '../ui/Speech.tsx';
 import { useRamiroTalk } from '../ui/useRamiroTalk.ts';
 import { useId, type CSSProperties } from 'react';
 import { Marker } from '../art/Marker.tsx';
-import { RAMIRO, ramiroUrl } from '../art/Ramiro.tsx';
+import { RAMIRO } from '../art/Ramiro.tsx';
+import { RamiroRig } from '../art/ramiro/RamiroRig.tsx';
 import { Awning } from '../art/scene/parts.tsx';
 import { Contact } from '../art/scene/room.tsx';
 import { drawExplanation, listNames, useLang, useT } from '../i18n/lang.tsx';
@@ -33,7 +34,7 @@ function Pennant({ x, y }: { x: number; y: number }) {
 }
 
 /** Ramiro's own little stage; the phone's result uses the same drawing. */
-export function RamiroStage({ host, className }: { host: 'victory' | 'doubt'; className?: string }) {
+export function RamiroStage({ host, className, talk }: { host: 'victory' | 'doubt'; className?: string; talk?: { line: string; delay?: number } | null }) {
   const r = RAMIRO[host];
   const rH = 560;
   const rW = (r.w / r.h) * rH;
@@ -79,7 +80,8 @@ export function RamiroStage({ host, className }: { host: 'victory' | 'doubt'; cl
 
       <g className={styles.host}>
         <Contact cx={PLAT.cx} cy={PLAT.cy + 8} rx={120} ry={16} fill="var(--scene-cream-3)" />
-        <image href={ramiroUrl(host)} x={PLAT.cx - rW / 2} y={PLAT.cy + 14 - rH} width={rW} height={rH} />
+        {/* A victory lands with a celebration; a draw by lot with a shrug: the scales would not decide. */}
+        <RamiroRig act={host} temper={host === 'victory' ? 'show' : 'watch'} look={1} talk={talk} cue={host === 'victory' ? { beat: 'celebrate', key: host, delay: 700 } : { beat: 'shrug', key: host, delay: 900 }} place={() => ({ x: PLAT.cx - rW / 2, y: PLAT.cy + 14 - rH, width: rW, height: rH })} />
       </g>
 
     </svg>
@@ -106,7 +108,7 @@ export function Result({ session, now, room }: { now: number; session: SessionVi
 
   return (
     <section className={styles.result} data-lottery={explanation ? '' : undefined} data-draw={result.technicalDraw ? '' : undefined} aria-label={r.aria}>
-      <RamiroStage host={explanation || !winner ? 'doubt' : 'victory'} />
+      <RamiroStage host={explanation || !winner ? 'doubt' : 'victory'} talk={performance?.line ? { line: performance.line, delay: bubbleDelay + 120 } : null} />
       <div className={styles.copy}>
         <p className={styles.kicker}>{t.games[result.game].name}</p>
         {winner ? (

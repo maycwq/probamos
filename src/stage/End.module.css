@@ -36,8 +36,9 @@
 .ramiro {
   position: absolute;
   right: calc(var(--u) * 7);
-  bottom: calc(var(--u) * -3);
-  height: calc(var(--vh) * 0.9);
+  /* Whole, shoes included: the screen's edge never cuts him. */
+  bottom: calc(var(--u) * 3);
+  height: calc(var(--vh) * 0.84);
   width: auto;
   animation: rise 600ms var(--ease-out) both;
 }

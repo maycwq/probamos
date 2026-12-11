@@ -6,6 +6,7 @@ import { preloadImages, usePreloadChallenge } from '../net/preload.ts';
 import { screenStorage } from '../net/storage.ts';
 import { useServerClock, useStation } from '../net/useStation.ts';
 import { ramiroUrl, RAMIRO, type RamiroAct } from '../art/Ramiro.tsx';
+import { preloadRamiroRig } from '../art/ramiro/RamiroRig.tsx';
 import { End } from './End.tsx';
 import { Lobby, Pairing } from './Lobby.tsx';
 import { Match } from './Match.tsx';
@@ -77,9 +78,10 @@ export function Stage() {
 
   usePreloadChallenge(session);
 
-  // Ramiro's performances are decoded up front so he never pops in half-drawn.
+  // Ramiro's performances are decoded (and taken apart for his rig) up front so he never pops in half-drawn.
   useEffect(() => {
     preloadImages((Object.keys(RAMIRO) as RamiroAct[]).map(ramiroUrl)).catch(() => {});
+    preloadRamiroRig();
   }, []);
 
   useEffect(() => {

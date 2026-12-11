@@ -1,9 +1,10 @@
 import { useLang, useT } from '../i18n/lang.tsx';
 import { ramiroScene } from '../i18n/ramiro.ts';
 import { Bubble } from '../ui/Speech.tsx';
-import type { CSSProperties, ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { Marker } from '../art/Marker.tsx';
-import { RAMIRO, RamiroImage, type RamiroAct } from '../art/Ramiro.tsx';
+import { RAMIRO, type RamiroAct } from '../art/Ramiro.tsx';
+import { RamiroRig } from '../art/ramiro/RamiroRig.tsx';
 import { DisplayStand } from '../art/scene/DisplayStand.tsx';
 import { CabinetFront, Jar, Plant, RollingPin, Towel, WallShelf } from '../art/scene/parts.tsx';
 import { ArchedWindow, Bowl, Contact, PlateStack, TrailingPlant, UtensilPot } from '../art/scene/room.tsx';
@@ -174,7 +175,7 @@ function OrderTicket({ title, lines, rule }: { title: string; lines: string[]; r
   );
 }
 
-function Station({ children, host, ticket, rail, round }: { children: ReactNode; host: RamiroAct; ticket?: { title: string; lines: string[]; rule: string }; rail: number; round: number }) {
+function Station({ children, host, line, ticket, rail, round }: { children: ReactNode; host: RamiroAct; line?: string; ticket?: { title: string; lines: string[]; rule: string }; rail: number; round: number }) {
   const t = useT();
   return (
     <svg className={styles.svg} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMax meet" role="img" aria-label={t.stage.bancada.aria}>
@@ -213,10 +214,32 @@ function Station({ children, host, ticket, rail, round }: { children: ReactNode;
       <g data-layer="ramiro">
         <ellipse cx={RAMIRO_AT.x + 84} cy={RAMIRO_AT.floor - 8} rx={170} ry={18} fill="var(--scene-guava-shade)" />
         <ellipse cx={RAMIRO_AT.x + 8} cy={RAMIRO_AT.floor} rx={124} ry={15} fill="var(--scene-floor-shadow)" />
-        <RamiroImage act={host} place={(a) => { const w = (RAMIRO[a].w / RAMIRO[a].h) * RAMIRO_AT.h; return { x: RAMIRO_AT.x - w / 2, y: RAMIRO_AT.floor + 8 - RAMIRO_AT.h, width: w, height: RAMIRO_AT.h }; }} />
+        {/* While they build he watches the island; at the reveal he speaks to the room. */}
+        <RamiroRig act={host} temper={rail ? 'lively' : 'watch'} look={rail ? 0 : -1} talk={line ? { line, delay: rail ? VERDICT_MS + 220 : 520 } : null} place={placeHost} />
       </g>
     </svg>
   );
+}
+
+const placeHost = (a: RamiroAct) => {
+  const w = (RAMIRO[a].w / RAMIRO[a].h) * RAMIRO_AT.h;
+  return { x: RAMIRO_AT.x - w / 2, y: RAMIRO_AT.floor + 8 - RAMIRO_AT.h, width: w, height: RAMIRO_AT.h };
+};
+
+/** How long he squints at the plates before the verdict comes out. */
+const VERDICT_MS = 1_300;
+
+/** The verdict waits a beat: he squints at the plates first, then lets it out. */
+function useVerdict(verdict: RamiroAct | undefined, rest: RamiroAct): RamiroAct {
+  const [held, setHeld] = useState(!!verdict);
+  useEffect(() => {
+    if (!verdict) return setHeld(false);
+    setHeld(true);
+    const t = window.setTimeout(() => setHeld(false), VERDICT_MS);
+    return () => window.clearTimeout(t);
+  }, [verdict]);
+  if (!verdict) return rest;
+  return held ? 'doubt' : verdict;
 }
 
 // Reveal: each attempt hangs as an order ticket on a rail across the island front.
@@ -236,18 +259,20 @@ export function BancadaBoard({ session, now }: { session: SessionView; now: numb
   const challenge = session.challenge!;
   // Assembly stays quiet; the same event chooses both the reveal pose and the line.
   const performance = ramiroScene(lang, session, 'reveal', undefined, now);
+  const host = useVerdict(reveal ? performance?.act : undefined, performance?.act ?? 'explain');
 
   return (
     <div className={styles.scene}>
       <Station
-        host={performance?.act ?? 'explain'}
+        host={host}
+        line={performance?.line}
         rail={reveal ? players.length : 0}
         round={challenge.number}
         ticket={reveal ? undefined : { title: b.ticketTitle, lines: [`${b.places(slots)} · ${b.sweets(data.pieces.length)}`, ...(spare > 0 ? [b.spare(spare)] : [])], rule: b.point }}
       >
         <WorktopComposition aspect={data.board.aspect} slots={data.board.slots} pieces={data.pieces} placements={reference} />
       </Station>
-      {performance && <Bubble intensity={performance?.intensity} eventId={performance?.id} line={performance.line} tail="right" className={styles.bubble} delay={reveal ? 900 : 400} />}
+      {performance && <Bubble intensity={performance?.intensity} eventId={performance?.id} line={performance.line} tail="right" className={styles.bubble} delay={reveal ? VERDICT_MS + 100 : 400} />}
       <ol className="visually-hidden" aria-label={b.reference}>
         {data.board.slots.map((slot, i) => {
           const piece = data.pieces.find((p) => p.pieceId === reference[slot.slotId]);

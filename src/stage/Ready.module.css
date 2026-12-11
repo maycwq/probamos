@@ -16,11 +16,15 @@
   background: var(--butter);
 }
 
+/* He stands on the seat rail's edge, whole, as on a stage floor: nothing of him
+   is cut by the rail. */
 .ramiro {
   position: absolute;
-  bottom: calc(var(--u) * 4);
-  height: calc(var(--vh) * 0.86);
+  bottom: calc(var(--u) * 9.5);
+  height: calc(var(--vh) - var(--u) * 12);
   width: auto;
+  /* Never under the copy (56u wide, 5u from its edge): on a squarer screen he gets smaller instead. */
+  max-width: calc(100% - var(--u) * 66);
   animation: rise 600ms var(--ease-out) both;
 }
 

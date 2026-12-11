@@ -12,9 +12,11 @@ interface Props {
   /** The wordmark in the message: always, or only when the poster is wide (a phone page shows its own header when tall). */
   showMark?: boolean | 'wide';
   action?: ReactNode;
+  /** Ramiro as this surface draws him (the stage passes its rig). */
+  ramiro?: ReactNode;
 }
 
-export function FarewellPoster({ title, detail, line, next, showMark, action }: Props) {
+export function FarewellPoster({ title, detail, line, next, showMark, action, ramiro }: Props) {
   return (
     <div className={styles.frame} data-mark={showMark === 'wide' ? 'wide' : undefined}>
       <div className={styles.poster} data-action={action ? '' : undefined}>
@@ -24,7 +26,7 @@ export function FarewellPoster({ title, detail, line, next, showMark, action }: 
           {detail && <p className={styles.detail}>{detail}</p>}
         </div>
         <div className={styles.panorama}>
-          <FarewellScene />
+          <FarewellScene ramiro={ramiro} />
           {line && (
             <div className={styles.voiceBay}>
               <p className={styles.voice}><SpeechText line={line} /></p>

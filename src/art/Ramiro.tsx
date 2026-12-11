@@ -10,7 +10,9 @@ export const RAMIRO = {
   focus: { file: 'explicacao-recheio-em-foco', figma: '403:2439', w: 1025, h: 1260 },
   wait: { file: 'ajuda-espere-um-instante', figma: '403:2431', w: 961, h: 1370 },
   hint: { file: 'pista-observe-a-textura', figma: '403:2442', w: 989, h: 1294 },
-  suspense: { file: 'reacao-julgamento-cumplice', figma: '403:2428', w: 1198, h: 1296 },
+  // The only bust: the drawing ends in a straight cut at the waist (a close-up leaning
+  // into the camera). See framing below.
+  suspense: { file: 'reacao-julgamento-cumplice', figma: '403:2428', w: 1198, h: 1296, bust: true, standIn: 'doubt' },
   doubt: { file: 'reacao-desconfianca', figma: '403:2427', w: 731, h: 1390 },
   surprise: { file: 'reacao-surpresa-encantada', figma: '403:2435', w: 807, h: 1338 },
   idea: { file: 'descoberta-ideia-luminosa', figma: '403:2441', w: 1023, h: 1341 },
@@ -25,7 +27,24 @@ export type RamiroAct = keyof typeof RAMIRO;
 export const ramiroUrl = (act: RamiroAct) => `/art/ramiro/${RAMIRO[act].file}.svg`;
 
 /**
- * Ramiro has no rig, so he moves only as a whole drawing (docs/motion.md): a pose
+ * How a performance is framed: 'full' stands on its feet, 'bust' ends in a cut.
+ * His cut never shows: a scene anchors a bust so the cut falls below its frame
+ * edge or behind something in front of him ([data-framing='bust'] in its CSS),
+ * and where nothing can hide it he plays the bust's full-figure stand-in.
+ */
+export function framing(act: RamiroAct): 'full' | 'bust' {
+  return 'bust' in RAMIRO[act] ? 'bust' : 'full';
+}
+
+/** The full-figure performance to play where a bust's cut would show. */
+export function standing(act: RamiroAct): RamiroAct {
+  const pose = RAMIRO[act];
+  return 'standIn' in pose ? pose.standIn : act;
+}
+
+/**
+ * The light Ramiro, for the phone and the home (the stage uses the rig in
+ * ./ramiro/). He moves only as a whole drawing (docs/motion.md): a pose
  * change dips (anticipation), swaps pose at the lowest point, rises past rest and
  * settles; at rest he shifts his weight around his feet on his own period. Both
  * are added on top of whatever entrance the screen gives him (Web Animations,
@@ -91,13 +110,9 @@ export function Ramiro({ act, className, style, alive = true }: { act: RamiroAct
       alt=""
       draggable={false}
       className={className}
+      data-framing={framing(shown)}
       style={{ transformOrigin: '50% 100%', ...style }}
     />
   );
 }
 
-/** The same, inside a scene drawing: place() gives the box for a pose. */
-export function RamiroImage({ act, place, className }: { act: RamiroAct; place: (act: RamiroAct) => { x: number; y: number; width: number; height: number }; className?: string }) {
-  const { ref, shown } = useRamiroMotion<SVGImageElement>(act);
-  return <image ref={ref} href={ramiroUrl(shown)} {...place(shown)} className={className} style={{ transformBox: 'fill-box', transformOrigin: '50% 100%' }} />;
-}

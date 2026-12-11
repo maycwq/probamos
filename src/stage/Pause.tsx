@@ -1,4 +1,4 @@
-import { Ramiro } from '../art/Ramiro.tsx';
+import { RamiroRig } from '../art/ramiro/RamiroRig.tsx';
 import { listNames, useT } from '../i18n/lang.tsx';
 import type { Dict } from '../i18n/ui.ts';
 import type { SessionView } from '../shared/protocol.ts';
@@ -26,7 +26,7 @@ export function Pause({ session, now }: { session: SessionView; now: number }) {
   const { reason, kept, next } = pauseCopy(session, now, t);
   return (
     <section className={styles.pause} aria-label={t.stage.pause.aria}>
-      <Ramiro act="wait" className={styles.ramiro} />
+      <RamiroRig act="wait" temper="calm" className={styles.ramiro} />
       <div className={styles.copy} role="status">
         <h1 className={styles.title}>{t.pause.title}</h1>
         <p className={styles.reason}>{reason}</p>

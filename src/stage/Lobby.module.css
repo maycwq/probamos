@@ -49,6 +49,14 @@
   animation: enter 700ms var(--ease-out) both;
 }
 
+/* The bust (his close-up) has a cut at the waist: it leans in from below the frame,
+   so the cut is never on the floor, a little smaller than the full figure so the
+   close-up reads as leaning in, not as a jump cut. It wins over every layout's placement. */
+.ramiro[data-framing='bust'] {
+  bottom: -3%;
+  height: 50%;
+}
+
 @keyframes enter {
   from {
     transform: translateY(18%);

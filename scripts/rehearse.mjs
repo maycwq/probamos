@@ -601,7 +601,8 @@ async function rehearse(game, lang, secondLang, ending) {
         await bakery.waitFor();
         await bakery.evaluate(image => image.decode());
         await checkEditorialCopy(page);
-        await page.locator('img[src="/art/ramiro/aprovacao-polegar.svg"]').waitFor();
+        // The phone draws the light Ramiro; the stage, his rig.
+        await page.locator('img[src="/art/ramiro/aprovacao-polegar.svg"], svg[data-ramiro="approve"]').first().waitFor();
       }));
       await a.getByRole('button', { name: t.outcome.backToRoom(code), exact: true }).waitFor();
       await eventually(() => table() !== handTable, 'fresh table');

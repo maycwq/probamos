@@ -47,7 +47,7 @@ Four languages: español, português, english and français. Each phone chooses 
 
 ## motion
 
-Motion follows the illustration: Ramiro moves only as a whole drawing (anticipation, a pose swap hidden in the motion, a settle, a slow idle), scene objects react on their own (a ticket swings on its rail, covers lift before they drop), and Allo moves on its own axes (weight and roundness) in the countdown, Ramiro's words, the scores and the winner's name. Everything has a still equivalent with reduced motion. See [docs/motion.md](docs/motion.md) for the references examined frame by frame and the decisions.
+Motion follows the illustration: Ramiro is the official drawing bent point by point by a rig in code (hair, moustache, earring and apron hanging on springs, a head and arms that act, eyes that glance and blink, a repertoire of comic beats per scene) and is exactly the master at rest, scene objects react on their own (a ticket swings on its rail, covers lift before they drop), and Allo moves on its own axes (weight and roundness) in the countdown, Ramiro's words, the scores and the winner's name. Everything has a still equivalent with reduced motion. See [docs/motion.md](docs/motion.md) for the references examined frame by frame and the decisions.
 
 ## development
 

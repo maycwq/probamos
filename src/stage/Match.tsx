@@ -1,10 +1,10 @@
 import { verdictVisible } from '../shared/reveal.ts';
 import { ramiroScene } from '../i18n/ramiro.ts';
 import { Bubble } from '../ui/Speech.tsx';
-import type { CSSProperties } from 'react';
+import { useRef, type CSSProperties } from 'react';
 import { listNames, useLang, useT } from '../i18n/lang.tsx';
 import type { Dict } from '../i18n/ui.ts';
-import { Ramiro } from '../art/Ramiro.tsx';
+import { RamiroRig } from '../art/ramiro/RamiroRig.tsx';
 import { GAME_SURFACE } from '../copy.ts';
 import type { SessionView } from '../shared/protocol.ts';
 import type { SeatIndex } from '../shared/seats.ts';
@@ -49,16 +49,32 @@ function phaseLine(session: SessionView, now: number, d: Dict): { label: string;
   return { label: m.guess, endsAt: challenge.deadlineAt, total: t.cardsGuess };
 }
 
+/**
+ * Between two challenges the server prepares the next one in a blink: the scene
+ * stays instead of flashing the waiting room for one frame. Ramiro's waiting room
+ * appears only when the preparation really takes a while, or when there is no
+ * scene yet to keep.
+ */
+function useWaiting(session: SessionView, now: number) {
+  const since = useRef<{ at: number; hadScene: boolean } | null>(null);
+  const prev = useRef(session.phase);
+  if (session.phase !== 'preparing') since.current = null;
+  else if (!since.current) since.current = { at: now, hadScene: prev.current === 'reveal' || prev.current === 'active' };
+  prev.current = session.phase;
+  const s = since.current;
+  return !!s && (!s.hadScene || now - s.at > 900);
+}
+
 export function Match({ session, now }: { session: SessionView; now: number }) {
   const challenge = session.challenge;
   const game = session.game!;
   const t = useT();
   const lang = useLang();
   const copy = t.games[game];
+  const waiting = useWaiting(session, now);
   if (!challenge) return null;
   const line = phaseLine(session, now, t);
   const leadIn = session.phase === 'active' && challenge.startAt && now < challenge.startAt ? Math.ceil((challenge.startAt - now) / 1000) : 0;
-  const waiting = session.phase === 'preparing';
   const performance = game === 'eyes' ? ramiroScene(lang, session, 'reveal', undefined, now) : null;
 
   return (
@@ -76,7 +92,7 @@ export function Match({ session, now }: { session: SessionView; now: number }) {
           {/* Never cut: a long command shrinks only as much as it needs to fit, and wraps as a last resort. */}
           <p key={line.label} className={styles.phase} style={{ '--chars': line.label.length } as CSSProperties} aria-live="polite">{line.label}</p>
         </div>
-        {performance && <div className={styles.reaction}><Ramiro act={performance.act} /><Bubble intensity={performance?.intensity} eventId={performance?.id} line={performance.line} delay={500} /></div>}
+        {performance && <div className={styles.reaction}><RamiroRig act={performance.act} temper="lively" look={1} talk={{ line: performance.line, delay: 620 }} /><Bubble intensity={performance?.intensity} eventId={performance?.id} line={performance.line} delay={500} /></div>}
         <div className={styles.time} hidden={!!performance}>
           {line.endsAt && line.total ? <TimeLeft now={now} endsAt={line.endsAt} total={line.total} label={line.label} /> : null}
         </div>
@@ -88,7 +104,7 @@ export function Match({ session, now }: { session: SessionView; now: number }) {
         {!waiting && challenge.data.game === 'cards' && <CardsBoard session={session} now={now} />}
         {waiting && (
           <div className={styles.waiting}>
-            <Ramiro act="wait" className={styles.waitRamiro} />
+            <RamiroRig act="wait" temper="calm" className={styles.waitRamiro} />
             <p className={styles.waitText}>
               {t.stage.match.phonesLoading}
             </p>
