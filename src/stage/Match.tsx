@@ -1,8 +1,6 @@
 import { verdictVisible } from '../shared/reveal.ts';
-import { ramiroScene } from '../i18n/ramiro.ts';
-import { Bubble } from '../ui/Speech.tsx';
 import { useRef, type CSSProperties } from 'react';
-import { listNames, useLang, useT } from '../i18n/lang.tsx';
+import { listNames, useT } from '../i18n/lang.tsx';
 import type { Dict } from '../i18n/ui.ts';
 import { RamiroRig } from '../art/ramiro/RamiroRig.tsx';
 import { GAME_SURFACE } from '../copy.ts';
@@ -55,8 +53,6 @@ function phaseLine(session: SessionView, now: number, d: Dict): { label: string;
  * appears only when the preparation really takes a while, or when there is no
  * scene yet to keep.
  */
-/** How long his innocent hum lasts from the moment the covers drop (the beat is about 2.4 s). */
-const INNOCENT_MS = 2_700;
 
 function useWaiting(session: SessionView, now: number) {
   const since = useRef<{ at: number; hadScene: boolean } | null>(null);
@@ -72,17 +68,11 @@ export function Match({ session, now }: { session: SessionView; now: number }) {
   const challenge = session.challenge;
   const game = session.game!;
   const t = useT();
-  const lang = useLang();
   const copy = t.games[game];
   const waiting = useWaiting(session, now);
   if (!challenge) return null;
   const line = phaseLine(session, now, t);
   const leadIn = session.phase === 'active' && challenge.startAt && now < challenge.startAt ? Math.ceil((challenge.startAt - now) / 1000) : 0;
-  const performance = game === 'eyes' ? ramiroScene(lang, session, 'reveal', undefined, now) : null;
-  // While the covers are down in ojos, Ramiro hums with his eyes shut: he saw nothing,
-  // and he plays it the same whichever sweet changed. Gone a breath into the answers.
-  const data = challenge.data;
-  const innocent = session.phase === 'active' && data.game === 'eyes' && now >= data.observeEndsAt && now < data.observeEndsAt + INNOCENT_MS;
 
   return (
     <section className={styles.match} data-surface={GAME_SURFACE[game]} aria-label={copy.name}>
@@ -99,13 +89,7 @@ export function Match({ session, now }: { session: SessionView; now: number }) {
           {/* Never cut: a long command shrinks only as much as it needs to fit, and wraps as a last resort. */}
           <p key={line.label} className={styles.phase} style={{ '--chars': line.label.length } as CSSProperties} aria-live="polite">{line.label}</p>
         </div>
-        {performance && <div className={styles.reaction}><RamiroRig act={performance.act} temper="lively" look={1} talk={{ line: performance.line, delay: 620 }} /><Bubble intensity={performance?.intensity} eventId={performance?.id} line={performance.line} delay={500} /></div>}
-        {innocent && data.game === 'eyes' && (
-          <div className={styles.innocent} data-leaving={now >= data.observeEndsAt + INNOCENT_MS - 380 || undefined}>
-            <RamiroRig act="wait" temper="calm" cue={{ beat: 'hum', key: challenge.challengeId, delay: 120 }} />
-          </div>
-        )}
-        <div className={styles.time} hidden={!!performance}>
+        <div className={styles.time}>
           {line.endsAt && line.total ? <TimeLeft now={now} endsAt={line.endsAt} total={line.total} label={line.label} /> : null}
         </div>
       </header>

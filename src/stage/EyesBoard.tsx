@@ -1,10 +1,15 @@
 import type { CSSProperties } from 'react';
-import { useT } from '../i18n/lang.tsx';
+import { useLang, useT } from '../i18n/lang.tsx';
+import { ramiroScene } from '../i18n/ramiro.ts';
 import { Marker } from '../art/Marker.tsx';
+import { RAMIRO, standing, type RamiroAct } from '../art/Ramiro.tsx';
+import { RamiroRig } from '../art/ramiro/RamiroRig.tsx';
+import type { Temper } from '../art/ramiro/actor.ts';
+import { Bubble } from '../ui/Speech.tsx';
 import { ClocheArt } from '../art/scene/Cloche.tsx';
-import { Awning, Jar, Plant } from '../art/scene/parts.tsx';
+import { Awning, Plant } from '../art/scene/parts.tsx';
 import { PedestalArt } from '../art/scene/Pedestal.tsx';
-import { ArchedWindow, Contact, Doily, PlateStack, SideTable } from '../art/scene/room.tsx';
+import { ArchedWindow, Contact } from '../art/scene/room.tsx';
 import type { EyesPublic, EyesVariant, SessionView } from '../shared/protocol.ts';
 import type { SeatIndex } from '../shared/seats.ts';
 import { SWEETS, sweetUrl, type SweetId } from '../shared/sweets.ts';
@@ -14,11 +19,12 @@ import styles from './EyesBoard.module.css';
 // pastry shop wall with a plum vitrine standing on the floor. Light comes from
 // the upper left; every shadow is a flat shape one tone darker than the surface
 // it falls on. The three niches, stands, seats and covers are identical, so the
-// scene never hints at a position; only the covers move, together.
+// scene never hints at a position; only the covers move, together. The vitrine
+// stands left of center: the right of the room is Ramiro's, at full height beside it.
 
 const W = 1600;
 const H = 630;
-const CENTERS = [400, 800, 1200] as const;
+const CENTERS = [270, 670, 1070] as const;
 const NICHE_W = 370;
 const FLOOR = 604;
 const WAINSCOT = 330;
@@ -130,29 +136,49 @@ function Room() {
         <rect x="-100%" y={FLOOR} width="300%" height={6} fill="var(--scene-wood-2)" />
       </g>
       <g data-layer="room / windows" aria-hidden="true">
-        <ArchedWindow x={30} y={104} width={136} height={186} wallShade="var(--scene-lilac-shade)" />
         <ArchedWindow x={W - 166} y={104} width={136} height={186} wallShade="var(--scene-lilac-shade)" />
       </g>
     </>
   );
 }
 
+/** Behind Ramiro, by the window: a plant he keeps between him and the street. */
 function SideFurniture() {
   return (
     <g data-layer="side furniture" aria-hidden="true">
-      <SideTable x={14} y={448} width={172} floor={FLOOR}>
-        <Doily cx={66} cy={450} rx={42} ry={8} />
-        <Contact cx={70} cy={448} rx={34} ry={6} />
-        <Jar x={66} bottom={448} width={62} height={80} />
-        <Contact cx={142} cy={448} rx={38} ry={6} />
-        <PlateStack cx={138} bottom={452} width={70} count={4} />
-      </SideTable>
       <g data-layer="floor plant">
-        <ellipse cx={W - 84} cy={FLOOR + 6} rx={70} ry={9} fill="var(--scene-floor-shadow)" />
-        <Plant x={W - 96} bottom={FLOOR + 2} scale={1.9} />
+        <ellipse cx={W - 78} cy={FLOOR + 6} rx={64} ry={9} fill="var(--scene-floor-shadow)" />
+        <Plant x={W - 90} bottom={FLOOR + 2} scale={1.9} />
       </g>
     </g>
   );
+}
+
+// Ramiro stands on the floor right of the vitrine, nearly as tall as the case. A wide
+// pose grows toward the vitrine, never past the right edge of the picture.
+const RAMIRO_AT = { x: 1436, floor: 618, h: 456, edge: W - 8 };
+const placeHost = (a: RamiroAct) => {
+  const w = (RAMIRO[a].w / RAMIRO[a].h) * RAMIRO_AT.h;
+  return { x: Math.min(RAMIRO_AT.x - w / 2, RAMIRO_AT.edge - w), y: RAMIRO_AT.floor + 8 - RAMIRO_AT.h, width: w, height: RAMIRO_AT.h };
+};
+
+/** His innocent hum, from the moment the covers drop: through the change and a breath into the answers. */
+const HUM_MS = 2_900;
+
+/**
+ * What he does on the shared clock. He studies the vitrine with everyone; with the
+ * covers down he shuts his eyes and hums (he saw nothing, and plays it the same
+ * whichever sweet changes); while they answer, and until the reveal speaks, he eyes
+ * the room with his arms crossed. He never looks at one niche before the reveal.
+ */
+function hostMoment(session: SessionView, now: number, started: boolean): { act: RamiroAct; temper: Temper; look: number; humming: boolean } {
+  const data = session.challenge!.data as EyesPublic;
+  const rest = { temper: 'watch' as const, look: 0, humming: false };
+  if (session.phase === 'reveal') return { ...rest, act: 'doubt' };
+  if (session.phase !== 'active' || !started) return { ...rest, act: 'explain', temper: 'lively', look: -1 };
+  if (now < data.observeEndsAt) return { ...rest, act: 'hint', look: -1 };
+  if (now < data.observeEndsAt + HUM_MS) return { act: 'welcome', temper: 'calm', look: 0, humming: true };
+  return { ...rest, act: 'doubt' };
 }
 
 /**
@@ -175,7 +201,11 @@ export function eyesMoment(session: SessionView, now: number) {
 export function EyesBoard({ session, now }: { session: SessionView; now: number }) {
   const t = useT();
   const e = t.stage.eyes;
-  const { data, covered, change, swapped, reveal } = eyesMoment(session, now);
+  const lang = useLang();
+  const { data, started, covered, change, swapped, reveal } = eyesMoment(session, now);
+  const challengeId = session.challenge!.challengeId;
+  const performance = reveal ? ramiroScene(lang, session, 'reveal', undefined, now) : null;
+  const host = performance ? { act: standing(performance.act), temper: 'lively' as const, look: -1, humming: false } : hostMoment(session, now, started);
 
   return (
     <div className={styles.scene}>
@@ -264,7 +294,20 @@ export function EyesBoard({ session, now }: { session: SessionView; now: number 
         })}
 
         <SideFurniture />
+
+        <g data-layer="ramiro">
+          <ellipse cx={RAMIRO_AT.x + 10} cy={RAMIRO_AT.floor} rx={130} ry={14} fill="var(--scene-floor-shadow)" />
+          <RamiroRig
+            act={host.act}
+            temper={host.temper}
+            look={host.look}
+            cue={host.humming ? { beat: 'hum', key: challengeId, delay: 300 } : null}
+            talk={performance ? { line: performance.line, delay: 620 } : null}
+            place={placeHost}
+          />
+        </g>
       </svg>
+      {performance && <Bubble intensity={performance.intensity} eventId={performance.id} line={performance.line} tail="down-right" className={styles.bubble} delay={500} />}
       <ul className="visually-hidden">
         {data.sweets.map((sweet, i) => (
           <li key={i}>{e.position(i + 1, SWEETS[sweet].name)}</li>

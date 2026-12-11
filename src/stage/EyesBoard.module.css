@@ -128,3 +128,15 @@
     animation: none;
   }
 }
+
+/* Ramiro's bubble at the reveal: above his head, its tail down to him, clear of the
+   niches' sweets; tall lines grow up into the header's empty right side (scene units, 1 unit = u / 16). */
+.bubble {
+  position: absolute;
+  right: calc(50% - var(--u) * (1450 - 800) / 16);
+  bottom: calc(var(--u) * (630 - 158) / 16);
+  max-width: calc(var(--u) * 330 / 16);
+  font-size: calc(var(--u) * 1.45);
+  z-index: 5;
+  --origin: 100% 100%;
+}
