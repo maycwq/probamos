@@ -55,6 +55,9 @@ function phaseLine(session: SessionView, now: number, d: Dict): { label: string;
  * appears only when the preparation really takes a while, or when there is no
  * scene yet to keep.
  */
+/** How long his innocent hum lasts from the moment the covers drop (the beat is about 2.4 s). */
+const INNOCENT_MS = 2_700;
+
 function useWaiting(session: SessionView, now: number) {
   const since = useRef<{ at: number; hadScene: boolean } | null>(null);
   const prev = useRef(session.phase);
@@ -76,6 +79,10 @@ export function Match({ session, now }: { session: SessionView; now: number }) {
   const line = phaseLine(session, now, t);
   const leadIn = session.phase === 'active' && challenge.startAt && now < challenge.startAt ? Math.ceil((challenge.startAt - now) / 1000) : 0;
   const performance = game === 'eyes' ? ramiroScene(lang, session, 'reveal', undefined, now) : null;
+  // While the covers are down in ojos, Ramiro hums with his eyes shut: he saw nothing,
+  // and he plays it the same whichever sweet changed. Gone a breath into the answers.
+  const data = challenge.data;
+  const innocent = session.phase === 'active' && data.game === 'eyes' && now >= data.observeEndsAt && now < data.observeEndsAt + INNOCENT_MS;
 
   return (
     <section className={styles.match} data-surface={GAME_SURFACE[game]} aria-label={copy.name}>
@@ -93,6 +100,11 @@ export function Match({ session, now }: { session: SessionView; now: number }) {
           <p key={line.label} className={styles.phase} style={{ '--chars': line.label.length } as CSSProperties} aria-live="polite">{line.label}</p>
         </div>
         {performance && <div className={styles.reaction}><RamiroRig act={performance.act} temper="lively" look={1} talk={{ line: performance.line, delay: 620 }} /><Bubble intensity={performance?.intensity} eventId={performance?.id} line={performance.line} delay={500} /></div>}
+        {innocent && data.game === 'eyes' && (
+          <div className={styles.innocent} data-leaving={now >= data.observeEndsAt + INNOCENT_MS - 380 || undefined}>
+            <RamiroRig act="wait" temper="calm" cue={{ beat: 'hum', key: challenge.challengeId, delay: 120 }} />
+          </div>
+        )}
         <div className={styles.time} hidden={!!performance}>
           {line.endsAt && line.total ? <TimeLeft now={now} endsAt={line.endsAt} total={line.total} label={line.label} /> : null}
         </div>

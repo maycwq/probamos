@@ -4,7 +4,9 @@
 // drawn as solid shapes one tone darker than the surface they fall on. Never
 // interactive, never in front of anything a player has to read.
 
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
+import ambient from './ambient.module.css';
+import { leafSway } from './parts.tsx';
 
 /** A flat shadow: a solid shape one tonal pass darker than the surface under it. */
 export function Contact({ cx, cy, rx, ry, fill = 'var(--scene-cream-shadow)' }: { cx: number; cy: number; rx: number; ry: number; fill?: string }) {
@@ -35,6 +37,12 @@ export function TilePattern({ id, tile, grout, light, w = 64, h = 30 }: { id: st
  * a far roof, muntins and a sill with its shadow on the wall.
  * (x, y) is the top-left of the outer frame.
  */
+/** A flat cloud: three round lobes on a flat base, w wide, its base's left end at (x, y). */
+function cloud(x: number, y: number, w: number) {
+  const r = w / 5;
+  return `M${x} ${y} a ${r} ${r} 0 0 1 ${r * 1.4} ${-r * 0.9} a ${r * 1.3} ${r * 1.3} 0 0 1 ${r * 2.3} ${-r * 0.2} a ${r} ${r} 0 0 1 ${r * 1.3} ${r * 1.1} Z`;
+}
+
 export function ArchedWindow({ x, y, width, height, wallShade }: { x: number; y: number; width: number; height: number; wallShade: string }) {
   const r = width / 2;
   const arch = (l: number, t: number, w: number, b: number) =>
@@ -56,6 +64,10 @@ export function ArchedWindow({ x, y, width, height, wallShade }: { x: number; y:
       <g clipPath={`url(#win-${x}-${y})`} data-layer="window / view">
         <rect x={il} y={it} width={iw} height={height} fill="var(--scene-sky)" />
         <circle cx={il + iw * 0.72} cy={it + iw * 0.5} r={iw * 0.16} fill="var(--scene-sky-sun)" />
+        {/* A flat cloud in the glass tone (cool against the warm sky), crossing behind the hills. */}
+        <g data-layer="window / cloud" className={ambient.cloud} style={{ '--from': `${-iw * 0.75}px`, '--to': `${iw * 1.25}px`, '--rest': `${iw * 0.1}px`, '--period': `${58 + (x % 23)}s`, '--offset': `${-((x * 7) % 50)}s` } as CSSProperties}>
+          <path d={cloud(il, it + iw * 0.4, iw * 0.42)} fill="var(--scene-glass)" />
+        </g>
         <path d={`M${il} ${bottom - height * 0.3} h${iw * 0.4} l${iw * 0.12} ${-height * 0.09} l${iw * 0.12} ${height * 0.09} h${iw} V${bottom} H${il} Z`} fill="var(--scene-terracotta-1)" />
         <path
           d={`M${il - 10} ${bottom} V${bottom - height * 0.22} q${iw * 0.14} ${-height * 0.16} ${iw * 0.3} ${-height * 0.02} q${iw * 0.18} ${-height * 0.2} ${iw * 0.38} ${-height * 0.02} q${iw * 0.2} ${-height * 0.14} ${iw * 0.44} ${height * 0.04} V${bottom} Z`}
@@ -205,10 +217,12 @@ export function TrailingPlant({ x, bottom, scale = 1, trail = 120 }: { x: number
   }
   return (
     <g data-layer="trailing plant" transform={`translate(${x} ${bottom}) scale(${scale})`}>
+      <g className={ambient.vine}>
       <path data-layer="trailing plant / vine" d={`M30 -44 C 50 -30 34 ${trail * 0.4} 46 ${trail * 0.9}`} fill="none" stroke="var(--scene-green-1)" strokeWidth={4} strokeLinecap="round" />
       {vine.map(([vx, vy, rot, fill], i) => (
         <path key={`v${i}`} d={leaf} transform={`translate(${vx} ${vy}) rotate(${rot})`} fill={fill} />
       ))}
+      </g>
       {[
         [-30, -58, -150, 'var(--scene-green-2)'],
         [-8, -66, -110, 'var(--scene-green-1)'],
@@ -216,7 +230,9 @@ export function TrailingPlant({ x, bottom, scale = 1, trail = 120 }: { x: number
         [24, -56, -30, 'var(--scene-green-2)'],
         [-20, -50, 180, 'var(--scene-green-3)'],
       ].map(([lx, ly, rot, fill], i) => (
-        <path key={i} d="M0 0 C 10 -22 30 -34 48 -32 C 42 -12 24 2 0 0 Z" transform={`translate(${lx} ${ly}) rotate(${rot})`} fill={fill as string} />
+        <g key={i} transform={`translate(${lx} ${ly}) rotate(${rot})`}>
+          <path d="M0 0 C 10 -22 30 -34 48 -32 C 42 -12 24 2 0 0 Z" fill={fill as string} className={ambient.leaf} style={leafSway(i + 3, x)} />
+        </g>
       ))}
       <g data-layer="trailing plant / pot">
         <path d="M-36 -56 H36 L28 0 H-28 Z" fill="var(--scene-terracotta-1)" />
