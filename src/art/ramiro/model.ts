@@ -28,7 +28,7 @@ export interface PathModel {
   upper: Float32Array;
   crouch: Float32Array;
   /** part of an eye: the white (and its shade), the pupil, a glint in the pupil, or the lid we add */
-  eye?: { index: number; pupil: boolean; glint?: boolean; lid?: boolean; lash?: boolean; behind?: boolean; patch?: boolean };
+  eye?: { index: number; pupil: boolean; glint?: boolean; lid?: boolean; lash?: boolean; behind?: boolean; piece?: number };
   /** the patch under an eye's hole: the white's colour while open, the face's while shut */
   underlay?: readonly [open: string, shut: string];
   earring?: boolean;
@@ -48,8 +48,39 @@ export interface EyeModel {
   pcy: number;
   pw: number;
   ph: number;
-  /** where the lid comes down from: the top of the face's opening for this eye */
-  top?: number;
+  /** the lid, built from the eye's own shape (see LidModel) */
+  lid?: LidModel;
+}
+
+/**
+ * An eye's lid, measured on the drawing in the face's own frame (u along the eyes'
+ * line, v down the face): for each column of the eye, where its opening starts and
+ * ends, where its white does, and the band of its dark rim (the thick upper outline)
+ * that shows above the white. A blink brings the rim down from the white's upper
+ * contour to its lower one, covering what it passes with the face's own planes.
+ */
+export interface LidModel {
+  /** local to drawing: x = ox + u·ca − v·sa, y = oy + u·sa + v·ca */
+  ox: number;
+  oy: number;
+  ca: number;
+  sa: number;
+  u: Float32Array;
+  /** the opening (white, rim and pupils), top and bottom; NaN where a column has none */
+  top: Float32Array;
+  bottom: Float32Array;
+  /** the white's top in that column (NaN where only the rim shows) */
+  white: Float32Array;
+  /** the rim showing above the white: its top and its lower edge (NaN where none) */
+  rimTop: Float32Array;
+  rimLow: Float32Array;
+  /** the face's planes around the eye, continued across it: a colour and a convex region each */
+  pieces: Array<{ fill: string; region: Float32Array; lower?: boolean }>;
+  /** the rim's colour, or the pupil's when the eye has no rim and gets a drawn line */
+  ink: string;
+  rim: boolean;
+  /** thickness of the drawn line for an eye without a rim */
+  line: number;
 }
 
 export interface PoseModel {
@@ -171,7 +202,7 @@ function parsePath(d: string): { ops: number[]; pts: number[] } {
  * moves by the weights where it lies, and a curve spanning the whole apron from the
  * bow's knot to the shoulder would otherwise carry the knot's swing all the way up.
  */
-function refine(ops: number[], pts: number[], maxLen = 60) {
+function refine(ops: number[], pts: number[], maxLen = 60, most = 8) {
   const outOps: number[] = [];
   const outPts: number[] = [];
   let pi = 0;
@@ -189,7 +220,7 @@ function refine(ops: number[], pts: number[], maxLen = 60) {
     } else if (op === OP_L) {
       const ex = pts[pi * 2]!;
       const ey = pts[pi * 2 + 1]!;
-      const parts = Math.min(8, Math.max(1, Math.ceil(Math.hypot(ex - x, ey - y) / maxLen)));
+      const parts = Math.min(most, Math.max(1, Math.ceil(Math.hypot(ex - x, ey - y) / maxLen)));
       for (let k = 1; k <= parts; k++) {
         outOps.push(OP_L);
         outPts.push(x + ((ex - x) * k) / parts, y + ((ey - y) * k) / parts);
@@ -200,7 +231,7 @@ function refine(ops: number[], pts: number[], maxLen = 60) {
     } else if (op === OP_C) {
       const c = [x, y, ...pts.slice(pi * 2, pi * 2 + 6)] as number[];
       const len = Math.hypot(c[2]! - c[0]!, c[3]! - c[1]!) + Math.hypot(c[4]! - c[2]!, c[5]! - c[3]!) + Math.hypot(c[6]! - c[4]!, c[7]! - c[5]!);
-      const parts = Math.min(8, Math.max(1, Math.ceil(len / maxLen)));
+      const parts = Math.min(most, Math.max(1, Math.ceil(len / maxLen)));
       // de Casteljau, peeling off one piece at a time
       let cur = c;
       for (let k = parts; k >= 1; k--) {
@@ -443,6 +474,17 @@ export function buildPose(act: RamiroAct, svgText: string): PoseModel {
   const head = { cx: (hx0 + hx1) / 2, cy: (hy0 + hy1) / 2, r: Math.max(hx1 - hx0, hy1 - hy0) / 2, top: hy0 };
   const inHead = (r: Raw) => r.cx >= hx0 && r.cx <= hx1 && r.cy >= hy0 && r.cy <= hy1 + 10;
 
+  // Whether a shape of the drawing covers a point.
+  const ctx = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(1, 1).getContext('2d') : null;
+  const shapes = new Map<number, Path2D>();
+  const contains = (j: number, x: number, y: number) => {
+    const el = elements[j]!;
+    const b = raws[j]!.box;
+    if (!ctx || x < b[0] || x > b[2] || y < b[1] || y > b[3]) return false;
+    let shape = shapes.get(j);
+    if (!shape) shapes.set(j, (shape = new Path2D(el.getAttribute('d') ?? '')));
+    return ctx.isPointInPath(shape, x, y, (el.getAttribute('fill-rule') as CanvasFillRule | null) ?? 'nonzero');
+  };
   // Eyes: a white shape holding a near-black one.
   const eyes: EyeModel[] = [];
   const eyeOf = new Map<number, { index: number; pupil: boolean; glint?: boolean; behind?: boolean }>();
@@ -484,6 +526,18 @@ export function buildPose(act: RamiroAct, svgText: string): PoseModel {
     const w = x1 - x0;
     const h = y1 - y0;
     if (w < head.r * 0.05 || w > head.r * 0.3 || w / h > 3.5 || h / w > 2) return;
+    // (and it sits in the face: around a highlight in the hair there is mostly hair)
+    const around = (x: number, y: number) => {
+      for (let j = raws.length - 1; j >= 0; j--) if (j !== i && elements[j]!.getAttribute('fill') !== 'none' && contains(j, x, y)) return raws[j]!.kind;
+      return null;
+    };
+    let hairy = 0;
+    for (let k = 0; k < 8; k++) {
+      const a = (k * Math.PI) / 4;
+      const kind = around(r.cx + Math.cos(a) * w * 0.62, r.cy + Math.sin(a) * h * 0.62);
+      if (kind === null || kind === 'dark') hairy++;
+    }
+    if (hairy >= 5) return;
     const behind = raws.map((p, j) => [p, j] as const).filter(([p, j]) => j < i && p.kind === 'black' && !eyeOf.has(j) && p.cx > x0 && p.cx < x1 && p.cy > y0 - h * 0.3 && p.cy < y1 && p.box[2] - p.box[0] <= w * 1.45);
     const index = eyes.length;
     eyes.push({ cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w, h, lidY: y0 + h * 0.5, pcx: (x0 + x1) / 2, pcy: (y0 + y1) / 2, pw: 1, ph: 1 });
@@ -586,7 +640,6 @@ export function buildPose(act: RamiroAct, svgText: string): PoseModel {
   const hipY = anatomy.hip[1];
   const [nx, ny] = anatomy.neck;
   const span = gy - hipY;
-  const stacheR = head.r * 0.24;
 
   // The head bends as one field: hair swing and moustache weights depend only on where
   // a point is, so a face, an ear or a highlight fitted into the hair's cut-outs moves
@@ -659,15 +712,63 @@ export function buildPose(act: RamiroAct, svgText: string): PoseModel {
     }
     return out;
   };
+  // The face is one piece with the head: only the hair hangs. A strand is held where it
+  // lies against anything that is not hair (the face, the ear, a collar, a shoulder) and
+  // swings only as far from it as it is free; the moustache, the beard's line along the
+  // face and the brows stay put, so nothing on the face moves without the face.
+  const moustache = (r: Raw) => anatomy.stache.some(([tx, ty]) => tx >= r.box[0] - 8 && tx <= r.box[2] + 8 && ty >= r.box[1] - 8 && ty <= r.box[3] + 8);
+  const pinReach = head.r * 0.35;
+  const pinGrid = new Map<number, number[]>();
+  const PIN_CELL = 24;
+  {
+    raws.forEach((r, j) => {
+      if (r.kind === 'dark' || elements[j]!.getAttribute('fill') === 'none') return;
+      if (r.box[2] < hx0 - pinReach || r.box[0] > hx1 + pinReach || r.box[3] < hy0 - pinReach || r.box[1] > hy1 + pinReach * 3) return;
+      for (const poly of flatten(r.ops, r.rest, 4)) {
+        for (let k = 0; k < poly.length; k++) {
+          const [ax, ay] = poly[k]!;
+          const [bx, by] = poly[(k + 1) % poly.length]!;
+          const gx0 = Math.floor((Math.min(ax, bx) - pinReach) / PIN_CELL);
+          const gx1 = Math.floor((Math.max(ax, bx) + pinReach) / PIN_CELL);
+          const gy0 = Math.floor((Math.min(ay, by) - pinReach) / PIN_CELL);
+          const gy1 = Math.floor((Math.max(ay, by) + pinReach) / PIN_CELL);
+          for (let gx = gx0; gx <= gx1; gx++) {
+            for (let gy = gy0; gy <= gy1; gy++) {
+              const key = gx * 4096 + gy;
+              const list = pinGrid.get(key) ?? [];
+              list.push(ax, ay, bx, by);
+              pinGrid.set(key, list);
+            }
+          }
+        }
+      }
+    });
+  }
+  const pinned = (x: number, y: number) => {
+    const list = pinGrid.get(Math.floor(x / PIN_CELL) * 4096 + Math.floor(y / PIN_CELL));
+    if (!list) return 1;
+    let best = pinReach;
+    for (let k = 0; k < list.length; k += 4) {
+      const ax = list[k]!;
+      const ay = list[k + 1]!;
+      const vx = list[k + 2]! - ax;
+      const vy = list[k + 3]! - ay;
+      const len2 = vx * vx + vy * vy || 1;
+      const t = Math.max(0, Math.min(1, ((x - ax) * vx + (y - ay) * vy) / len2));
+      best = Math.min(best, Math.hypot(x - ax - vx * t, y - ay - vy * t));
+    }
+    return smooth(0, pinReach, best);
+  };
+
   const weigh = (r: Raw, i: number): PathModel => {
     const n = r.rest.length / 2;
     const hp = headPoints(r);
     const isHead = hp.some((v) => v > 0);
     const allHead = hp.every((v) => v >= 1);
-    const field = isHead && !earIdx.has(i);
+    const field = isHead && !earIdx.has(i) && r.kind === 'dark' && !moustache(r);
     const hair = field ? new Float32Array(n) : null;
     const hairDir = hair ? new Float32Array(n * 3) : null;
-    const stache = field ? new Float32Array(n) : null;
+    const stache: Float32Array | null = null;
     // (a bow drawn as its own pieces swings whole; one drawn into the apron's path swings
     // only below the knot, where its tails hang: the strap rising above it is sewn on)
     const bowPiece = !!anatomy.bow && Math.max(r.box[2] - r.box[0], r.box[3] - r.box[1]) < anatomy.bow.reach * 2;
@@ -699,18 +800,11 @@ export function buildPose(act: RamiroAct, svgText: string): PoseModel {
         // Down at the collar it barely moves at all: the jacket is cut around it there.
         // (a gradient, never a step: a step tears the ear from the sideburn)
         const front = smooth(head.cy + head.r * 0.05, head.cy + head.r * 0.4, y) * smooth(head.cx + head.r * 0.45, head.cx, x);
-        const low = (1 - 0.7 * front) * (1 - 0.85 * smooth(ny - head.r * 0.4, ny, y));
-        hair[k] = smooth(0.4, 1.05, dn) * low * atHead;
+        const low = (1 - front) * (1 - 0.85 * smooth(ny - head.r * 0.4, ny, y));
+        hair[k] = smooth(0.4, 1.05, dn) * low * atHead * pinned(x, y);
         hairDir[k * 3] = dx / d;
         hairDir[k * 3 + 1] = dy / d;
         hairDir[k * 3 + 2] = dn;
-      }
-      if (stache && atHead > 0) {
-        let s = 0;
-        for (const tip of anatomy.stache) s = Math.max(s, smooth(stacheR, 0, Math.hypot(x - tip[0], y - tip[1])));
-        s *= atHead;
-        stache[k] = s;
-        if (s > 0) any.stache = true;
       }
       if (bow && anatomy.bow) {
         const d = Math.hypot(x - anatomy.bow.knot[0], y - anatomy.bow.knot[1]);
@@ -816,16 +910,6 @@ export function buildPose(act: RamiroAct, svgText: string): PoseModel {
   // Under each hole, a patch of the face's own colour: whatever the eye does, the page never shows.
   const underlays = new Map<number, Array<{ index: number; shape: { ops: Uint8Array; rest: Float32Array }; fill: string }>>();
   // Which shape of the drawing, below path `before` and not one of `skip`, shows at a point.
-  const ctx = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(1, 1).getContext('2d') : null;
-  const shapes = new Map<number, Path2D>();
-  const contains = (j: number, x: number, y: number) => {
-    const el = elements[j]!;
-    const b = raws[j]!.box;
-    if (!ctx || x < b[0] || x > b[2] || y < b[1] || y > b[3]) return false;
-    let shape = shapes.get(j);
-    if (!shape) shapes.set(j, (shape = new Path2D(el.getAttribute('d') ?? '')));
-    return ctx.isPointInPath(shape, x, y, (el.getAttribute('fill-rule') as CanvasFillRule | null) ?? 'nonzero');
-  };
   const topmost = (x: number, y: number, before: number, skip: Set<number>) => {
     for (let j = before - 1; j >= 0; j--) {
       if (skip.has(j) || elements[j]!.getAttribute('fill') === 'none') continue;
@@ -834,89 +918,249 @@ export function buildPose(act: RamiroAct, svgText: string): PoseModel {
     return -1;
   };
 
-  // The lid is painted in what the drawing shows just above the eye (a cheek's light, a
-  // brow's shade), not the face's base colour: shut, it must disappear into the face.
-  lids.forEach((lid) => {
-    const e = eyes[lid.index]!;
-    const skip = new Set<number>();
-    eyeOf.forEach((v, j) => {
-      if (v.index === lid.index) skip.add(j);
-    });
-    const tally = new Map<string, number>();
-    for (let k = 0; k <= 8; k++) {
-      const a = Math.PI * 1.22 + (Math.PI * 0.56 * k) / 8;
-      for (const f of [1.1, 1.2]) {
-        const j = topmost(e.cx + Math.cos(a) * (e.w / 2) * f, e.cy + Math.sin(a) * (e.h / 2) * f, elements.length, skip);
-        if (j < 0) continue;
-        const kind = raws[j]!.kind;
-        if (kind === 'dark' || kind === 'black' || kind === 'white') continue;
-        const fill = elements[j]!.getAttribute('fill');
-        if (fill && fill !== 'none') tally.set(fill, (tally.get(fill) ?? 0) + 1);
-      }
-    }
-    const best = [...tally.entries()].sort((x, y) => y[1] - x[1])[0];
-    if (best) lid.fill = best[0];
-  });
-
+  // Under each hole in the face, a backing in the white's colour: a pupil glancing off a
+  // white's edge never opens the page.
   lids.forEach((lid) => {
     const hole = holeOf(lid);
     if (!hole) return;
     const list = underlays.get(lid.face) ?? [];
-    list.push({ index: lid.index, shape: hole, fill: lid.fill });
+    list.push({ index: lid.index, shape: hole, fill: elements[whiteOf[lid.index]!]!.getAttribute('fill') ?? lid.fill });
     underlays.set(lid.face, list);
   });
-  // A lash line for each eye that closes, over everything of that eye: shut, the eye reads
-  // as the drawings' own closed eyes do, a dark curve along the lower lid.
-  const lashes = new Map<number, number[]>();
-  lids.forEach((lid) => {
-    let last = -1;
-    eyeOf.forEach((v, j) => {
-      if (v.index === lid.index && j > last) last = j;
-    });
-    lashes.set(last, [...(lashes.get(last) ?? []), lid.index]);
-  });
-  const lashShape = (e: EyeModel) => {
-    const n = 10;
-    const line = e.cy + e.h * 0.16;
-    const depth = e.h * 0.2;
-    const half = e.w * 0.52;
-    const pts: number[] = [];
-    const ops: number[] = [];
-    for (let k = 0; k <= n; k++) {
-      const t = k / n;
-      ops.push(k ? OP_L : OP_M);
-      pts.push(e.cx - half + 2 * half * t, line + depth * Math.sin(Math.PI * t));
-    }
-    for (let k = n; k >= 0; k--) {
-      const t = k / n;
-      const thick = e.h * 0.1 * Math.sin(Math.PI * t) + e.h * 0.015;
-      ops.push(OP_L);
-      pts.push(e.cx - half + 2 * half * t, line + depth * Math.sin(Math.PI * t) - thick);
-    }
-    ops.push(OP_Z);
-    return { ops: new Uint8Array(ops), rest: new Float32Array(pts) };
-  };
-  const pupilFill = (index: number) => {
+
+  // Lids. An upper lid is the skin above the eye sliding down over the eyeball: it never
+  // exists outside the eye, it is the face's own colour there, and its edge is the eye's
+  // own dark upper line, which travels down and becomes the closed eye. Each eye is
+  // measured column by column in the face's frame (along the line of the eyes), so the
+  // edge keeps the eye's shape: arched open, flatter on the way, a soft downward curve
+  // shut, where the lower lid, rising a little, meets it.
+  const pupilInk = (index: number) => {
     let fill = '#140D11';
     eyeOf.forEach((v, j) => {
       if (v.index === index && v.pupil && !v.glint) fill = elements[j]!.getAttribute('fill') ?? fill;
     });
     return fill;
   };
-  // While an eye blinks, every piece of it is backed by a still copy in the lid's colour,
-  // drawn under the whole eye: whatever the lid trims (a pupil behind the white that also
-  // borders the hair, a pupil hanging past the white) leaves face, never the page.
-  const patches = new Map<number, Array<{ index: number; j: number }>>();
-  lids.forEach((lid) => {
-    let first = Infinity;
-    const members: number[] = [];
-    eyeOf.forEach((v, j) => {
-      if (v.index !== lid.index || v.glint) return;
-      members.push(j);
-      first = Math.min(first, j);
+  const lidAfter = new Map<number, number[]>();
+  {
+    const order = eyes.map((e, i) => [e.cx, i] as const).sort((p, q) => p[0] - q[0]);
+    let ang = 0;
+    if (order.length >= 2) {
+      const e0 = eyes[order[0]![1]]!;
+      const e1 = eyes[order[order.length - 1]![1]]!;
+      ang = Math.max(-0.7, Math.min(0.7, Math.atan2(e1.cy - e0.cy, e1.cx - e0.cx)));
+    }
+    const ca = Math.cos(ang);
+    const sa = Math.sin(ang);
+    eyes.forEach((e, index) => {
+      const members: number[] = [];
+      eyeOf.forEach((v, j) => {
+        if (v.index === index && !v.glint && elements[j]!.getAttribute('fill') !== 'none') members.push(j);
+      });
+      const wi = whiteOf[index]!;
+      const rims = members.filter((j) => eyeOf.get(j)!.behind);
+      const inner = members.filter((j) => !eyeOf.get(j)!.behind);
+      const toLocal = (x: number, y: number): [number, number] => [(x - e.cx) * ca + (y - e.cy) * sa, -(x - e.cx) * sa + (y - e.cy) * ca];
+      const polysOf = (j: number) => flatten(raws[j]!.ops, raws[j]!.rest, 12).map((poly) => poly.map(([x, y]) => toLocal(x, y)));
+      const local = new Map(members.map((j) => [j, polysOf(j)] as const));
+      // A column's spans inside a set of shapes (each shape's crossings paired, then merged).
+      const spans = (set: number[], u: number) => {
+        const out: Array<[number, number]> = [];
+        for (const j of set) {
+          for (const poly of local.get(j)!) {
+            const vs: number[] = [];
+            for (let k = 0; k < poly.length; k++) {
+              const [au, av] = poly[k]!;
+              const [bu, bv] = poly[(k + 1) % poly.length]!;
+              if ((au - u) * (bu - u) < 0) vs.push(av + ((u - au) / (bu - au)) * (bv - av));
+            }
+            vs.sort((p, q) => p - q);
+            for (let k = 0; k + 1 < vs.length; k += 2) out.push([vs[k]!, vs[k + 1]!]);
+          }
+        }
+        out.sort((p, q) => p[0] - q[0]);
+        const merged: Array<[number, number]> = [];
+        for (const sp of out) {
+          const last = merged[merged.length - 1];
+          if (last && sp[0] <= last[1] + 0.5) last[1] = Math.max(last[1], sp[1]);
+          else merged.push([sp[0], sp[1]]);
+        }
+        return merged;
+      };
+      let u0 = Infinity;
+      let u1 = -Infinity;
+      for (const polys of local.values()) for (const poly of polys) for (const [u] of poly) {
+        u0 = Math.min(u0, u);
+        u1 = Math.max(u1, u);
+      }
+      if (!Number.isFinite(u0)) return;
+      const cols = Math.max(24, Math.min(128, Math.ceil((u1 - u0) / 0.6)));
+      const U = new Float32Array(cols + 1);
+      const top = new Float32Array(cols + 1).fill(NaN);
+      const bottom = new Float32Array(cols + 1).fill(NaN);
+      const white = new Float32Array(cols + 1).fill(NaN);
+      const rimTop = new Float32Array(cols + 1).fill(NaN);
+      const rimLow = new Float32Array(cols + 1).fill(NaN);
+      const thick = new Float32Array(cols + 1).fill(NaN);
+      for (let c = 0; c <= cols; c++) {
+        const u = u0 + 0.02 + ((u1 - u0 - 0.04) * c) / cols;
+        U[c] = u;
+        const all = spans(members, u);
+        if (!all.length) continue;
+        // the span that holds the white (or the largest one): stray bits of a pupil apart
+        const ws = spans([wi], u);
+        // (from the first span holding white to the last: a white with a notch is one opening)
+        const holding = all.filter((sp) => ws.some((w) => w[0] >= sp[0] - 0.5 && w[1] <= sp[1] + 0.5));
+        const main: [number, number] = holding.length ? [holding[0]![0], holding[holding.length - 1]![1]] : all.reduce((p, q) => (q[1] - q[0] > p[1] - p[0] ? q : p));
+        top[c] = main[0];
+        bottom[c] = main[1];
+        const w = ws.find((sp) => sp[0] >= main[0] - 0.5 && sp[1] <= main[1] + 0.5);
+        if (w) {
+          white[c] = w[0];
+          // (the opening ends with the white and the pupil: an outline under or beside them stays as drawn)
+          bottom[c] = Math.max(...spans(inner, u).filter((sp) => sp[0] >= main[0] - 0.5 && sp[1] <= main[1] + 0.5).map((sp) => sp[1]));
+        }
+        const rs = spans(rims, u).filter((sp) => sp[1] >= main[0] - 0.5 && sp[0] <= main[1] + 0.5);
+        if (rs.length) {
+          const r0 = rs[0]!;
+          const low = w && w[0] > r0[0] + 0.3 ? Math.min(w[0], r0[1]) : w ? NaN : r0[1];
+          // (a line, not a mass: where the drawing joined the pupil to the outline, the
+          // pupil's bulk is covered by the lid like the rest of the eye, never carried down)
+          if (Number.isFinite(low) && low - r0[0] > 0.3 && low - r0[0] <= e.h * 0.24) {
+            rimTop[c] = r0[0];
+            rimLow[c] = low;
+          }
+          else thick[c] = r0[0];
+        }
+      }
+      // Where the drawing merged the outline into the pupil, the outline is still a line of
+      // the same width as elsewhere (its top, carried down), and the rest is pupil.
+      {
+        const widths: number[] = [];
+        for (let c = 0; c <= cols; c++) if (Number.isFinite(rimTop[c]!)) widths.push(rimLow[c]! - rimTop[c]!);
+        widths.sort((p, q) => p - q);
+        const width = widths[widths.length >> 1];
+        if (width !== undefined)
+          for (let c = 0; c <= cols; c++)
+            if (Number.isFinite(thick[c]!)) {
+              rimTop[c] = thick[c]!;
+              rimLow[c] = thick[c]! + width;
+            }
+      }
+      // (and a line has no teeth: a single column thicker than both neighbours is a
+      // stray corner of the drawing, trimmed to them)
+      for (let c = 1; c < cols; c++) {
+        const t = (k: number) => rimLow[k]! - rimTop[k]!;
+        if (![c - 1, c, c + 1].every((k) => Number.isFinite(rimTop[k]!))) continue;
+        const most = Math.max(t(c - 1), t(c + 1));
+        if (t(c) > most + 0.5) rimLow[c] = rimTop[c]! + most;
+      }
+      // Under a rim, the opening starts where the rim ends, whatever fills it there (white,
+      // or a pupil that touches the rim): the lid closes over a pupil as over the white.
+      // Where only the pupil fills a column with no rim, it starts at the column's top.
+      for (let c = 0; c <= cols; c++) {
+        if (!Number.isFinite(top[c]!)) continue;
+        if (Number.isFinite(rimLow[c]!)) {
+          if (bottom[c]! - rimLow[c]! > 0.3) white[c] = Number.isFinite(white[c]!) ? Math.min(white[c]!, rimLow[c]!) : rimLow[c]!;
+        } else if (!Number.isFinite(white[c]!) && bottom[c]! - top[c]! > e.h * 0.3) white[c] = top[c]!;
+      }
+      // The lid's edge is a curve, not a cut-out: where the drawing notched the white's top
+      // (a brow's tail tucked into it), the edge bridges the notch rather than dipping in.
+      {
+        const hull: number[] = [];
+        for (let c = 0; c <= cols; c++) {
+          if (!Number.isFinite(white[c]!)) continue;
+          while (hull.length >= 2) {
+            const a = hull[hull.length - 2]!;
+            const b = hull[hull.length - 1]!;
+            const cross = (U[b]! - U[a]!) * (white[c]! - white[a]!) - (white[b]! - white[a]!) * (U[c]! - U[a]!);
+            if (cross <= 0) hull.pop();
+            else break;
+          }
+          hull.push(c);
+        }
+        for (let k = 0; k + 1 < hull.length; k++) {
+          const a = hull[k]!;
+          const b = hull[k + 1]!;
+          for (let c = a + 1; c < b; c++) {
+            if (!Number.isFinite(white[c]!)) continue;
+            const bridge = white[a]! + ((white[b]! - white[a]!) * (U[c]! - U[a]!)) / (U[b]! - U[a]!);
+            if (bridge >= white[c]! - 0.5) continue;
+            // What fills the notch: a shape drawn under the white shows through a cut in
+            // it, so it is in the eye (a pupil the drawing joined to the brow) and the lid
+            // covers it; one drawn over the white (a brow's tail) stays as drawn.
+            const v = (bridge + white[c]!) / 2;
+            const x = e.cx + U[c]! * ca - v * sa;
+            const y = e.cy + U[c]! * sa + v * ca;
+            let j = elements.length - 1;
+            while (j >= 0 && (members.includes(j) || elements[j]!.getAttribute('fill') === 'none' || !contains(j, x, y))) j--;
+            if (j >= 0 && j < wi) top[c] = Math.min(top[c]!, bridge);
+            white[c] = bridge;
+          }
+        }
+      }
+      // The face's planes around the eye, continued across it: what shows just outside
+      // the opening, all the way round. Two tones meeting across the eye split it along
+      // the chord between where they meet; more go round in wedges from its middle.
+      const skip = new Set(members);
+      eyeOf.forEach((v, j) => v.index === index && skip.add(j));
+      const N = 36;
+      const ring: Array<string | null> = [];
+      const at: Array<[number, number]> = [];
+      for (let k = 0; k < N; k++) {
+        const t = (2 * Math.PI * k) / N;
+        const du = Math.cos(t);
+        const dv = Math.sin(t);
+        let r = 0;
+        let inside = true;
+        for (; r < Math.max(e.w, e.h) * 1.5 && inside; r += 0.75) {
+          const x = e.cx + (du * r) * ca - (dv * r) * sa;
+          const y = e.cy + (du * r) * sa + (dv * r) * ca;
+          inside = members.some((j) => contains(j, x, y));
+        }
+        at.push([du * r, dv * r]);
+        const rr = r + 2.5;
+        const j = topmost(e.cx + (du * rr) * ca - (dv * rr) * sa, e.cy + (du * rr) * sa + (dv * rr) * ca, elements.length, skip);
+        const kind = j >= 0 ? raws[j]!.kind : null;
+        ring.push(j >= 0 && kind !== 'dark' && kind !== 'black' && kind !== 'white' ? elements[j]!.getAttribute('fill') : null);
+      }
+      // A lid is one piece of skin: the upper one is the skin right above the eye coming
+      // down, the lower one the skin right below coming up. Each takes the tone that runs
+      // along its own side of the eye (straight up or down from each column, the most
+      // common one): no lid is ever cut in two tones, and a nose that happens to touch
+      // one corner of the eye never becomes its lid.
+      const fallback = ring.find((f) => f) ?? lids.get(wi)?.fill ?? null;
+      if (!fallback) return;
+      const R = Math.max(e.w, e.h) * 4;
+      const pieces: Array<{ fill: string; region: Float32Array; lower?: boolean }> = [];
+      const toWorld = (u: number, v: number): [number, number] => [e.cx + u * ca - v * sa, e.cy + u * sa + v * ca];
+      const ringVote = (lower: boolean) => {
+        const votes = new Map<string, number>();
+        ring.forEach((f, k) => f && (at[k]![1] > 0) === lower && votes.set(f, (votes.get(f) ?? 0) + 1));
+        return votes;
+      };
+      for (const lower of [false, true]) {
+        const votes = new Map<string, number>();
+        for (let c = 0; c <= cols; c++) {
+          const edge = lower ? bottom[c]! : top[c]!;
+          if (!Number.isFinite(edge)) continue;
+          const [x, y] = toWorld(U[c]!, edge + (lower ? 2.5 : -2.5));
+          const j = topmost(x, y, elements.length, skip);
+          const kind = j >= 0 ? raws[j]!.kind : null;
+          const f = j >= 0 && kind !== 'dark' && kind !== 'black' && kind !== 'white' ? elements[j]!.getAttribute('fill') : null;
+          if (f) votes.set(f, (votes.get(f) ?? 0) + 1);
+        }
+        const pick = (m: Map<string, number>) => [...m].sort((p, q) => q[1] - p[1])[0]?.[0];
+        const fill = pick(votes) ?? pick(ringVote(lower)) ?? pick(ringVote(!lower)) ?? fallback;
+        pieces.push({ fill, region: new Float32Array([-R, -R, R, -R, R, R, -R, R]), lower });
+      }
+      const hasRim = rimTop.some((v) => Number.isFinite(v));
+      const ink = hasRim ? (elements[rims[0]!]!.getAttribute('fill') ?? pupilInk(index)) : pupilInk(index);
+      e.lid = { ox: e.cx, oy: e.cy, ca, sa, u: U, top, bottom, white, rimTop, rimLow, pieces, ink, rim: hasRim, line: Math.max(1.5, e.h * 0.09) };
+      const last = Math.max(...[...eyeOf.entries()].filter(([, v]) => v.index === index).map(([j]) => j));
+      lidAfter.set(last, [...(lidAfter.get(last) ?? []), index]);
     });
-    if (Number.isFinite(first)) patches.set(first, members.sort((a, b) => a - b).map((j) => ({ index: lid.index, j })));
-  });
+  }
 
   // Shapes laid under a path, in the drawing's order, bending as the part above them.
   const beneath = new Map<number, Array<{ model: PathModel; fill: string; d: string; rule?: string; grow?: number }>>();
@@ -1170,6 +1414,117 @@ export function buildPose(act: RamiroAct, svgText: string): PoseModel {
     }
   }
 
+  // Seams. The masters are knockout drawings: neighbouring shapes meet edge to edge and
+  // never overlap, and each edge is smoothed on its own, so along every shared edge a
+  // sliver of whatever lies behind the figure shows through (a faint line across the
+  // hair, the beard, a sleeve), wider when the parts move apart. Under the whole figure
+  // goes a stroke along each shape's inner edges only (where another of his shapes lies
+  // on the far side), in its own colour and bending with it: covered everywhere inside,
+  // it fills the seam and small partings, and never reaches his outline.
+  const SEAM = 2.4;
+  const seams: Array<{ model: PathModel; fill: string }> = [];
+  {
+    const solid = (j: number) => !drop.has(j) && elements[j]!.getAttribute('fill') !== 'none';
+    const covered = (x: number, y: number, self: number) => {
+      for (let j = elements.length - 1; j >= 0; j--) if (j !== self && solid(j) && contains(j, x, y)) return true;
+      return false;
+    };
+    raws.forEach((r, i) => {
+      if (!solid(i)) return;
+      const fine = refine([...r.ops], [...r.rest], 8, 64);
+      const ops: number[] = [];
+      const pts: number[] = [];
+      let x = 0;
+      let y = 0;
+      let sx = 0;
+      let sy = 0;
+      let pi = 0;
+      let open = false;
+      // Is this stretch of outline (a line, or a curve's control points) an inner edge?
+      const inner = (c: number[]) => {
+        let hits = 0;
+        for (const t of [0.2, 0.5, 0.8]) {
+          const u = 1 - t;
+          let px: number;
+          let py: number;
+          let dx: number;
+          let dy: number;
+          if (c.length === 4) {
+            px = c[0]! + (c[2]! - c[0]!) * t;
+            py = c[1]! + (c[3]! - c[1]!) * t;
+            dx = c[2]! - c[0]!;
+            dy = c[3]! - c[1]!;
+          } else {
+            px = u * u * u * c[0]! + 3 * u * u * t * c[2]! + 3 * u * t * t * c[4]! + t * t * t * c[6]!;
+            py = u * u * u * c[1]! + 3 * u * u * t * c[3]! + 3 * u * t * t * c[5]! + t * t * t * c[7]!;
+            dx = 3 * u * u * (c[2]! - c[0]!) + 6 * u * t * (c[4]! - c[2]!) + 3 * t * t * (c[6]! - c[4]!);
+            dy = 3 * u * u * (c[3]! - c[1]!) + 6 * u * t * (c[5]! - c[3]!) + 3 * t * t * (c[7]! - c[5]!);
+          }
+          const len = Math.hypot(dx, dy);
+          if (len < 1e-6) continue;
+          let nx = -dy / len;
+          let ny = dx / len;
+          const a = contains(i, px + nx * 0.7, py + ny * 0.7);
+          const b = contains(i, px - nx * 0.7, py - ny * 0.7);
+          if (a === b) continue;
+          if (a) {
+            nx = -nx;
+            ny = -ny;
+          }
+          if (covered(px + nx * 0.8, py + ny * 0.8, i) && covered(px + nx * (SEAM / 2 + 0.8), py + ny * (SEAM / 2 + 0.8), i)) hits++;
+        }
+        return hits >= 2;
+      };
+      const take = (op: number, c: number[]) => {
+        if (inner(c)) {
+          if (!open) {
+            ops.push(OP_M);
+            pts.push(c[0]!, c[1]!);
+            open = true;
+          }
+          ops.push(op);
+          pts.push(...c.slice(2));
+        } else {
+          open = false;
+        }
+      };
+      for (const op of fine.ops) {
+        if (op === OP_M) {
+          x = sx = fine.pts[pi * 2]!;
+          y = sy = fine.pts[pi * 2 + 1]!;
+          pi += 1;
+          open = false;
+        } else if (op === OP_L) {
+          const c = [x, y, fine.pts[pi * 2]!, fine.pts[pi * 2 + 1]!];
+          take(OP_L, c);
+          [x, y] = [c[2]!, c[3]!];
+          pi += 1;
+        } else if (op === OP_C) {
+          const c = [x, y, ...fine.pts.slice(pi * 2, pi * 2 + 6)];
+          take(OP_C, c);
+          [x, y] = [c[6]!, c[7]!];
+          pi += 3;
+        } else {
+          if (Math.hypot(sx - x, sy - y) > 0.01) take(OP_L, [x, y, sx, sy]);
+          [x, y] = [sx, sy];
+          open = false;
+        }
+      }
+      if (!ops.length) return;
+      seams.push({ model: weigh({ ...r, ops: new Uint8Array(ops), rest: new Float32Array(pts) }, i), fill: elements[i]!.getAttribute('fill')! });
+    });
+  }
+  for (const seam of seams) {
+    withLids.push(seam.model);
+    const el = doc.createElementNS(svgNS, 'path');
+    el.setAttribute('d', toD(seam.model.ops, seam.model.rest));
+    el.setAttribute('fill', 'none');
+    el.setAttribute('stroke', seam.fill);
+    el.setAttribute('stroke-width', String(SEAM));
+    el.setAttribute('stroke-linejoin', 'round');
+    elements[0]!.before(el);
+  }
+
   paths.forEach((p, j) => {
     if (prop && j === prop.at) {
       withLids.push(prop.model);
@@ -1201,16 +1556,6 @@ export function buildPose(act: RamiroAct, svgText: string): PoseModel {
       }
       elements[j]!.before(el);
     }
-    for (const patch of patches.get(j) ?? []) {
-      const lid = [...lids.values()].find((l) => l.index === patch.index)!;
-      const outer = outerOf(raws[patch.j]!);
-      withLids.push(shaped(paths[patch.j]!, outer, { index: patch.index, pupil: false, patch: true }));
-      const el = doc.createElementNS(svgNS, 'path');
-      el.setAttribute('fill', lid.fill);
-      el.setAttribute('d', toD(outer.ops, outer.rest));
-      el.setAttribute('visibility', 'hidden');
-      elements[j]!.before(el);
-    }
     // Everything added after a path goes into the markup in the same order as into the
     // model, one after another: the rig writes the n-th path element from the n-th model.
     withLids.push(p);
@@ -1224,19 +1569,17 @@ export function buildPose(act: RamiroAct, svgText: string): PoseModel {
       after.after(el);
       after = el;
     };
-    const lid = lids.get(j);
-    if (lid) {
-      // The white's outer contour only: a white drawn as a ring around its pupil is covered whole.
-      const outer = outerOf(raws[j]!);
-      add(shaped(p, outer, { index: lid.index, pupil: false, lid: true }), lid.fill, toD(outer.ops, outer.rest), true);
-    }
-    for (const index of lashes.get(j) ?? []) {
-      const shape = lashShape(eyes[index]!);
-      add(shaped(paths[whiteOf[index]!]!, shape, { index, pupil: false, lash: true }), pupilFill(index), toD(shape.ops, shape.rest), true);
+    for (const index of lidAfter.get(j) ?? []) {
+      // The lid's planes, then its edge: rebuilt each frame from the eye's measures (see deform).
+      const lid = eyes[index]!.lid!;
+      const like = paths[whiteOf[index]!]!;
+      const dot = { ops: new Uint8Array([OP_M]), rest: new Float32Array([lid.ox, lid.oy]) };
+      lid.pieces.forEach((pc, k) => add(shaped(like, dot, { index, pupil: false, lid: true, piece: k }), pc.fill, '', true));
+      add(shaped(like, dot, { index, pupil: false, lash: true }), lid.ink, '', true);
     }
     for (const u of underlays.get(j) ?? []) {
       const whiteFill = elements[whiteOf[u.index]!]!.getAttribute('fill') ?? u.fill;
-      add({ ...shaped(paths[whiteOf[u.index]!]!, u.shape, undefined), underlay: [whiteFill, u.fill] }, whiteFill, toD(u.shape.ops, u.shape.rest), false);
+      add(shaped(paths[whiteOf[u.index]!]!, u.shape, undefined), whiteFill, toD(u.shape.ops, u.shape.rest), false);
     }
   });
 

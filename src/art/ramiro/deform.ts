@@ -1,5 +1,5 @@
 import type { Frame } from './actor.ts';
-import { OP_C, OP_L, OP_M, type PoseModel } from './model.ts';
+import { OP_C, OP_L, OP_M, type LidModel, type PoseModel } from './model.ts';
 
 // Writes the frame into the drawing: every point starts at its rest position in
 // the master and is moved by the hanging parts (hair, moustache, bow, sash,
@@ -30,7 +30,46 @@ export function deform(pose: PoseModel, f: Frame, els: SVGPathElement[]) {
   const [stx, sty] = f.stache;
   const [bwx, bwy] = f.bow;
   const [ssx, ssy] = f.sash;
-  const blink = f.blink;
+
+  // What carries every point after its own part has moved it: the arms around the
+  // shoulders, the head around the neck, the upper body around the hip, the crouch.
+  const carry = (path: PoseModel['paths'][number], pi: number, x: number, y: number): [number, number] => {
+    for (let k = 0; k < arms.length; k++) {
+      const wa = path.arms[k];
+      if (!wa) continue;
+      const ang = armAngle[k]! * wa[pi]!;
+      if (!ang) continue;
+      const arm = arms[k]!;
+      const cs = Math.cos(ang);
+      const sn = Math.sin(ang);
+      const dx = x - arm.shoulder[0];
+      const dy = y - arm.shoulder[1];
+      x = arm.shoulder[0] + dx * cs - dy * sn;
+      y = arm.shoulder[1] + dx * sn + dy * cs;
+    }
+    if (path.head) {
+      const ang = headA * path.head[pi]!;
+      if (ang) {
+        const cs = Math.cos(ang);
+        const sn = Math.sin(ang);
+        const dx = x - nx;
+        const dy = y - ny;
+        x = nx + dx * cs - dy * sn;
+        y = ny + dx * sn + dy * cs;
+      }
+    }
+    const wu = path.upper[pi]!;
+    if (wu > 0 && leanA) {
+      const cs = wu === 1 ? lc : Math.cos(leanA * wu);
+      const sn = wu === 1 ? ls : Math.sin(leanA * wu);
+      const dx = x - hx;
+      const dy = y - hy;
+      x = hx + dx * cs - dy * sn;
+      y = hy + dx * sn + dy * cs;
+    }
+    return [x, y + f.crouch * path.crouch[pi]!];
+  };
+  const lidCache = new Map<number, LidFrame | null>();
 
   for (let i = 0; i < pose.paths.length; i++) {
     const path = pose.paths[i]!;
@@ -39,6 +78,34 @@ export function deform(pose: PoseModel, f: Frame, els: SVGPathElement[]) {
     const rest = path.rest;
     const n = rest.length / 2;
     const eye = path.eye ? pose.eyes[path.eye.index] : undefined;
+    if (eye?.lid && (path.eye!.lid || path.eye!.lash)) {
+      let lf = lidCache.get(path.eye!.index);
+      if (lf === undefined) lidCache.set(path.eye!.index, (lf = lidFrame(eye.lid, f.blink, f.lower ?? 0)));
+      const shown = !!lf;
+      if (shown !== (el.getAttribute('visibility') === 'visible')) el.setAttribute('visibility', shown ? 'visible' : 'hidden');
+      if (!lf) continue;
+      const L = eye.lid;
+      const piece = path.eye!.lash ? null : L.pieces[path.eye!.piece!]!;
+      const polys = !piece ? lf.lash : (piece.lower ? lf.under : lf.skin).flatMap((poly) => {
+        const cut = clipConvex(poly, piece.region);
+        return cut.length > 4 ? [cut] : [];
+      });
+      let ld = '';
+      for (const poly of polys) {
+        for (let k = 0; k < poly.length; k += 2) {
+          const u = poly[k]!;
+          const v = poly[k + 1]!;
+          const [x, y] = carry(path, 0, L.ox + u * L.ca - v * L.sa, L.oy + u * L.sa + v * L.ca);
+          ld += (k ? 'L' : 'M') + r1(x) + ' ' + r1(y);
+        }
+        ld += 'Z';
+      }
+      if (written.get(el) !== ld) {
+        el.setAttribute('d', ld);
+        written.set(el, ld);
+      }
+      continue;
+    }
     let d = '';
     let pi = 0;
     const probe: number[] | null = path.probe ? [] : null;
@@ -97,84 +164,19 @@ export function deform(pose: PoseModel, f: Frame, els: SVGPathElement[]) {
           x = ear.x + dx * ec - dy * es;
           y = ear.y + dx * es + dy * ec;
         }
-        if (eye) {
-          const part = path.eye!;
-          // The opening's own curve, top and bottom, at this x.
-          const top = eye.top ?? eye.cy - eye.h / 2;
-          const halfW = eye.w / 2;
-          if (part.patch) {
-            // stays as drawn
-          } else if (part.lid) {
-            // Comes down from the top edge, over the eyeball: the middle leads and the
-            // corners follow, so the lid's edge is an arc, never a straight blind; shut,
-            // it is the whole opening.
-            y = top + (y - top) * lidAt(blink, x - eye.cx, halfW);
-          } else if (part.lash) {
-            // The lid's dark edge rides it down and settles into the closed eye's curve.
-            const half = eye.w * 0.52;
-            const t = Math.min(1, Math.max(0, (x - eye.cx + half) / (2 * half)));
-            const lower = eye.cy + eye.h * 0.16 + eye.h * 0.2 * Math.sin(Math.PI * t);
-            const u = Math.min(1, Math.abs(x - eye.cx) / halfW);
-            const bottom = eye.cy + (eye.h / 2) * Math.sqrt(1 - u * u);
-            const edge = top + (bottom - top) * lidAt(blink, x - eye.cx, halfW);
-            const settle = Math.min(1, Math.max(0, (blink - 0.7) / 0.3));
-            y += (edge - lower) * (1 - settle * settle * (3 - 2 * settle));
-          } else if (part.pupil) {
-            // Looks around without leaving the white.
-            const roomX = Math.max(0, (eye.w - eye.pw) / 2) * 0.8;
-            const roomY = Math.max(0, (eye.h - eye.ph) / 2) * 0.7;
-            // (the drawing's own placement always stands, even where it leans past that room)
-            const rx = eye.pcx - eye.cx;
-            const ry = eye.pcy - eye.cy;
-            const tx = Math.max(Math.min(rx, -roomX), Math.min(Math.max(rx, roomX), rx + f.px * eye.w * 0.17));
-            const ty = Math.max(Math.min(ry, -roomY), Math.min(Math.max(ry, roomY), ry + f.py * eye.h * 0.14));
-            const sx = part.behind ? 0 : eye.cx + tx - eye.pcx;
-            const sy = part.behind ? 0 : eye.cy + ty - eye.pcy;
-            x += sx;
-            y += sy;
-            if (blink > 0) {
-              // The falling lid trims the pupil (and its glint) from above; shut, the lash line takes over.
-              const u = Math.min(1, Math.abs(x - eye.cx) / halfW);
-              const bottom = eye.cy + (eye.h / 2) * Math.sqrt(1 - u * u);
-              const edge = top + (bottom - top) * lidAt(blink, x - eye.cx, halfW);
-              y = Math.min(Math.max(y, edge), Math.max(edge, bottom));
-            }
-          }
+        if (eye && path.eye!.pupil && !path.eye!.behind) {
+          // Looks around without leaving the white.
+          const roomX = Math.max(0, (eye.w - eye.pw) / 2) * 0.8;
+          const roomY = Math.max(0, (eye.h - eye.ph) / 2) * 0.7;
+          // (the drawing's own placement always stands, even where it leans past that room)
+          const rx = eye.pcx - eye.cx;
+          const ry = eye.pcy - eye.cy;
+          const tx = Math.max(Math.min(rx, -roomX), Math.min(Math.max(rx, roomX), rx + f.px * eye.w * 0.17));
+          const ty = Math.max(Math.min(ry, -roomY), Math.min(Math.max(ry, roomY), ry + f.py * eye.h * 0.14));
+          x += eye.cx + tx - eye.pcx;
+          y += eye.cy + ty - eye.pcy;
         }
-        for (let k = 0; k < arms.length; k++) {
-          const wa = path.arms[k];
-          if (!wa) continue;
-          const ang = armAngle[k]! * wa[pi]!;
-          if (!ang) continue;
-          const arm = arms[k]!;
-          const cs = Math.cos(ang);
-          const sn = Math.sin(ang);
-          const dx = x - arm.shoulder[0];
-          const dy = y - arm.shoulder[1];
-          x = arm.shoulder[0] + dx * cs - dy * sn;
-          y = arm.shoulder[1] + dx * sn + dy * cs;
-        }
-        if (path.head) {
-          const ang = headA * path.head[pi]!;
-          if (ang) {
-            const cs = Math.cos(ang);
-            const sn = Math.sin(ang);
-            const dx = x - nx;
-            const dy = y - ny;
-            x = nx + dx * cs - dy * sn;
-            y = ny + dx * sn + dy * cs;
-          }
-        }
-        const wu = path.upper[pi]!;
-        if (wu > 0 && leanA) {
-          const cs = wu === 1 ? lc : Math.cos(leanA * wu);
-          const sn = wu === 1 ? ls : Math.sin(leanA * wu);
-          const dx = x - hx;
-          const dy = y - hy;
-          x = hx + dx * cs - dy * sn;
-          y = hy + dx * sn + dy * cs;
-        }
-        y += f.crouch * path.crouch[pi]!;
+        [x, y] = carry(path, pi, x, y);
         d += r1(x) + ' ' + r1(y) + (c < count - 1 ? ' ' : '');
         probe?.push(x, y);
       }
@@ -200,37 +202,157 @@ export function deform(pose: PoseModel, f: Frame, els: SVGPathElement[]) {
       el.setAttribute('d', d);
       written.set(el, d);
     }
-    if (path.underlay) {
-      const fill = blink > 0.02 ? path.underlay[1] : path.underlay[0];
-      if (el.getAttribute('fill') !== fill) el.setAttribute('fill', fill);
-    }
-    if (path.eye?.lash) {
-      // The lashes come in with the lid, not at the last moment.
-      const shown = blink > 0.18;
-      if (shown !== (el.getAttribute('visibility') === 'visible')) el.setAttribute('visibility', shown ? 'visible' : 'hidden');
-      const o = String(Math.round(Math.min(1, Math.max(0, (blink - 0.18) / 0.27)) * 20) / 20);
-      if (shown && el.getAttribute('opacity') !== o) el.setAttribute('opacity', o);
-    }
-    if (path.eye?.lid || path.eye?.patch) {
-      const open = blink < 0.01;
-      if (open !== (el.getAttribute('visibility') === 'hidden')) el.setAttribute('visibility', open ? 'hidden' : 'visible');
-      // A hair wider than the opening, so no light seam rings the shut eye.
-      if (!el.hasAttribute('stroke')) {
-        el.setAttribute('stroke', el.getAttribute('fill') ?? 'none');
-        el.setAttribute('stroke-width', '2.5');
-      }
-    }
   }
 }
 
+interface LidFrame {
+  /** the skin of the upper lid and of the lower one, as polygons in the eye's frame (u v pairs) */
+  skin: Float32Array[];
+  under: Float32Array[];
+  /** the lid's dark edge */
+  lash: Float32Array[];
+}
+
+const ease = (t: number) => t * t * (3 - 2 * t);
+
 /**
- * How far down the lid is at a point `dx` from the eye's middle: the middle leads,
- * the corners trail (an upper lid follows the round of the eyeball). 1 everywhere when shut.
+ * One frame of an eye's lids. The upper lid's edge goes from the white's upper contour
+ * to the line where the lids meet, three quarters of the way down the opening; the
+ * lower lid rises from the white's lower contour to meet it. The skin covers what each
+ * lid has passed, and the eye's own dark upper line rides the upper edge. `blink` shuts
+ * both; `lower` raises the lower lid alone (a squint, a smile pushing the cheek up).
  */
-export function lidAt(blink: number, dx: number, halfW: number) {
-  if (blink <= 0 || blink >= 1) return blink <= 0 ? 0 : 1;
-  const u = Math.min(1, Math.abs(dx) / (halfW || 1));
-  return Math.pow(blink, 1 + 0.9 * u * u);
+export function lidFrame(L: LidModel, blink: number, lower: number): LidFrame | null {
+  const bu = Math.min(1, Math.max(0, blink));
+  const bl = Math.min(1, Math.max(bu, lower * 0.6));
+  if (bu < 0.004 && bl < 0.004) return null;
+  const n = L.u.length;
+  const shift = new Float32Array(n).fill(NaN);
+  // where the lids meet: three quarters of the way down, smoothed so it reads as one curve
+  const meets = new Float32Array(n).fill(NaN);
+  for (let c = 0; c < n; c++) if (Number.isFinite(L.white[c]!)) meets[c] = L.white[c]! + (L.bottom[c]! - L.white[c]!) * 0.74;
+  for (let pass = 0; pass < 3; pass++) {
+    const prev = meets.slice();
+    for (let c = 0; c < n; c++) {
+      if (!Number.isFinite(prev[c]!)) continue;
+      const a = Number.isFinite(prev[c - 1] ?? NaN) ? prev[c - 1]! : prev[c]!;
+      const b = Number.isFinite(prev[c + 1] ?? NaN) ? prev[c + 1]! : prev[c]!;
+      meets[c] = Math.min(L.bottom[c]!, (a + 2 * prev[c]! + b) / 4);
+    }
+  }
+  const meet = (c: number) => meets[c]!;
+  for (let c = 0; c < n; c++) if (Number.isFinite(L.white[c]!)) shift[c] = (meet(c) - L.white[c]!) * bu;
+  // columns where only the rim shows ride with the nearest column of white
+  for (let c = 0; c < n; c++) {
+    if (Number.isFinite(shift[c]!) || !Number.isFinite(L.top[c]!)) continue;
+    for (let d = 1; d < n; d++) {
+      const a = shift[c - d];
+      const b = shift[c + d];
+      if (a !== undefined && Number.isFinite(a)) {
+        shift[c] = a;
+        break;
+      }
+      if (b !== undefined && Number.isFinite(b)) {
+        shift[c] = b;
+        break;
+      }
+    }
+    if (!Number.isFinite(shift[c]!)) shift[c] = 0;
+    // (an outline going down the eye's side stays as drawn: the lid's edge slides down
+    // inside it, never past its end)
+    const room = Number.isFinite(L.rimLow[c]!) ? Math.max(0, L.bottom[c]! - L.rimLow[c]!) : 0;
+    shift[c] = Math.min(shift[c]!, room);
+  }
+  const pad = 0.7 * ease(Math.min(1, Math.max(bu, bl) * 3));
+  const runs = (ok: (c: number) => boolean, upper: (c: number) => number, below: (c: number) => number, ext = 0) => {
+    const out: Float32Array[] = [];
+    let c = 0;
+    while (c < n) {
+      if (!ok(c)) {
+        c++;
+        continue;
+      }
+      const start = c;
+      while (c < n && ok(c)) c++;
+      const pts: number[] = [];
+      // (past its first and last column by `ext`: a steep end of a shape falls between columns)
+      if (ext) pts.push(L.u[start]! - ext, upper(start));
+      for (let k = start; k < c; k++) pts.push(L.u[k]!, upper(k));
+      if (ext) pts.push(L.u[c - 1]! + ext, upper(c - 1), L.u[c - 1]! + ext, below(c - 1));
+      for (let k = c - 1; k >= start; k--) pts.push(L.u[k]!, below(k));
+      if (ext) pts.push(L.u[start]! - ext, below(start));
+      if (c - start >= 2) out.push(new Float32Array(pts));
+    }
+    return out;
+  };
+  const hasWhite = (c: number) => Number.isFinite(L.white[c]!);
+  const rim = (c: number) => L.rim && Number.isFinite(L.rimTop[c]!);
+  // The eye's own line rides the lid's edge, keeping its width measured across the line
+  // rather than down the column (a steep stretch of outline laid flat would come out heavy).
+  const slope = (f: (k: number) => number, c: number) => {
+    const a = rim(c - 1) ? c - 1 : c;
+    const b = rim(c + 1) ? c + 1 : c;
+    return b > a ? (f(b) - f(a)) / (L.u[b]! - L.u[a]!) : 0;
+  };
+  // the lid's edge: the white's top come down (under a line, the line's lower side)
+  const edge = (c: number) => (hasWhite(c) ? L.white[c]! : rim(c) ? L.rimLow[c]! : L.top[c]!) + shift[c]!;
+  const rest = (c: number) => edge(c) - shift[c]!;
+  const width = (c: number) => ((L.rimLow[c]! - L.rimTop[c]!) * Math.hypot(1, slope(edge, c))) / Math.hypot(1, slope(rest, c));
+  const now = (c: number) => edge(c) - width(c);
+  // Skin over what the lid has passed: the opening down to the edge, and where only the
+  // line shows (its ends), the place it has left.
+  const skin =
+    bu > 0.004
+      ? runs(
+          (c) => hasWhite(c) || rim(c),
+          (c) => L.top[c]! - pad,
+          (c) => Math.max(L.top[c]! - pad, hasWhite(c) ? Math.min(L.bottom[c]! + pad, edge(c)) : now(c) + pad),
+          pad,
+        )
+      : [];
+  const under: Float32Array[] = [];
+  if (bl > 0.004) {
+    const rise = (c: number) => L.bottom[c]! - (L.bottom[c]! - meet(c)) * bl;
+    under.push(...runs(hasWhite, (c) => Math.max(edge(c), rise(c)) - (bu > 0.98 ? pad : 0), (c) => L.bottom[c]! + pad));
+  }
+  let lash: Float32Array[] = [];
+  if (L.rim) {
+    lash = bu > 0.004 ? runs(rim, now, (c) => edge(c) + pad * 0.5) : [];
+  } else if (bu > 0.004) {
+    const t = L.line * ease(Math.min(1, bu / 0.35));
+    const span = L.u[n - 1]! - L.u[0]! || 1;
+    // (a brow drawn over the eye covers the line where it crosses: nothing to trim here)
+    lash = runs(hasWhite, (c) => edge(c) - t * Math.sqrt(Math.sin(Math.PI * ((L.u[c]! - L.u[0]!) / span))), (c) => edge(c) + pad * 0.5);
+  }
+  return { skin, under, lash };
+}
+
+/** A polygon (u v pairs) cut to a convex region wound counter-clockwise on screen (Sutherland–Hodgman). */
+function clipConvex(poly: Float32Array, region: Float32Array) {
+  let out = Array.from(poly);
+  for (let e = 0; e < region.length && out.length; e += 2) {
+    const ax = region[e]!;
+    const ay = region[e + 1]!;
+    const bx = region[(e + 2) % region.length]!;
+    const by = region[(e + 3) % region.length]!;
+    const side = (px: number, py: number) => (bx - ax) * (py - ay) - (by - ay) * (px - ax);
+    const input = out;
+    out = [];
+    for (let k = 0; k < input.length; k += 2) {
+      const px = input[k]!;
+      const py = input[k + 1]!;
+      const qx = input[(k + 2) % input.length]!;
+      const qy = input[(k + 3) % input.length]!;
+      const sp = side(px, py);
+      const sq = side(qx, qy);
+      if (sp >= 0) out.push(px, py);
+      if ((sp >= 0) !== (sq >= 0)) {
+        const t = sp / (sp - sq);
+        out.push(px + (qx - px) * t, py + (qy - py) * t);
+      }
+    }
+  }
+  return new Float32Array(out);
 }
 
 /** The hop and the weight shift, around the feet. */

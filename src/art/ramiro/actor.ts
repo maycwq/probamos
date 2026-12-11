@@ -47,19 +47,26 @@ export interface Channels {
   px: number;
   py: number;
   blink: number;
+  /** the lower lid rising on its own: a squint, a smile pushing the cheek up */
+  lower: number;
 }
 
-/** The kinds of blink: closing, held and opening times (s), how far, and the head's answer (deg). */
+/**
+ * The kinds of blink: closing, held and opening times (s), how far the upper lid comes,
+ * how far the lower one rises to meet it, and the head's answer (deg). The face acts as
+ * one: lids that close fast and open slower, a narrowing made by both lids, a head that
+ * barely follows.
+ */
 type BlinkKind = 'quick' | 'double' | 'linger' | 'squint' | 'knowing';
-const BLINKS: Record<Exclude<BlinkKind, 'double'>, { close: number; hold: number; open: number; depth: number; head: number }> = {
-  // involuntary: snaps shut, opens a touch slower
-  quick: { close: 0.07, hold: 0.03, open: 0.15, depth: 1, head: -0.35 },
-  // content, savouring: slow down, a beat shut, slow up
-  linger: { close: 0.13, hold: 0.24, open: 0.3, depth: 1, head: -0.9 },
-  // suspicious: the lids come halfway and stay while he weighs it
-  squint: { close: 0.16, hold: 0.75, open: 0.28, depth: 0.45, head: 0.8 },
-  // knowing, a little mocking: a slow, heavy half-close with the head tilted
-  knowing: { close: 0.22, hold: 0.45, open: 0.34, depth: 0.72, head: 1.6 },
+const BLINKS: Record<Exclude<BlinkKind, 'double'>, { close: number; hold: number; open: number; depth: number; lower: number; head: number }> = {
+  // involuntary: snaps shut in a few frames, holds one, opens a touch slower
+  quick: { close: 0.06, hold: 0.04, open: 0.13, depth: 1, lower: 0, head: -0.2 },
+  // content, savouring: down slower, a beat shut, up slower
+  linger: { close: 0.12, hold: 0.26, open: 0.28, depth: 1, lower: 0, head: -0.6 },
+  // suspicious: both lids narrow the eye and hold it there while he weighs it
+  squint: { close: 0.18, hold: 0.8, open: 0.3, depth: 0.32, lower: 0.55, head: 0.4 },
+  // smug, a little mocking: heavy upper lids, the cheeks just lifting the lower ones
+  knowing: { close: 0.22, hold: 0.5, open: 0.34, depth: 0.5, lower: 0.25, head: 0.9 },
 };
 /** Which blink, for the moment he's in. */
 function pickBlink(act: RamiroAct, r: number): BlinkKind {
@@ -88,7 +95,7 @@ function blinkAt(k: (typeof BLINKS)[keyof typeof BLINKS], u: number) {
   return k.depth * (1 - (1 - (1 - e) * (1 - e)));
 }
 
-const ZERO: Channels = { x: 0, y: 0, rot: 0, crouch: 0, lean: 0, head: 0, arm0: 0, arm1: 0, px: 0, py: 0, blink: 0 };
+const ZERO: Channels = { x: 0, y: 0, rot: 0, crouch: 0, lean: 0, head: 0, arm0: 0, arm1: 0, px: 0, py: 0, blink: 0, lower: 0 };
 type Ch = keyof Channels;
 
 type Ease = 'in' | 'out' | 'io' | 'lin' | 'back';
@@ -250,15 +257,18 @@ function clip(beat: Beat, raise: readonly number[], rnd: () => number, param = 0
         kicks: [[1.5, 'stache', 0, 30]],
       };
     case 'twitch':
-      // A lorota is forming: the moustache flicks twice and the eyes slide sideways.
+      // A lorota is forming: one face, all at once. The eyes slide sideways under lids
+      // gone heavy, the cheeks lift the lower ones a touch, the head cocks. The face itself
+      // (moustache, nose, beard) stays put: the look is in the eyes and the tilt.
       return {
         dur: 1.25,
         tracks: {
           px: [[0, 0], [0.07, 0.85, 'out'], [0.95, 0.85], [1.1, 0]],
           py: [[0, 0], [0.07, -0.3], [0.95, -0.3], [1.1, 0]],
           head: [[0, 0], [0.12, 1.4], [0.95, 1.1], [1.2, 0]],
+          blink: [[0, 0], [0.1, 0.36, 'out'], [0.95, 0.36], [1.12, 0, 'io']],
+          lower: [[0, 0], [0.12, 0.3, 'out'], [0.95, 0.3], [1.14, 0, 'io']],
         },
-        kicks: [[0.12, 'stache', 0, -90], [0.32, 'stache', 0, -110]],
       };
     case 'glance': {
       const d = param || (rnd() < 0.5 ? -1 : 1);
@@ -359,8 +369,8 @@ function clip(beat: Beat, raise: readonly number[], rnd: () => number, param = 0
         },
       };
     case 'talk': {
-      // Speech without a mouth rig: the head finds the stresses, the moustache punctuates,
-      // and the first word comes with a gesture. param is the length in seconds.
+      // Speech without a mouth rig: the head finds the stresses and the first word comes
+      // with a gesture. param is the length in seconds.
       const dur = Math.max(0.6, param);
       const head: Key[] = [[0, 0]];
       const crouch: Key[] = [[0, 0]];
@@ -372,7 +382,6 @@ function clip(beat: Beat, raise: readonly number[], rnd: () => number, param = 0
         const amp = 1.2 + rnd() * 2.6;
         head.push([t, -amp * s, 'out'], [t + 0.12, amp * 0.3 * s, 'io']);
         crouch.push([t, 4 + rnd() * 3, 'out'], [t + 0.14, 0, 'io']);
-        if (rnd() < 0.45) kicks.push([t, 'stache', 0, -40 - rnd() * 50]);
         t += 0.17 + rnd() * 0.2;
         if (rnd() < 0.18) t += 0.25; // a breath between phrases
         s = rnd() < 0.7 ? -s : s;
@@ -629,7 +638,8 @@ export class RamiroActor {
       const k = BLINKS[b.kind as Exclude<BlinkKind, 'double'>];
       const v = blinkAt(k, u);
       out.blink = Math.max(out.blink, v);
-      // (a blink is never only the lids: the head dips into it, or tilts with the look)
+      out.lower = Math.max(out.lower, k.lower * (v / k.depth));
+      // (the head only accompanies the lids: a dip, or a tilt with the look)
       out.head += k.head * (v / k.depth);
     }
 
@@ -639,7 +649,7 @@ export class RamiroActor {
       const u = t - pl.start;
       if (u < 0) continue;
       for (const [ch, keys] of Object.entries(pl.clip.tracks) as [Ch, Key[]][]) {
-        if (ch === 'blink') out.blink = Math.max(out.blink, sample(keys, u));
+        if (ch === 'blink' || ch === 'lower') out[ch] = Math.max(out[ch], sample(keys, u));
         else if (ch === 'px' || ch === 'py') {
           // The beat takes the eyes from wherever they were wandering, and gives them back.
           const env = Math.max(0, Math.min(1, u / 0.07, (pl.clip.dur - u) / 0.2));
@@ -677,6 +687,7 @@ export class RamiroActor {
     out.px = Math.max(-1, Math.min(1, out.px));
     out.py = Math.max(-1, Math.min(1, out.py));
     out.blink = Math.min(1, out.blink);
+    out.lower = Math.min(1, out.lower);
     Object.assign(f, out);
     f.t = t;
 
