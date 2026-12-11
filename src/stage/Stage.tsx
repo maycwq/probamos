@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { preloadImages, useAssetAck } from '../net/preload.ts';
 import { useServerClock, useStation } from '../net/useStation.ts';
 import { ramiroUrl, RAMIRO, type RamiroAct } from '../art/Ramiro.tsx';
+import { preloadRamiroRig } from '../art/ramiro/RamiroRig.tsx';
 import { KeyGate } from '../ui/KeyGate.tsx';
 import { useKeepAcceptedKey, useStationKey } from '../ui/useStationKey.ts';
 import { End } from './End.tsx';
@@ -25,9 +26,10 @@ export function Stage() {
 
   useAssetAck(session, 'stage', !!session?.stageLoading, station.send);
 
-  // Ramiro's performances are decoded up front so he never pops in half-drawn.
+  // Ramiro's performances are decoded (and taken apart for his rig) up front so he never pops in half-drawn.
   useEffect(() => {
     preloadImages((Object.keys(RAMIRO) as RamiroAct[]).map(ramiroUrl)).catch(() => {});
+    preloadRamiroRig();
   }, []);
 
   useEffect(() => {

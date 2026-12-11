@@ -2,7 +2,8 @@ import { ramiroLine } from '../i18n/ramiro.ts';
 import { Bubble } from '../ui/Speech.tsx';
 import type { CSSProperties } from 'react';
 import { Marker } from '../art/Marker.tsx';
-import { RAMIRO, ramiroUrl } from '../art/Ramiro.tsx';
+import { RAMIRO } from '../art/Ramiro.tsx';
+import { RamiroRig } from '../art/ramiro/RamiroRig.tsx';
 import { Awning } from '../art/scene/parts.tsx';
 import { Contact } from '../art/scene/room.tsx';
 import { listNames, useLang, useT } from '../i18n/lang.tsx';
@@ -76,7 +77,7 @@ function RamiroStage({ host }: { host: 'victory' | 'doubt' }) {
 
       <g className={styles.host}>
         <Contact cx={PLAT.cx} cy={PLAT.cy + 8} rx={120} ry={16} fill="var(--scene-cream-3)" />
-        <image href={ramiroUrl(host)} x={PLAT.cx - rW / 2} y={PLAT.cy + 14 - rH} width={rW} height={rH} />
+        <RamiroRig act={host} temper={host === 'victory' ? 'show' : 'watch'} look={1} cue={host === 'victory' ? { beat: 'celebrate', key: host, delay: 700 } : { beat: 'shrug', key: host, delay: 900 }} place={() => ({ x: PLAT.cx - rW / 2, y: PLAT.cy + 14 - rH, width: rW, height: rH })} />
       </g>
 
     </svg>

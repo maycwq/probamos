@@ -1,5 +1,5 @@
 import { SpeechText } from '../ui/Speech.tsx';
-import { Ramiro } from '../art/Ramiro.tsx';
+import { RamiroRig } from '../art/ramiro/RamiroRig.tsx';
 import { Wordmark } from '../art/Wordmark.tsx';
 import { useLang, useT } from '../i18n/lang.tsx';
 import { ramiroLine } from '../i18n/ramiro.ts';
@@ -18,7 +18,7 @@ export function End({ session }: { session: SessionView }) {
           <p className={styles.text}>{t.ended[session.endedReason ?? 'gone']}</p>
           <p className={styles.next}>{e.nextSoon}</p>
         </div>
-        <Ramiro act="wait" className={styles.ramiro} />
+        <RamiroRig act="wait" temper="calm" className={styles.ramiro} />
       </section>
     );
   }
@@ -30,7 +30,7 @@ export function End({ session }: { session: SessionView }) {
         <p className={styles.line} aria-hidden="true"><SpeechText line={ramiroLine(lang, 'closing-group')} /></p>
         <p className={styles.next}>{e.next}</p>
       </div>
-      <Ramiro act="approve" className={styles.ramiro} />
+      <RamiroRig act="approve" temper="lively" talk={{ line: ramiroLine(lang, 'closing-group'), delay: 300 }} className={styles.ramiro} />
     </section>
   );
 }

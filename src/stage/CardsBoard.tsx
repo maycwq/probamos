@@ -3,7 +3,8 @@ import { ramiroLine } from '../i18n/ramiro.ts';
 import { Bubble } from '../ui/Speech.tsx';
 import type { CSSProperties } from 'react';
 import { Marker } from '../art/Marker.tsx';
-import { RAMIRO, ramiroUrl } from '../art/Ramiro.tsx';
+import { RAMIRO } from '../art/Ramiro.tsx';
+import { RamiroRig } from '../art/ramiro/RamiroRig.tsx';
 import { CabinetFront, Jar, Plant, WallShelf } from '../art/scene/parts.tsx';
 import { ArchedWindow, Bowl, CardPile, Contact, TilePattern, UtensilPot } from '../art/scene/room.tsx';
 import type { CardsPublic, SessionView } from '../shared/protocol.ts';
@@ -46,7 +47,10 @@ function Room({ host }: { host?: 'surprise' | 'encourage' }) {
         <Plant x={1420} bottom={420} scale={0.7} />
       </g>
       {host && (
-        <image data-layer="ramiro" className={styles.ramiro} href={ramiroUrl(host)} x={330 - rW / 2} y={128} width={rW} height={rH} />
+        <g data-layer="ramiro" className={styles.ramiro}>
+          {/* He pops up behind the counter already reacting: a hop for a right guess, a nod to try again. */}
+          <RamiroRig act={host} temper="lively" look={1} cue={{ beat: host === 'surprise' ? 'hop' : 'nod', key: host, delay: 260 }} place={() => ({ x: 330 - rW / 2, y: 128, width: rW, height: rH })} />
+        </g>
       )}
       <g data-layer="counter">
         <CabinetFront x={-400} y={FRONT + SLAB} width={W + 800} height={H - FRONT - SLAB + 40} doors={10} tone="plum" />

@@ -1,10 +1,11 @@
 import { ramiroLine } from '../i18n/ramiro.ts';
 import { Bubble } from '../ui/Speech.tsx';
 import { LANG_NAME, LANGS, useLang, useT, type Lang } from '../i18n/lang.tsx';
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import QRCode from 'qrcode';
 import { EmptySeat, Marker } from '../art/Marker.tsx';
-import { Ramiro } from '../art/Ramiro.tsx';
+import type { RamiroAct } from '../art/Ramiro.tsx';
+import { RamiroRig, type Cue } from '../art/ramiro/RamiroRig.tsx';
 import { Wordmark } from '../art/Wordmark.tsx';
 import type { Command, Reply, SessionView } from '../shared/protocol.ts';
 import { GAME_IDS, MAX_PLAYERS } from '../shared/rules.ts';
@@ -38,7 +39,7 @@ export function Lobby({ session, joinUrl, joinCode, send }: { session: SessionVi
   return (
     <section className={styles.lobby} aria-label={l.aria}>
       <Wordmark className={styles.mark} />
-      <Ramiro act="welcome" className={styles.ramiro} />
+      <LobbyHost taken={taken} line={ramiroLine(lang, 'reception')} />
       <Bubble line={ramiroLine(lang, 'reception')} tail="down-left" className={styles.bubble} delay={900} />
 
       <div className={styles.column}>
@@ -102,4 +103,55 @@ export function Lobby({ session, joinUrl, joinCode, send }: { session: SessionVi
       </p>
     </section>
   );
+}
+
+/**
+ * The host at the door. Every arrival gets a reaction (the first one bigger,
+ * the table complete gets the biggest); someone leaving gets a sigh. Left alone
+ * with an empty room for long, he wanders into a little performance of his own
+ * and comes back to the open arms of the invitation.
+ */
+function LobbyHost({ taken, line }: { taken: number; line: string }) {
+  const [act, setAct] = useState<RamiroAct>('welcome');
+  const [cue, setCue] = useState<Cue | null>(null);
+  const before = useRef(taken);
+  const quietSince = useRef(Date.now());
+
+  useEffect(() => {
+    const was = before.current;
+    before.current = taken;
+    if (taken === was) return;
+    quietSince.current = Date.now();
+    setAct('welcome');
+    if (taken < was) return setCue({ beat: 'sigh', key: Date.now() });
+    if (taken >= MAX_PLAYERS) {
+      setAct('surprise');
+      const back = window.setTimeout(() => setAct('welcome'), 2600);
+      return () => window.clearTimeout(back);
+    }
+    setCue({ beat: was === 0 ? 'double-take' : taken % 2 ? 'hop' : 'flourish', key: Date.now() });
+  }, [taken]);
+
+  // An empty room: every so often a little scene of his own, never the same twice in a row.
+  useEffect(() => {
+    const bits: RamiroAct[][] = [['idea'], ['explain'], ['hint'], ['doubt', 'idea']];
+    let last = -1;
+    let timers: number[] = [];
+    const tick = window.setInterval(() => {
+      if (Date.now() - quietSince.current < 26000 || timers.length) return;
+      let k = Math.floor(Math.random() * bits.length);
+      if (k === last) k = (k + 1) % bits.length;
+      last = k;
+      const steps = bits[k]!;
+      quietSince.current = Date.now();
+      steps.forEach((a, i) => timers.push(window.setTimeout(() => setAct(a), i * 2800)));
+      timers.push(window.setTimeout(() => { setAct('welcome'); timers = []; }, steps.length * 2800 + 1200));
+    }, 2000);
+    return () => {
+      window.clearInterval(tick);
+      timers.forEach(window.clearTimeout);
+    };
+  }, []);
+
+  return <RamiroRig act={act} temper="show" look={1} cue={cue} talk={{ line, delay: 900 }} className={styles.ramiro} />;
 }
