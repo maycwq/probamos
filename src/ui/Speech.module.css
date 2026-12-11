@@ -67,9 +67,21 @@
 
 /* Each word lands: light to the line's weight, a small rise, staggered like speech. */
 .word,
-.es {
+.es,
+.term {
   display: inline-block;
   animation: word-in 380ms var(--ease-out) calc(var(--d, 0ms) + var(--i, 0) * var(--pace, 45ms)) both;
+}
+
+/* A word and the punctuation touching it break as one. */
+.glue {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+/* A name or the studied word: the weight of a term, in the line's ink, without the voice's colour. */
+.term {
+  font-weight: 900;
 }
 
 .es {
@@ -139,12 +151,13 @@
 @media (prefers-reduced-motion: reduce) {
   .bubble,
   .word,
-  .es {
+  .es,
+  .term {
     animation: none;
   }
 }
 
-.bubble[data-seen], .bubble[data-seen] .word, .bubble[data-seen] .es { animation: none; }
+.bubble[data-seen], .bubble[data-seen] .word, .bubble[data-seen] .es, .bubble[data-seen] .term { animation: none; }
 
 /* A quiet aside lands as one phrase; save the longer cadence for the finale. */
 .bubble[data-intensity='1'] { --pace: 14ms; }

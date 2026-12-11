@@ -112,20 +112,22 @@ export function parseEvent(id: string): { event: string; cue: string; index: num
   return Number.isInteger(index) ? { event: parts.slice(0, 5).join('/'), cue: parts[4]!, index } : null;
 }
 
-export interface LinePart { text: string; es: boolean; lang?: 'es' | 'pt'; beat: number }
+export interface LinePart { text: string; es: boolean; lang?: 'es' | 'pt'; beat: number; term?: true }
 
 /**
  * A line, as said: *…* is Spanish and ~…~ Portuguese (both in rose, with their
- * language), and each | is a beat, so what follows lands after a breath.
+ * language), _…_ a Spanish name or studied word (in ink, tagged Spanish), and
+ * each | is a beat, so what follows lands after a breath.
  */
 export function lineParts(line: string): LinePart[] {
   const parts: LinePart[] = [];
   let beat = 0;
-  for (const piece of line.split(/(\*[^*]+\*|~[^~]+~|\s*\|\s*)/)) {
+  for (const piece of line.split(/(\*[^*]+\*|~[^~]+~|_[^_]+_|\s*\|\s*)/)) {
     if (!piece) continue;
     if (/^\s*\|\s*$/.test(piece)) { beat++; parts.push({ text: ' ', es: false, beat }); }
     else if (piece.startsWith('*')) parts.push({ text: piece.slice(1, -1), es: true, lang: 'es', beat });
     else if (piece.startsWith('~')) parts.push({ text: piece.slice(1, -1), es: false, lang: 'pt', beat });
+    else if (/^_[^_]+_$/.test(piece)) parts.push({ text: piece.slice(1, -1), es: true, lang: 'es', beat, term: true });
     else parts.push({ text: piece, es: false, beat });
   }
   return parts;

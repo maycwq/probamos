@@ -225,7 +225,7 @@ export const emptyMemory = (): Memory => ({ said: {}, choices: {} });
 
 /** Strip the authoring marks: what is actually said. */
 export function plainLine(line: string): string {
-  return line.replace(/\s*\|\s*/g, ' ').replace(/[*~]/g, '').trim();
+  return line.replace(/\s*\|\s*/g, ' ').replace(/_([^_]+)_/g, '$1').replace(/[*~]/g, '').trim();
 }
 
 /**

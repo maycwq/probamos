@@ -41,16 +41,17 @@ export const VOICE = {
       "vocês todos viram. | eu também. mas eu disfarço melhor que o doce."
     ],
     "bancada-all": [
-      "quatro lugares, em todas as bancadas. minha régua pediu autógrafo.",
+      "todas as comandas no lugar. minha régua pediu autógrafo.",
       "tudo no lugar. em todas. | vou precisar me deitar um pouquinho."
     ],
     "cards-all": [
       "todo mundo acertou o verbo. o dicionário veio só pela sobremesa.",
-      "o verbo foi unanimidade. posso devolver a lupa ao dicionário.",
+      "todo mundo acertou? *¡anda!* lá se vai a explicação que eu tinha ensaiado.",
       "acertaram todos. | o dicionário está se abanando."
     ],
     "final-draw": [
       "minha balança pediu uma segunda opinião. a segunda balança também empatou!",
+      "empate até nos extras. chamei o acaso, o único jurado aqui sem doce preferido.",
       "empate até depois do desempate. | vou ligar pra minha tia remedios. ela também não vai saber."
     ],
     "win-extra": [
@@ -76,7 +77,7 @@ export const VOICE = {
     "chosen-cards": [
       "verbos de cozinha. essas palavras não param quietas nem no dicionário.",
       "uma palavra abre a cozinha inteira. eu já estou de avental.",
-      "*probar* é provar. meu verbo favorito. tenho ampla experiência de campo.",
+      "_probar_ é provar. meu verbo favorito. tenho ampla experiência de campo.",
       "palavras de cozinha. | algumas eu juro que inventei. o dicionário discorda."
     ],
     "locked-eyes": [
@@ -97,7 +98,7 @@ export const VOICE = {
     "eyes-found": [
       "*con las manos en la masa*. | na espanha é flagrante. aqui é só mais um dia de trabalho.",
       "o doce tentou passar batido. chamem a imprensa. pode ser a do biscoito.",
-      "flagrante na vitrine. {sweet}, meu doce, quem cuidou do seu disfarce?",
+      "flagrante na vitrine. _{sweet}_, meu doce, quem cuidou do seu disfarce?",
       "dois pares de olhos. | o detalhe já está procurando advogado."
     ],
     "eyes-missed": [
@@ -151,12 +152,12 @@ export const VOICE = {
       "perfeito. | vou ali chorar um pouquinho de alegria geométrica."
     ],
     "bancada-part": [
-      "tem doce no lugar certo. minha régua reconhece seus méritos.",
+      "uns doces acertaram o endereço. minha régua reconhece seus méritos.",
       "uma parte se encontrou. a confeitaria registra em ata.",
       "alguns acertos. | os outros doces só estavam passeando."
     ],
     "bancada-miss": [
-      "os doces mudaram de endereço. o mapa já está na mesa.",
+      "o roteiro era outro. o mapa já está na mesa.",
       "essa bancada tem opiniões próprias. a referência também.",
       "outra arrumação. | criativa. a régua não entende. eu entendo."
     ],
@@ -212,14 +213,17 @@ export const VOICE = {
     ],
     "farewell-eyes": [
       "a vitrine volta à pose de inocente. eu não caio mais nessa.",
+      "obrigado pelo olhar atento. hoje eu reparei mais em vocês do que na vitrine.",
       "fecho a vitrine. | ela continua fingindo que não fez nada."
     ],
     "farewell-bancada": [
       "vou conferir os pratos. por afeto, claro. puro afeto geométrico.",
+      "foi bom ter vocês na bancada. hoje a companhia valeu mais que o alinhamento.",
       "vou varrer as migalhas. | menos uma. ela é informante."
     ],
     "farewell-cards": [
       "o dicionário pode descansar. meu drama ainda tem expediente.",
+      "foi bom dividir essas palavras com vocês. voltem quando quiserem provar outras.",
       "o dicionário vai dormir. | ele ronca em espanhol."
     ]
   },
@@ -237,7 +241,7 @@ export const VOICE = {
       "dos. | el mínimo para un escándalo de repostería."
     ],
     "vote-tie": [
-      "ha tenido que meter mano el azar. con las manos limpias, espero.",
+      "el azar ha tenido que elegir. con las manos limpias, espero.",
       "ha decidido el azar. | pésimo confitero, buen gusto."
     ],
     "vote-only": [
@@ -267,6 +271,7 @@ export const VOICE = {
     ],
     "final-draw": [
       "que conste en acta: hasta el fiel de mi balanza se ha declarado neutral.",
+      "empate hasta en los extras. ha decidido el azar, el único jurado sin dulce favorito.",
       "empate después del desempate. | llamaré a mi tía remedios. ella tampoco sabrá."
     ],
     "win-extra": [
@@ -312,7 +317,7 @@ export const VOICE = {
     ],
     "eyes-found": [
       "¡lo habéis visto! hasta el azúcar glas va a pedir escolta.",
-      "¡al descubierto! {sweet}, cariño, despide a tu sastre.",
+      "¡al descubierto! _{sweet}_, cariño, despide a tu sastre.",
       "con las manos en la masa. | en brasil eso es ponerse a trabajar. aquí, pillado.",
       "dos pares de ojos. | el detalle ya busca abogado."
     ],
@@ -366,12 +371,12 @@ export const VOICE = {
       "todo en su sitio. | mi escuadra quiere tu teléfono."
     ],
     "bancada-part": [
-      "hay dulces en su sitio. mi escuadra reconoce el mérito.",
+      "algunos dulces han acertado con la dirección. mi escuadra reconoce el mérito.",
       "una parte ha encajado. que conste en acta de pastelería.",
       "algunos aciertos. | los otros dulces solo estaban de paseo."
     ],
     "bancada-miss": [
-      "los dulces han cambiado de domicilio. el plano ya está servido.",
+      "el guion decía otra cosa. la referencia ya está a la vista.",
       "esta bancada tiene criterio propio. la referencia, también.",
       "otra colocación. | creativa. mi escuadra no la entiende. yo sí."
     ],
@@ -427,14 +432,17 @@ export const VOICE = {
     ],
     "farewell-eyes": [
       "el escaparate vuelve a hacerse el inocente. a otro con ese cuento.",
+      "gracias por mirar con tanto cuidado. hoy me he fijado más en vosotros que en el escaparate.",
       "cierro la vitrina. | sigue haciendo como que no ha hecho nada."
     ],
     "farewell-bancada": [
       "voy a revisar los platos. por cariño. un cariño rigurosamente geométrico.",
+      "me ha gustado teneros en la bancada. hoy la compañía ha valido más que el orden.",
       "voy a barrer las migas. | menos una. es informante."
     ],
     "farewell-cards": [
       "el diccionario puede descansar. mi drama aún tiene horario de obrador.",
+      "gracias por compartir estas palabras conmigo. volved cuando queráis probar otras.",
       "el diccionario se va a dormir. | ronca en portugués."
     ]
   },
@@ -461,7 +469,7 @@ export const VOICE = {
     ],
     "eyes-one": [
       "one witness saw it. there goes my pastry’s alibi.",
-      "one witness. the crumbs would like a lawyer.",
+      "one witness. the crumbs are leaving town.",
       "someone saw it. I saw that someone saw it. | the display saw that I saw. awkward for everyone.",
       "one pair of eyes. | enough. the disguise is packing its bags."
     ],
@@ -507,7 +515,7 @@ export const VOICE = {
     "chosen-cards": [
       "kitchen verbs. words that refuse to sit quietly in a dictionary.",
       "one word opens a kitchen. I have dressed for the occasion.",
-      "*probar*: to taste. my favourite verb. years of delicious fieldwork.",
+      "_probar_: to taste. my favourite verb. years of delicious fieldwork.",
       "kitchen words. | some of them I swear I invented. the dictionary disagrees."
     ],
     "locked-eyes": [
@@ -517,7 +525,7 @@ export const VOICE = {
     ],
     "locked-bancada": [
       "I shall touch nothing. please record the scale of my restraint.",
-      "my ruler and I are taking a moment.",
+      "I almost straightened that plate. *déjalo, Ramiro.* I’m only watching.",
       "handed in. | now comes the part where I pretend to be calm."
     ],
     "locked-cards": [
@@ -527,7 +535,7 @@ export const VOICE = {
     ],
     "eyes-found": [
       "caught in the act. even my crumbs need an alibi now.",
-      "stop the whisk. the name on every crumb’s lips? {sweet}.",
+      "stop the whisk. the name on every crumb’s lips? _{sweet}_.",
       "*con las manos en la masa*: hands in the dough. | in spain that’s caught red-handed. in my kitchen it’s tuesday.",
       "two pairs of eyes. | the detail is calling its lawyer."
     ],
@@ -581,12 +589,12 @@ export const VOICE = {
       "perfect. | excuse me while I cry a little, geometrically."
     ],
     "bancada-part": [
-      "some sweets found their places. my ruler acknowledges the achievement.",
+      "a few sweets got the address right. my ruler acknowledges the achievement.",
       "part of the picture matched. the bakery is entering it in the minutes.",
       "some right. | the other sweets were just out for a stroll."
     ],
     "bancada-miss": [
-      "the sweets changed addresses. the map is now on the table.",
+      "the script had other ideas. the reference is now on show.",
       "this counter has opinions. so does the reference.",
       "a different arrangement. | creative. my ruler doesn’t get it. I do."
     ],
@@ -642,14 +650,17 @@ export const VOICE = {
     ],
     "farewell-eyes": [
       "the display is looking innocent again. I am no longer convinced.",
+      "thank you for looking so closely. today I noticed the people more than the pastry.",
       "closing the display. | it’s still pretending it did nothing."
     ],
     "farewell-bancada": [
       "I shall check the plates. out of affection. strictly geometrical affection.",
+      "lovely having you at the counter. today the company mattered more than the alignment.",
       "I’ll sweep up the crumbs. | all but one. she’s an informant."
     ],
     "farewell-cards": [
       "the dictionary may rest. my drama still has a kitchen shift to finish.",
+      "thank you for sharing these words with me. come back whenever you fancy tasting a few more.",
       "the dictionary is off to bed. | it snores in spanish."
     ]
   },
@@ -676,7 +687,7 @@ export const VOICE = {
     ],
     "eyes-one": [
       "une personne a vu le détail. mon alibi en sucre s’effondre.",
-      "un seul témoin. la miette demande un avocat.",
+      "un seul témoin. la miette fait ses valises.",
       "quelqu’un a vu. j’ai vu que quelqu’un a vu. | la vitrine a vu que j’ai vu. gênant pour tout le monde.",
       "une seule paire d’yeux. | ça a suffi. le déguisement fait ses valises."
     ],
@@ -692,11 +703,12 @@ export const VOICE = {
     ],
     "cards-all": [
       "tout le monde a trouvé. mon dictionnaire est venu pour le goûter.",
-      "tout juste, partout. mon dictionnaire referme son éventail.",
+      "sans faute, partout. mon dictionnaire referme son éventail.",
       "tout le monde a juste. | le dictionnaire s’évente."
     ],
     "final-draw": [
       "ma balance refuse de trancher. mon couteau aussi. quelle solidarité !",
+      "égalité jusque dans les prolongations. j’ai appelé le hasard, le seul juré sans dessert préféré.",
       "égalité après le départage. | j’appelle ma tante remedios. elle ne saura pas non plus."
     ],
     "win-extra": [
@@ -722,7 +734,7 @@ export const VOICE = {
     "chosen-cards": [
       "des verbes de cuisine. même dans le dictionnaire, ils ne tiennent pas en place.",
       "un mot ouvre toute une cuisine. j’ai sorti le tablier des grandes occasions.",
-      "*probar*, goûter. mon verbe préféré. des années de recherche sur le terrain.",
+      "_probar_, goûter. mon verbe préféré. des années de recherche sur le terrain.",
       "des mots de cuisine. | certains, je jure que je les ai inventés. le dictionnaire n’est pas d’accord."
     ],
     "locked-eyes": [
@@ -742,7 +754,7 @@ export const VOICE = {
     ],
     "eyes-found": [
       "démasqué ! un détail pareil, ça se fête à la petite cuillère d’argent.",
-      "le secret de {sweet} est éventé. mon éventail aussi, quelle émotion !",
+      "le secret de _{sweet}_ est éventé. mon éventail aussi, quelle émotion !",
       "*con las manos en la masa* : les mains dans la pâte. | en espagne, c’est pris sur le fait. chez moi, c’est mardi.",
       "deux paires d’yeux. | le détail appelle son avocat."
     ],
@@ -796,18 +808,18 @@ export const VOICE = {
       "parfait. | excuse-moi, je vais pleurer un peu, géométriquement."
     ],
     "bancada-part": [
-      "des douceurs à la bonne place. ma règle en reconnaît le mérite.",
+      "certaines douceurs ont trouvé la bonne adresse. ma règle en reconnaît le mérite.",
       "une partie a trouvé sa place. la pâtisserie le consigne au registre.",
       "quelques-unes justes. | les autres faisaient juste une promenade."
     ],
     "bancada-miss": [
-      "les douceurs ont changé d’adresse. le plan est maintenant sur la table.",
+      "le scénario en avait décidé autrement. la référence est à l’affiche.",
       "ce comptoir a ses idées. la référence aussi.",
       "un autre arrangement. | créatif. ma règle ne comprend pas. moi si."
     ],
     "bancada-empty": [
       "un comptoir libre pour le grand défilé de la référence.",
-      "les assiettes attendent. la composition peut faire son entrée."
+      "les assiettes attendent. la composition entre en scène."
     ],
     "cards-right": [
       "touché ! voilà un verbe bon pour le service.",
@@ -852,19 +864,22 @@ export const VOICE = {
       "le comptoir a pris ton allure. | c’est une belle allure."
     ],
     "lost-cards": [
-      "merci d’être entré dans cette cuisine de mots. le dictionnaire est ravi de lui-même.",
+      "merci d’avoir poussé la porte de cette cuisine de mots. le dictionnaire est ravi de lui-même.",
       "tes mots restent en cuisine. | j’en utiliserai quelques-uns. sans droits d’auteur."
     ],
     "farewell-eyes": [
       "la vitrine reprend son air innocent. je ne suis plus dupe.",
+      "merci d’avoir regardé de si près. aujourd’hui, j’ai observé les gens plus que la vitrine.",
       "je ferme la vitrine. | elle fait toujours comme si de rien n’était."
     ],
     "farewell-bancada": [
       "je vais vérifier les assiettes. par affection. une affection strictement géométrique.",
+      "c’était un plaisir de vous avoir au comptoir. la compagnie comptait plus que l’alignement.",
       "je balaie les miettes. | toutes sauf une. c’est une informatrice."
     ],
     "farewell-cards": [
       "le dictionnaire peut se reposer. mon théâtre a encore du service.",
+      "merci d’avoir partagé ces mots avec moi. revenez quand vous voudrez en goûter d’autres.",
       "le dictionnaire va se coucher. | il ronfle en espagnol."
     ]
   }

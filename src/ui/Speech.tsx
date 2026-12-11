@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useState, type CSSProperties } fr
 import { Ramiro } from '../art/Ramiro.tsx';
 import type { RamiroAct } from '../art/Ramiro.tsx';
 import { LANG_TAG, useLang } from '../i18n/lang.tsx';
-import { lineParts } from '../i18n/ramiro.ts';
+import { lineParts, type LinePart } from '../i18n/ramiro.ts';
 import { BEAT_MS, plainLine } from '../i18n/ramiro-mind.ts';
 import { rememberLine } from './ramiroMemory.ts';
 import styles from './Speech.module.css';
@@ -18,29 +18,38 @@ const PART_LANG = { es: 'es-ES', pt: 'pt-BR' } as const;
  * Ramiro's words, set in Allo and arriving word by word: each word lands from a
  * light weight to the line's weight (the font's own axis), the way a voice finds
  * its emphasis. Inserts from his other language are Black and rounder, in rose,
- * tagged with their language. A beat (|) holds the rest of the line for a breath;
- * its words keep their place meanwhile, so nothing moves when they land.
+ * tagged with their language; a Spanish name or studied word is Black in ink, tagged
+ * Spanish. A beat (|) holds the rest of the line for a breath; its words keep their
+ * place meanwhile, so nothing moves when they land. A word and the punctuation
+ * touching it break as one unit, so a comma never starts a line on its own.
  * One static reading for assistive technology keeps the animated words out of live updates.
  */
 export function SpeechText({ line, delay = 0 }: { line: string; delay?: number }) {
   const lang = useLang();
   const parts = lineParts(line);
+  const units: (string | LinePart[])[] = [];
+  for (const part of parts) {
+    for (const w of part.text.split(/(\s+)/)) {
+      if (!w) continue;
+      const last = units[units.length - 1];
+      if (!w.trim()) units.push(w);
+      else if (Array.isArray(last)) last.push({ ...part, text: w });
+      else units.push([{ ...part, text: w }]);
+    }
+  }
   let i = 0;
+  const word = (piece: LinePart, key: string) => (
+    <span key={key} className={piece.term ? styles.term : piece.lang ? styles.es : styles.word} style={{ '--i': i++, '--d': `${delay + piece.beat * BEAT_MS}ms` } as CSSProperties} lang={piece.lang ? PART_LANG[piece.lang] : undefined}>
+      {piece.text}
+    </span>
+  );
   return (
     <span className={styles.text}>
       <span className="visually-hidden" lang={LANG_TAG[lang]}>{parts.map((part, k) => <span key={k} lang={part.lang ? PART_LANG[part.lang] : undefined}>{part.text}</span>)}</span>
       <span aria-hidden="true">
-      {parts.map((part, k) =>
-        part.text.split(/(\s+)/).map((w, j) => {
-          if (!w.trim()) return w;
-          const style = { '--i': i++, '--d': `${delay + part.beat * BEAT_MS}ms` } as CSSProperties;
-          return (
-            <span key={`${k}-${j}`} className={part.lang ? styles.es : styles.word} style={style} lang={part.lang}>
-              {w}
-            </span>
-          );
-        }),
-      )}
+        {units.map((unit, k) => typeof unit === 'string' ? unit
+          : unit.length === 1 ? word(unit[0]!, `${k}`)
+          : <span key={k} className={styles.glue}>{unit.map((piece, j) => word(piece, `${k}-${j}`))}</span>)}
       </span>
     </span>
   );
