@@ -41,6 +41,7 @@ export function deform(pose: PoseModel, f: Frame, els: SVGPathElement[]) {
     const eye = path.eye ? pose.eyes[path.eye.index] : undefined;
     let d = '';
     let pi = 0;
+    const probe: number[] | null = path.probe ? [] : null;
     for (let o = 0; o < path.ops.length; o++) {
       const op = path.ops[o]!;
       if (op === OP_M) d += 'M';
@@ -163,7 +164,24 @@ export function deform(pose: PoseModel, f: Frame, els: SVGPathElement[]) {
         }
         y += f.crouch * path.crouch[pi]!;
         d += r1(x) + ' ' + r1(y) + (c < count - 1 ? ' ' : '');
+        probe?.push(x, y);
       }
+    }
+    if (probe) {
+      // The prop drawn after the handle goes where the handle went: turned and sized
+      // as the hand carries it, never bent.
+      const [x0, y0, x1, y1] = probe as [number, number, number, number];
+      const rx = rest[2]! - rest[0]!;
+      const ry = rest[3]! - rest[1]!;
+      const ang = Math.atan2(y1 - y0, x1 - x0) - Math.atan2(ry, rx);
+      const s = Math.hypot(x1 - x0, y1 - y0) / (Math.hypot(rx, ry) || 1);
+      const t = `translate(${r1(x0)} ${r1(y0)}) rotate(${Math.round(((ang * 180) / Math.PI) * 100) / 100}) scale(${Math.round(s * 1000) / 1000}) translate(${-rest[0]!} ${-rest[1]!})`;
+      const g = el.nextElementSibling;
+      if (g && written.get(g) !== t) {
+        g.setAttribute('transform', t);
+        written.set(g, t);
+      }
+      continue;
     }
     // Parts at rest (the feet, mostly) don't change from frame to frame: skip the write.
     if (written.get(el) !== d) {

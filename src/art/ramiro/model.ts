@@ -32,6 +32,8 @@ export interface PathModel {
   /** the patch under an eye's hole: the white's colour while open, the face's while shut */
   underlay?: readonly [open: string, shut: string];
   earring?: boolean;
+  /** an invisible handle: three points carried like the hand they sit in, which place the prop drawn after it */
+  probe?: boolean;
 }
 
 export interface EyeModel {
@@ -64,6 +66,11 @@ export interface PoseModel {
   mouth: readonly [number, number];
   /** scale of this drawing against a full-length Ramiro, so forces feel the same in a bust */
   scale: number;
+  /**
+   * How free each arm is to swing, 0 to 1: a hand drawn against the face or the hair
+   * (a finger on the chin, palms on the cheeks) stays in touch and rides the head.
+   */
+  armFree: number[];
 }
 
 const smooth = (a: number, b: number, x: number) => {
@@ -159,6 +166,74 @@ function parsePath(d: string): { ops: number[]; pts: number[] } {
   return { ops, pts };
 }
 
+/**
+ * Long segments cut into shorter ones (exactly, the shape does not change): a point
+ * moves by the weights where it lies, and a curve spanning the whole apron from the
+ * bow's knot to the shoulder would otherwise carry the knot's swing all the way up.
+ */
+function refine(ops: number[], pts: number[], maxLen = 60) {
+  const outOps: number[] = [];
+  const outPts: number[] = [];
+  let pi = 0;
+  let x = 0;
+  let y = 0;
+  let sx = 0;
+  let sy = 0;
+  for (const op of ops) {
+    if (op === OP_M) {
+      x = sx = pts[pi * 2]!;
+      y = sy = pts[pi * 2 + 1]!;
+      outOps.push(op);
+      outPts.push(x, y);
+      pi += 1;
+    } else if (op === OP_L) {
+      const ex = pts[pi * 2]!;
+      const ey = pts[pi * 2 + 1]!;
+      const parts = Math.min(8, Math.max(1, Math.ceil(Math.hypot(ex - x, ey - y) / maxLen)));
+      for (let k = 1; k <= parts; k++) {
+        outOps.push(OP_L);
+        outPts.push(x + ((ex - x) * k) / parts, y + ((ey - y) * k) / parts);
+      }
+      x = ex;
+      y = ey;
+      pi += 1;
+    } else if (op === OP_C) {
+      const c = [x, y, ...pts.slice(pi * 2, pi * 2 + 6)] as number[];
+      const len = Math.hypot(c[2]! - c[0]!, c[3]! - c[1]!) + Math.hypot(c[4]! - c[2]!, c[5]! - c[3]!) + Math.hypot(c[6]! - c[4]!, c[7]! - c[5]!);
+      const parts = Math.min(8, Math.max(1, Math.ceil(len / maxLen)));
+      // de Casteljau, peeling off one piece at a time
+      let cur = c;
+      for (let k = parts; k >= 1; k--) {
+        const t = 1 / k;
+        const lerp = (a: number, b: number) => a + (b - a) * t;
+        const [x0, y0, x1, y1, x2, y2, x3, y3] = cur as [number, number, number, number, number, number, number, number];
+        const ax = lerp(x0, x1), ay = lerp(y0, y1);
+        const bx = lerp(x1, x2), by = lerp(y1, y2);
+        const cx = lerp(x2, x3), cy = lerp(y2, y3);
+        const dx = lerp(ax, bx), dy = lerp(ay, by);
+        const ex = lerp(bx, cx), ey = lerp(by, cy);
+        const fx = lerp(dx, ex), fy = lerp(dy, ey);
+        if (k === 1) {
+          outOps.push(OP_C);
+          outPts.push(x1, y1, x2, y2, x3, y3);
+        } else {
+          outOps.push(OP_C);
+          outPts.push(ax, ay, dx, dy, fx, fy);
+          cur = [fx, fy, ex, ey, cx, cy, x3, y3];
+        }
+      }
+      x = c[6]!;
+      y = c[7]!;
+      pi += 3;
+    } else {
+      outOps.push(op);
+      x = sx;
+      y = sy;
+    }
+  }
+  return { ops: outOps, pts: outPts };
+}
+
 interface Raw {
   ops: Uint8Array;
   rest: Float32Array;
@@ -178,6 +253,10 @@ function toD(ops: Uint8Array, rest: Float32Array) {
   }
   return d;
 }
+
+/** The alfajor he holds: the official maicena master, and the paints of the drawn one it replaces. */
+const ALFAJOR = { href: '/art/sweets/maicena.svg', aspect: 1043 / 909 };
+const ALFAJOR_PAINT = new Set(['#FED5A1', '#FCCA8A', '#A14520', '#84273D', '#FDBD6D', '#FEF4E8', '#FEE3C4', '#965F50', '#A56756']);
 
 /** The subpath that encloses the rest: a ring's outside. */
 function outerOf(r: { ops: Uint8Array; rest: Float32Array }) {
@@ -212,6 +291,76 @@ function outerOf(r: { ops: Uint8Array; rest: Float32Array }) {
   return best;
 }
 
+/** A path's outlines as polygons, its curves cut into short straight runs. */
+function flatten(ops: Uint8Array, rest: Float32Array, steps = 8) {
+  const polys: Array<Array<[number, number]>> = [];
+  let cur: Array<[number, number]> = [];
+  let pi = 0;
+  for (const op of ops) {
+    if (op === OP_M) {
+      if (cur.length > 2) polys.push(cur);
+      cur = [[rest[pi * 2]!, rest[pi * 2 + 1]!]];
+      pi += 1;
+    } else if (op === OP_L) {
+      cur.push([rest[pi * 2]!, rest[pi * 2 + 1]!]);
+      pi += 1;
+    } else if (op === OP_C) {
+      const [x0, y0] = cur[cur.length - 1] ?? [rest[pi * 2]!, rest[pi * 2 + 1]!];
+      const [x1, y1, x2, y2, x3, y3] = [0, 1, 2, 3, 4, 5].map((k) => rest[pi * 2 + k]!) as [number, number, number, number, number, number];
+      for (let s = 1; s <= steps; s++) {
+        const t = s / steps;
+        const u = 1 - t;
+        cur.push([
+          u * u * u * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x3,
+          u * u * u * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3,
+        ]);
+      }
+      pi += 3;
+    }
+  }
+  if (cur.length > 2) polys.push(cur);
+  return polys;
+}
+
+/** A polygon cut to a convex region (Sutherland–Hodgman); the region wound counter-clockwise on screen. */
+function clipConvex(poly: Array<[number, number]>, region: Array<[number, number]>) {
+  let out = poly;
+  for (let e = 0; e < region.length && out.length; e++) {
+    const [ax, ay] = region[e]!;
+    const [bx, by] = region[(e + 1) % region.length]!;
+    const side = (p: [number, number]) => (bx - ax) * (p[1] - ay) - (by - ay) * (p[0] - ax);
+    const input = out;
+    out = [];
+    for (let k = 0; k < input.length; k++) {
+      const p = input[k]!;
+      const q = input[(k + 1) % input.length]!;
+      const sp = side(p);
+      const sq = side(q);
+      if (sp >= 0) out.push(p);
+      if ((sp >= 0) !== (sq >= 0)) {
+        const t = sp / (sp - sq);
+        out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]);
+      }
+    }
+  }
+  return out;
+}
+
+/** Polygons back into path operations. */
+function fromPolys(polys: Array<Array<[number, number]>>) {
+  const ops: number[] = [];
+  const pts: number[] = [];
+  for (const poly of polys) {
+    if (poly.length < 3) continue;
+    poly.forEach(([x, y], k) => {
+      ops.push(k ? OP_L : OP_M);
+      pts.push(Math.round(x * 100) / 100, Math.round(y * 100) / 100);
+    });
+    ops.push(OP_Z);
+  }
+  return { ops: new Uint8Array(ops), rest: new Float32Array(pts) };
+}
+
 function capsule(px: number, py: number, a: readonly [number, number], b: readonly [number, number]) {
   const vx = b[0] - a[0];
   const vy = b[1] - a[1];
@@ -228,23 +377,54 @@ export function buildPose(act: RamiroAct, svgText: string): PoseModel {
   const [, , w = 1000, h = 1000] = (svg.getAttribute('viewBox') ?? '').split(/\s+/).map(Number);
   const anatomy = ANATOMY[act];
   const elements = [...svg.querySelectorAll('path')];
+  // The master's paths are inlined without their <svg> and <g> wrappers, so a fill
+  // or stroke they inherit (the line work of a drawing is stroke only, under the
+  // root's fill="none") is written on the path itself; without it a line would be
+  // filled black behind the drawing.
+  for (const el of elements) {
+    for (const attr of ['fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin'] as const) {
+      if (el.hasAttribute(attr)) continue;
+      const from = el.parentElement?.closest(`[${attr}]`);
+      if (from) el.setAttribute(attr, from.getAttribute(attr)!);
+    }
+  }
 
   const raws: Raw[] = elements.map((el) => {
-    const { ops, pts } = parsePath(el.getAttribute('d') ?? '');
-    const rest = new Float32Array(pts);
+    const parsed = parsePath(el.getAttribute('d') ?? '');
     let x0 = Infinity;
     let y0 = Infinity;
     let x1 = -Infinity;
     let y1 = -Infinity;
-    for (let i = 0; i < rest.length; i += 2) {
-      x0 = Math.min(x0, rest[i]!);
-      x1 = Math.max(x1, rest[i]!);
-      y0 = Math.min(y0, rest[i + 1]!);
-      y1 = Math.max(y1, rest[i + 1]!);
+    for (let i = 0; i < parsed.pts.length; i += 2) {
+      x0 = Math.min(x0, parsed.pts[i]!);
+      x1 = Math.max(x1, parsed.pts[i]!);
+      y0 = Math.min(y0, parsed.pts[i + 1]!);
+      y1 = Math.max(y1, parsed.pts[i + 1]!);
     }
+    const { ops, pts } = refine(parsed.ops, parsed.pts);
+    const rest = new Float32Array(pts);
     const fill = el.getAttribute('fill');
     const kind = fill === 'none' ? 'other' : kindOf(fill);
     return { ops: new Uint8Array(ops), rest, kind, box: [x0, y0, x1, y1], cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 };
+  });
+  // A line drawn on a shape (an outline, a strand, a crease) is part of that shape:
+  // it takes the smallest filled shape that holds it, so it bends with it and never
+  // stays behind when the hair or the moustache moves. Eyes and the earring keep
+  // their own reading.
+  raws.forEach((r, i) => {
+    if (elements[i]!.getAttribute('fill') !== 'none') return;
+    let host: Raw | null = null;
+    let hostArea = Infinity;
+    for (const [j, o] of raws.entries()) {
+      if (j === i || elements[j]!.getAttribute('fill') === 'none') continue;
+      if (o.box[0] > r.box[0] + 3 || o.box[1] > r.box[1] + 3 || o.box[2] < r.box[2] - 3 || o.box[3] < r.box[3] - 3) continue;
+      const area = (o.box[2] - o.box[0]) * (o.box[3] - o.box[1]);
+      if (area < hostArea) {
+        host = o;
+        hostArea = area;
+      }
+    }
+    if (host && host.kind !== 'white' && host.kind !== 'black' && host.kind !== 'gold') r.kind = host.kind;
   });
 
   // The head: hair, beard and moustache are the dark shapes that start high in the drawing.
@@ -346,8 +526,12 @@ export function buildPose(act: RamiroAct, svgText: string): PoseModel {
     if (earIdx.size) {
       earring = { x: (ex0 + ex1) / 2, y: ey0, len: ey1 - ey0 };
       // The ring's hole and highlights swing with it.
+      // Drawn over the gold (its hole, its highlights, its line work), never under it.
+      const gold = Math.min(...earIdx);
       raws.forEach((r, i) => {
-        if (r.kind === 'dark' || earIdx.has(i)) return;
+        // (the dark seen through the hoop too, when it is drawn over the gold: left behind,
+        // it would hang in the air as the ring swings away from it)
+        if (earIdx.has(i) || i < gold) return;
         if (r.box[0] >= ex0 - 2 && r.box[2] <= ex1 + 2 && r.box[1] >= ey0 - 2 && r.box[3] <= ey1 + 2) earIdx.add(i);
       });
     }
@@ -378,17 +562,94 @@ export function buildPose(act: RamiroAct, svgText: string): PoseModel {
   const span = gy - hipY;
   const stacheR = head.r * 0.24;
 
-  const paths: PathModel[] = raws.map((r, i) => {
+  // The head bends as one field: hair swing and moustache weights depend only on where
+  // a point is, so a face, an ear or a highlight fitted into the hair's cut-outs moves
+  // exactly as the hair's edge around it and no seam opens between them. Only the
+  // earring swings on its own (it gets a backing, below).
+  // A hand on the face stays there: it swings little, nods with the head, and the hair
+  // or beard it touches bends with it, so the cut-out the drawing made for it never opens.
+  const armFree = anatomy.arms.map((arm) => smooth(0.85, 1.35, Math.hypot(arm.hand[0] - head.cx, arm.hand[1] - head.cy) / head.r));
+  const headField = (x: number, y: number) => smooth(head.r * 0.05, head.r * 0.5, Math.hypot(x - nx, y - ny));
+  const armField = (a: number, x: number, y: number) => {
+    const arm = anatomy.arms[a]!;
+    const c = capsule(x, y, arm.shoulder, arm.hand);
+    // The gesture lives in the forearm and hand; near the shoulder the body barely follows.
+    const rad = c.len * 0.24 + 44;
+    return smooth(0.2, 0.85, c.t) * smooth(rad, rad * 0.5, c.dist);
+  };
+  // What belongs to the head is told shape by shape, not path by path: one skin path
+  // often holds the face and both forearms, and a forearm that swung like hair would
+  // tear away from its sleeve. A shape lying along an arm is the arm's.
+  // Near an arm (past the shoulder) a point is the arm's, even on a shape of the head:
+  // the face's outline runs on down a forearm in some masters.
+  const armNear = (x: number, y: number) => {
+    let w = 0;
+    anatomy.arms.forEach((arm) => {
+      const c = capsule(x, y, arm.shoulder, arm.hand);
+      const rad = c.len * 0.24 + 44;
+      w = Math.max(w, smooth(-0.1, 0.2, c.t) * smooth(rad, rad * 0.6, c.dist));
+    });
+    return w;
+  };
+  const headPoints = (r: Raw) => {
     const n = r.rest.length / 2;
-    const isHead = inHead(r);
-    const dark = r.kind === 'dark';
-    const hair = isHead && dark ? new Float32Array(n) : null;
+    const out = new Float32Array(n);
+    if (!inHead(r)) return out;
+    let start = 0;
+    for (let o = 0, pi = 0; o <= r.ops.length; o++) {
+      const op = r.ops[o];
+      if (o === r.ops.length || (op === OP_M && o > 0)) {
+        let x0 = Infinity;
+        let y0 = Infinity;
+        let x1 = -Infinity;
+        let y1 = -Infinity;
+        let along = 0;
+        for (let k = start; k < pi; k++) {
+          const x = r.rest[k * 2]!;
+          const y = r.rest[k * 2 + 1]!;
+          x0 = Math.min(x0, x);
+          x1 = Math.max(x1, x);
+          y0 = Math.min(y0, y);
+          y1 = Math.max(y1, y);
+          let w = 0;
+          anatomy.arms.forEach((_, a) => (w = Math.max(w, armField(a, x, y))));
+          along += w;
+        }
+        const count = pi - start;
+        const sub = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 } as Raw;
+        // (hair and beard are never an arm, even where a hand rests on them)
+        const big = (x1 - x0) * (y1 - y0) > (head.r * 0.25) ** 2;
+        if (count && inHead(sub) && ((r.kind === 'dark' && big) || along / count < 0.5)) {
+          // (and below the neck it is the body's: a bent forearm leaves the arm's line)
+          for (let k = start; k < pi; k++) {
+            const y = r.rest[k * 2 + 1]!;
+            out[k] = (1 - armNear(r.rest[k * 2]!, y)) * (1 - smooth(ny, ny + head.r * 0.15, y));
+          }
+        }
+        start = pi;
+      }
+      if (op === OP_M || op === OP_L) pi += 1;
+      else if (op === OP_C) pi += 3;
+    }
+    return out;
+  };
+  const weigh = (r: Raw, i: number): PathModel => {
+    const n = r.rest.length / 2;
+    const hp = headPoints(r);
+    const isHead = hp.some((v) => v > 0);
+    const allHead = hp.every((v) => v >= 1);
+    const field = isHead && !earIdx.has(i);
+    const hair = field ? new Float32Array(n) : null;
     const hairDir = hair ? new Float32Array(n * 3) : null;
-    const stache = isHead && dark ? new Float32Array(n) : null;
+    const stache = field ? new Float32Array(n) : null;
+    // (a bow drawn as its own pieces swings whole; one drawn into the apron's path swings
+    // only below the knot, where its tails hang: the strap rising above it is sewn on)
+    const bowPiece = !!anatomy.bow && Math.max(r.box[2] - r.box[0], r.box[3] - r.box[1]) < anatomy.bow.reach * 2;
     const bow = anatomy.bow && r.kind === 'green' ? new Float32Array(n) : null;
     const sash = inSash(r) ? new Float32Array(n) : null;
-    const arms = anatomy.arms.map(() => (isHead ? null : new Float32Array(n)));
-    const headW = isHead ? new Float32Array(n) : null;
+    const arms = anatomy.arms.map((_, a) => (allHead && armFree[a]! >= 1 ? null : new Float32Array(n)));
+    const touching = !allHead && armFree.some((f) => f < 1);
+    const headW = isHead || touching ? new Float32Array(n) : null;
     const upper = new Float32Array(n);
     const crouch = new Float32Array(n);
     let any = { stache: false, bow: false, arms: anatomy.arms.map(() => false) };
@@ -402,41 +663,55 @@ export function buildPose(act: RamiroAct, svgText: string): PoseModel {
         upper[k] = smooth(hipY + h * 0.05, hipY - h * 0.16, y);
         crouch[k] = y <= hipY ? 1 : Math.max(0, (gy - y) / span);
       }
-      if (hair && hairDir) {
+      const atHead = hp[k]!;
+      if (hair && hairDir && atHead > 0) {
         const dx = x - head.cx;
         const dy = y - head.cy;
         const d = Math.hypot(dx, dy) || 1;
         const dn = d / head.r;
         // The beard and what hangs low move less than the hair above and behind.
-        const low = y > head.cy + head.r * 0.25 && x < head.cx + head.r * 0.2 ? 0.3 : 1;
-        hair[k] = smooth(0.4, 1.05, dn) * low;
+        // Down at the collar it barely moves at all: the jacket is cut around it there.
+        // (a gradient, never a step: a step tears the ear from the sideburn)
+        const front = smooth(head.cy + head.r * 0.05, head.cy + head.r * 0.4, y) * smooth(head.cx + head.r * 0.45, head.cx, x);
+        const low = (1 - 0.7 * front) * (1 - 0.85 * smooth(ny - head.r * 0.4, ny, y));
+        hair[k] = smooth(0.4, 1.05, dn) * low * atHead;
         hairDir[k * 3] = dx / d;
         hairDir[k * 3 + 1] = dy / d;
         hairDir[k * 3 + 2] = dn;
       }
-      if (stache) {
+      if (stache && atHead > 0) {
         let s = 0;
         for (const tip of anatomy.stache) s = Math.max(s, smooth(stacheR, 0, Math.hypot(x - tip[0], y - tip[1])));
+        s *= atHead;
         stache[k] = s;
         if (s > 0) any.stache = true;
       }
       if (bow && anatomy.bow) {
         const d = Math.hypot(x - anatomy.bow.knot[0], y - anatomy.bow.knot[1]);
         const right = smooth(anatomy.bow.knot[0] - 40, anatomy.bow.knot[0] + 10, x);
-        bow[k] = smooth(anatomy.bow.reach * 0.12, anatomy.bow.reach, d) * smooth(anatomy.bow.reach * 1.25, anatomy.bow.reach * 0.95, d) * right;
+        const hang = bowPiece ? 1 : smooth(anatomy.bow.knot[1] - anatomy.bow.reach * 0.1, anatomy.bow.knot[1] + anatomy.bow.reach * 0.25, y);
+        bow[k] = smooth(anatomy.bow.reach * 0.12, anatomy.bow.reach, d) * smooth(anatomy.bow.reach * 1.25, anatomy.bow.reach * 0.95, d) * right * hang;
         if (bow[k]! > 0) any.bow = true;
       }
       if (sash) sash[k] = smooth(sy0 + (sy1 - sy0) * 0.12, sy1, y);
-      anatomy.arms.forEach((arm, a) => {
+      anatomy.arms.forEach((_, a) => {
         const out = arms[a];
         if (!out) return;
-        const c = capsule(x, y, arm.shoulder, arm.hand);
-        // The gesture lives in the forearm and hand; near the shoulder the body barely follows.
-        const rad = c.len * 0.24 + 44;
-        out[k] = smooth(0.2, 0.85, c.t) * smooth(rad, rad * 0.5, c.dist);
+        out[k] = armField(a, x, y) * (armFree[a]! < 1 ? 1 : 1 - atHead);
         if (out[k]! > 0) any.arms[a] = true;
       });
-      if (headW) headW[k] = smooth(head.r * 0.05, head.r * 0.5, Math.hypot(x - nx, y - ny));
+      if (headW) {
+        // a touching hand nods as the face under it does; up the arm, less and less
+        let c = 0;
+        anatomy.arms.forEach((arm, a) => {
+          if (armFree[a]! >= 1) return;
+          // the whole arm, shoulder to fingers: a sleeve drawn against the hair stays against it
+          const q = capsule(x, y, arm.shoulder, arm.hand);
+          const rad = q.len * 0.24 + 44;
+          c = Math.max(c, (1 - armFree[a]!) * smooth(-0.35, 0.15, q.t) * smooth(rad * 1.1, rad * 0.6, q.dist));
+        });
+        headW[k] = headField(x, y) * (atHead + (1 - atHead) * c);
+      }
     }
     return {
       ops: r.ops,
@@ -447,13 +722,14 @@ export function buildPose(act: RamiroAct, svgText: string): PoseModel {
       bow: any.bow ? bow : null,
       sash,
       arms: arms.map((a, j) => (any.arms[j] ? a : null)),
-      head: headW,
+      head: headW && headW.some((v) => v > 0) ? headW : null,
       upper,
       crouch,
       eye: eyeOf.get(i),
       earring: earIdx.has(i) || undefined,
     };
-  });
+  };
+  const paths: PathModel[] = raws.map(weigh);
 
   // Lids go into both the paths and the markup, in drawing order. The face's hole for
   // an eye can be larger than the white (a pupil drawn over its edge covers the rest):
@@ -573,7 +849,308 @@ export function buildPose(act: RamiroAct, svgText: string): PoseModel {
     if (Number.isFinite(first)) patches.set(first, members.sort((a, b) => a - b).map((j) => ({ index: lid.index, j })));
   });
 
+  // Shapes laid under a path, in the drawing's order, bending as the part above them.
+  const beneath = new Map<number, Array<{ model: PathModel; fill: string; d: string; rule?: string; grow?: number }>>();
+  const lay = (j: number, model: PathModel, fill: string, extra: { rule?: string; grow?: number } = {}) => {
+    const list = beneath.get(j) ?? [];
+    list.push({ model, fill, d: toD(model.ops, model.rest), ...extra });
+    beneath.set(j, list);
+  };
+
+  // Which shape of the drawing, below path `before` and not one of `skip`, shows at a point.
+  const ctx = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(1, 1).getContext('2d') : null;
+  const shapes = new Map<number, Path2D>();
+  const contains = (j: number, x: number, y: number) => {
+    const el = elements[j]!;
+    const b = raws[j]!.box;
+    if (!ctx || x < b[0] || x > b[2] || y < b[1] || y > b[3]) return false;
+    let shape = shapes.get(j);
+    if (!shape) shapes.set(j, (shape = new Path2D(el.getAttribute('d') ?? '')));
+    return ctx.isPointInPath(shape, x, y, (el.getAttribute('fill-rule') as CanvasFillRule | null) ?? 'nonzero');
+  };
+  const topmost = (x: number, y: number, before: number, skip: Set<number>) => {
+    for (let j = before - 1; j >= 0; j--) {
+      if (skip.has(j) || elements[j]!.getAttribute('fill') === 'none') continue;
+      if (contains(j, x, y)) return j;
+    }
+    return -1;
+  };
+
+  // The earring swings on its own, but the drawing cut its shape out of the hair or
+  // beard behind it: a backing of that shape, in the colour behind it and bending with
+  // the head, keeps the cut-out filled wherever the ring goes.
+  const earFirst = earIdx.size ? Math.min(...earIdx) : -1;
+  if (earFirst >= 0 && earring) {
+    let ex0 = Infinity;
+    let ey0 = Infinity;
+    let ex1 = -Infinity;
+    let ey1 = -Infinity;
+    for (const i of earIdx) {
+      if (elements[i]!.getAttribute('fill') === 'none') continue;
+      const b = raws[i]!.box;
+      ex0 = Math.min(ex0, b[0]);
+      ey0 = Math.min(ey0, b[1]);
+      ex1 = Math.max(ex1, b[2]);
+      ey1 = Math.max(ey1, b[3]);
+    }
+    // What the drawing shows around the ring (and through it) is what the backing and
+    // the hoop's middle are painted with: asked of the drawing itself, point by point.
+    const cx = (ex0 + ex1) / 2;
+    const cy = (ey0 + ey1) / 2;
+    const rx = (ex1 - ex0) / 2;
+    const ry = (ey1 - ey0) / 2;
+    const under = (x: number, y: number) => topmost(x, y, earFirst, earIdx);
+    // Each side of the ring is backed in the colour the drawing shows just past that side,
+    // in the ring's own shapes: still, the ring covers its backing exactly; swinging, it
+    // uncovers hair where the hair was and neck where the neck was, never the page.
+    const N = 24;
+    const host: Array<{ fill: string; j: number } | null> = [];
+    for (let k = 0; k < N; k++) {
+      const a = (k / N) * Math.PI * 2;
+      const j = under(cx + Math.cos(a) * rx * 1.25, cy + Math.sin(a) * ry * 1.25);
+      host.push(j < 0 ? null : { fill: elements[j]!.getAttribute('fill')!, j });
+    }
+    for (let pass = 0; pass < N && host.some((h) => !h) && host.some((h) => h); pass++) {
+      for (let k = 0; k < N; k++) host[k] ??= host[(k + N - 1) % N] ?? host[(k + 1) % N] ?? null;
+    }
+    const tally = new Map<number, number>();
+    for (const h of host) if (h) tally.set(h.j, (tally.get(h.j) ?? 0) + 1);
+    // All of it bends as the side it mostly sits on, so no seam opens between the colours.
+    const carrier = [...tally.entries()].sort((x, y) => y[1] - x[1])[0]?.[0];
+    if (carrier !== undefined) {
+      let start = 0;
+      while (start < N && host[start]!.fill === host[(start + N - 1) % N]!.fill) start++;
+      if (start === N) start = 0;
+      const runs: Array<{ fill: string; k0: number; len: number }> = [];
+      for (let k = 0; k < N; k++) {
+        const h = host[(start + k) % N]!;
+        const last = runs[runs.length - 1];
+        if (last && last.fill === h.fill && last.len < 8) last.len++;
+        else runs.push({ fill: h.fill, k0: start + k, len: 1 });
+      }
+      const R = Math.max(rx, ry) * 3;
+      const wedges = runs.map((run) => {
+        const a0 = ((run.k0 - 0.5) / N) * Math.PI * 2 - 0.03;
+        const a1 = ((run.k0 + run.len - 0.5) / N) * Math.PI * 2 + 0.03;
+        const region: Array<[number, number]> = [[cx, cy]];
+        const steps = Math.max(1, Math.ceil((a1 - a0) / 0.4));
+        for (let s = 0; s <= steps; s++) {
+          const t = a0 + ((a1 - a0) * s) / steps;
+          region.push([cx + Math.cos(t) * R, cy + Math.sin(t) * R]);
+        }
+        let area = 0;
+        region.forEach(([x0, y0], k) => {
+          const [x1, y1] = region[(k + 1) % region.length]!;
+          area += x0 * y1 - x1 * y0;
+        });
+        return { fill: run.fill, region: area < 0 ? region.reverse() : region };
+      });
+      for (const i of [...earIdx].sort((x, y) => x - y)) {
+        if (elements[i]!.getAttribute('fill') === 'none') continue;
+        // What is seen through the hoop stays where it is, in its own colour: the hair behind.
+        const onGold = (x: number, y: number) => [...earIdx].some((g) => raws[g]!.kind === 'gold' && contains(g, x, y));
+        if (raws[i]!.kind !== 'gold' && !onGold(raws[i]!.cx, raws[i]!.cy)) {
+          lay(earFirst, weigh({ ...raws[carrier]!, ops: raws[i]!.ops, rest: raws[i]!.rest }, carrier), elements[i]!.getAttribute('fill')!, { rule: elements[i]!.getAttribute('fill-rule') ?? undefined });
+          continue;
+        }
+        if (raws[i]!.kind !== 'gold') continue;
+        const polys = flatten(raws[i]!.ops, raws[i]!.rest);
+        const rule = elements[i]!.getAttribute('fill-rule') ?? undefined;
+        for (const w of wedges) {
+          const cut = polys.map((poly) => clipConvex(poly, w.region)).filter((poly) => poly.length > 2);
+          if (!cut.length) continue;
+          lay(earFirst, weigh({ ...raws[carrier]!, ...fromPolys(cut) }, carrier), w.fill, { rule, grow: 1.2 });
+        }
+      }
+    }
+  }
+
+  // The sash and the apron's bow swing over the apron, which the drawing cut around them:
+  // each is backed by a still copy of its own outline, in the colour of the cloth just
+  // past its edge (asked of the drawing, band by band), bending with that cloth. At rest
+  // the part covers its backing exactly; swinging, it uncovers apron, never the page.
+  const backSwing = (members: number[]) => {
+    const set = new Set(members);
+    const first = Math.min(...members);
+    const filled = members.filter((i) => elements[i]!.getAttribute('fill') !== 'none');
+    // (a stripe inside the cloth is already covered by the cloth's outline)
+    const outer = filled.filter((i) => {
+      const b = raws[i]!.box;
+      return !filled.some((o) => {
+        if (o === i) return false;
+        const c = raws[o]!.box;
+        return c[0] <= b[0] + 1 && c[1] <= b[1] + 1 && c[2] >= b[2] - 1 && c[3] >= b[3] - 1 && (c[2] - c[0]) * (c[3] - c[1]) > (b[2] - b[0]) * (b[3] - b[1]);
+      });
+    });
+    const polys = outer.map((i) => flatten(outerOf(raws[i]!).ops, outerOf(raws[i]!).rest)[0]).filter((p) => !!p);
+    if (!polys.length) return;
+    let fx0 = Infinity;
+    let fy0 = Infinity;
+    let fx1 = -Infinity;
+    let fy1 = -Infinity;
+    for (const poly of polys) for (const [x, y] of poly) {
+      fx0 = Math.min(fx0, x);
+      fy0 = Math.min(fy0, y);
+      fx1 = Math.max(fx1, x);
+      fy1 = Math.max(fy1, y);
+    }
+    const inPart = (x: number, y: number) => filled.some((i) => contains(i, x, y));
+    // What shows just outside the outline, all round it (whatever is drawn there, above
+    // or below the part): -1 where it borders the page.
+    const samples: Array<{ x: number; y: number; j: number }> = [];
+    for (const poly of polys) {
+      poly.forEach(([x, y], k) => {
+        const [ax, ay] = poly[(k + poly.length - 1) % poly.length]!;
+        const [bx, by] = poly[(k + 1) % poly.length]!;
+        const len = Math.hypot(bx - ax, by - ay) || 1;
+        for (const sgn of [1, -1]) {
+          const px = x + (sgn * (by - ay) * 6) / len;
+          const py = y - (sgn * (bx - ax) * 6) / len;
+          if (inPart(px, py)) continue;
+          samples.push({ x, y, j: topmost(px, py, elements.length, set) });
+        }
+      });
+    }
+    const hosts = samples.filter((s) => s.j >= 0);
+    if (!hosts.length) return;
+    const tally = new Map<number, number>();
+    for (const s of hosts) tally.set(s.j, (tally.get(s.j) ?? 0) + 1);
+    // All of it bends as the cloth it mostly lies on.
+    const carrier = [...tally.entries()].sort((x, y) => y[1] - x[1])[0]![0];
+    // A grid over the part; each cell takes what its nearest stretch of edge borders.
+    const step = 24;
+    const cols = Math.max(1, Math.ceil((fx1 - fx0) / step));
+    const rows = Math.max(1, Math.ceil((fy1 - fy0) / step));
+    const near = (x: number, y: number) => {
+      const best = samples
+        .map((s) => ({ s, d: (s.x - x) ** 2 + (s.y - y) ** 2 }))
+        .sort((a, b) => a.d - b.d)
+        .slice(0, 7);
+      const t = new Map<number, number>();
+      for (const { s } of best) t.set(s.j, (t.get(s.j) ?? 0) + 1);
+      const j = [...t.entries()].sort((a, b) => b[1] - a[1])[0]![0];
+      return j < 0 ? '' : elements[j]!.getAttribute('fill')!;
+    };
+    for (let r = 0; r < rows; r++) {
+      const y0 = fy0 + r * step - (r ? 0.5 : 4);
+      const y1 = Math.min(fy1, fy0 + (r + 1) * step) + (r === rows - 1 ? 4 : 0);
+      const fills = Array.from({ length: cols }, (_, c) => near(fx0 + (c + 0.5) * step, (y0 + y1) / 2));
+      for (let c = 0; c < cols; ) {
+        let e = c + 1;
+        while (e < cols && fills[e] === fills[c]) e++;
+        if (fills[c]) {
+          const x0 = fx0 + c * step - (c ? 0.5 : 4);
+          const x1 = Math.min(fx1, fx0 + e * step) + (e === cols ? 4 : 0);
+          const cell: Array<[number, number]> = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+          const cut = polys.map((poly) => clipConvex(poly, cell)).filter((poly) => poly.length > 2);
+          // (one path per outline: two outlines overlapping in one path could cancel out)
+          for (const poly of cut) lay(first, weigh({ ...raws[carrier]!, ...fromPolys([poly]) }, carrier), fills[c]!, { grow: 1.2 });
+        }
+        c = e;
+      }
+    }
+  };
+  // Only the bow's own loops and tails: the apron it is tied on only bends near the knot.
+  const swinging = (w: Float32Array | null) => !!w && w.filter((v) => v > 0.3).length > w.length * 0.5;
+  const sashParts = paths.flatMap((p, i) => (p.sash ? [i] : []));
+  if (sashParts.length) backSwing(sashParts);
+  const bowParts = paths.flatMap((p, i) => (swinging(p.bow) ? [i] : []));
+  if (bowParts.length) backSwing(bowParts);
+
+  // The alfajor in his hand was drawn on the page: its top and the gaps in its filling
+  // were the paper showing through. In its place goes the official one from the sweets
+  // (the maicena, coconut and dulce de leche he always holds): whole, solid, never bent,
+  // carried rigidly by the hand.
+  const drop = new Set<number>();
+  let prop: { at: number; model: PathModel; x: number; y: number; w: number; h: number; rot: number } | null = null;
+  {
+    // Found by its colours (the dulce's red-brown is its alone), seeded at its largest
+    // shape and grown through the pieces whose middle falls on it: not the crumbs
+    // falling around it, nor the rays of light in the same gold.
+    const fillOf = (i: number) => (elements[i]!.getAttribute('fill') ?? '').toUpperCase();
+    const own = new Set(['#FED5A1', '#FCCA8A', '#A14520', '#84273D', '#FDBD6D']);
+    const area = (r: Raw) => (r.box[2] - r.box[0]) * (r.box[3] - r.box[1]);
+    let seed = -1;
+    if (raws.some((_, i) => fillOf(i) === '#A14520')) {
+      raws.forEach((r, i) => {
+        if (own.has(fillOf(i)) && fillOf(i) !== '#FDBD6D' && (seed < 0 || area(r) > area(raws[seed]!))) seed = i;
+      });
+    }
+    let ax0 = NaN;
+    let ay0 = NaN;
+    let ax1 = NaN;
+    let ay1 = NaN;
+    if (seed >= 0) {
+      [ax0, ay0, ax1, ay1] = raws[seed]!.box;
+      const min = area(raws[seed]!) / 40;
+      for (let grew = true; grew; ) {
+        grew = false;
+        const px = Math.max(ax1 - ax0, ay1 - ay0) * 0.25;
+        const py = px;
+        raws.forEach((r, i) => {
+          if (!own.has(fillOf(i)) || area(r) < min) return;
+          const [x0, y0, x1, y1] = r.box;
+          if (x0 >= ax0 && y0 >= ay0 && x1 <= ax1 && y1 <= ay1) return;
+          if (r.cx < ax0 - px || r.cx > ax1 + px || r.cy < ay0 - py || r.cy > ay1 + py) return;
+          [ax0, ay0, ax1, ay1] = [Math.min(ax0, x0), Math.min(ay0, y0), Math.max(ax1, x1), Math.max(ay1, y1)];
+          grew = true;
+        });
+      }
+    }
+    if (Number.isFinite(ax0)) {
+      const m = 0;
+      const parts = raws
+        .map((r, i) => [r, i] as const)
+        .filter(([r, i]) => {
+          const el = elements[i]!;
+          const paint = (el.getAttribute('fill') === 'none' ? el.getAttribute('stroke') : el.getAttribute('fill')) ?? '';
+          return ALFAJOR_PAINT.has(paint.toUpperCase()) && r.box[0] >= ax0 - m && r.box[1] >= ay0 - m && r.box[2] <= ax1 + m && r.box[3] <= ay1 + m;
+        });
+      if (parts.length) {
+        const first = Math.min(...parts.map(([, i]) => i));
+        for (const [, i] of parts) drop.add(i);
+        // The official one, as wide as the drawn one and sitting on the same middle.
+        const w = (ax1 - ax0) * (anatomy.prop?.scale ?? 1);
+        const h = w / ALFAJOR.aspect;
+        const cx = (ax0 + ax1) / 2 + (anatomy.prop?.dx ?? 0);
+        const cy = (ay0 + ay1) / 2 + (anatomy.prop?.dy ?? 0);
+        const probe = { ops: new Uint8Array([OP_M, OP_L, OP_L]), rest: new Float32Array([cx, cy, cx + w / 2, cy, cx, cy - h / 2]) };
+        prop = { at: first, model: { ...weigh({ ...raws[first]!, ...probe }, first), probe: true }, x: cx - w / 2, y: cy - h / 2, w, h, rot: anatomy.prop?.rot ?? 0 };
+      }
+    }
+  }
+
   paths.forEach((p, j) => {
+    if (prop && j === prop.at) {
+      withLids.push(prop.model);
+      const handle = doc.createElementNS(svgNS, 'path');
+      handle.setAttribute('d', toD(prop.model.ops, prop.model.rest));
+      handle.setAttribute('visibility', 'hidden');
+      const g = doc.createElementNS(svgNS, 'g');
+      const img = doc.createElementNS(svgNS, 'image');
+      img.setAttribute('href', ALFAJOR.href);
+      for (const [k, v] of [['x', prop.x], ['y', prop.y], ['width', prop.w], ['height', prop.h]] as const) img.setAttribute(k, String(Math.round(v * 10) / 10));
+      if (prop.rot) img.setAttribute('transform', `rotate(${prop.rot} ${prop.x + prop.w / 2} ${prop.y + prop.h / 2})`);
+      g.append(img);
+      elements[j]!.before(handle, g);
+    }
+    if (drop.has(j)) {
+      elements[j]!.remove();
+      return;
+    }
+    for (const b of beneath.get(j) ?? []) {
+      withLids.push(b.model);
+      const el = doc.createElementNS(svgNS, 'path');
+      el.setAttribute('fill', b.fill);
+      el.setAttribute('d', b.d);
+      if (b.rule) el.setAttribute('fill-rule', b.rule);
+      if (b.grow) {
+        el.setAttribute('stroke', b.fill);
+        el.setAttribute('stroke-width', String(b.grow));
+        el.setAttribute('stroke-linejoin', 'round');
+      }
+      elements[j]!.before(el);
+    }
     for (const patch of patches.get(j) ?? []) {
       const lid = [...lids.values()].find((l) => l.index === patch.index)!;
       const outer = outerOf(raws[patch.j]!);
@@ -613,9 +1190,8 @@ export function buildPose(act: RamiroAct, svgText: string): PoseModel {
     }
   });
 
-  const inner = lids.size
-    ? [...svg.childNodes].map((n) => new XMLSerializer().serializeToString(n)).join('')
-    : svgText.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
+  // Serialized from the parsed drawing, which carries the lids and every inherited paint.
+  const inner = [...svg.childNodes].map((n) => new XMLSerializer().serializeToString(n)).join('');
   const [m0, m1] = anatomy.stache;
   return {
     act,
@@ -629,6 +1205,7 @@ export function buildPose(act: RamiroAct, svgText: string): PoseModel {
     earring,
     mouth: [(m0[0] + m1[0]) / 2, (m0[1] + m1[1]) / 2],
     scale: anatomy.bust ? 0.5 : 1,
+    armFree,
   };
 }
 

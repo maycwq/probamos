@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type CSSProperties } from 'react';
 
-import { Ramiro, standing } from '../art/Ramiro.tsx';
+import { standing } from '../art/Ramiro.tsx';
+import { RamiroRig } from '../art/ramiro/RamiroRig.tsx';
 import type { RamiroAct } from '../art/Ramiro.tsx';
 import { LANG_TAG, useLang } from '../i18n/lang.tsx';
 import { lineParts, type LinePart } from '../i18n/ramiro.ts';
@@ -95,7 +96,8 @@ export function PhoneLine({ act, line, id, intensity, size, leaving, hold }: { i
   return (
     <div className={styles.phone} data-size={size} data-hold={hold || undefined}>
       {/* A small figure beside the bubble has nothing to hide a bust's cut behind: he stands. */}
-      <Ramiro act={standing(act)} className={styles.phoneRamiro} />
+      {/* On the rig, as on the stage: he breathes, talks with his line and holds a whole alfajor. */}
+      <RamiroRig act={standing(act)} temper="calm" look={1} talk={line ? { line, delay: 120 } : null} className={styles.phoneRamiro} />
       {line ? <Bubble intensity={intensity} eventId={id} line={line} tail="left" className={styles.phoneBubble} delay={120} leaving={leaving} /> : <span aria-hidden="true" />}
     </div>
   );

@@ -144,8 +144,12 @@ function clip(beat: Beat, raise: readonly number[], rnd: () => number, param = 0
       };
     case 'flourish': {
       // The arm that tells the story: back a little, then up past the mark, and home.
-      const a = param === 1 && raise.length > 1 ? 'arm1' : 'arm0';
-      const s = (a === 'arm1' ? r1 : r0) || 1;
+      // (a hand held to the face hands the story to the other one)
+      const want = param === 1 && raise.length > 1 ? 1 : 0;
+      const free = (i: number) => Math.abs(raise[i] ?? 0);
+      const i = raise.length > 1 && free(want) < 0.5 && free(1 - want) > free(want) ? 1 - want : want;
+      const a = i === 1 ? 'arm1' : 'arm0';
+      const s = raise[i] || 1;
       return {
         dur: 1.1,
         tracks: {
@@ -463,9 +467,12 @@ export class RamiroActor {
     return this.seed / 233280;
   }
 
-  /** Which way each arm goes when it rises: depends on which side of the shoulder the hand is. */
+  /**
+   * Which way each arm goes when it rises (depends on which side of the shoulder the
+   * hand is) and how far: a hand resting on the face barely leaves it.
+   */
   private raise(): number[] {
-    return this.pose.anatomy.arms.map((a) => (a.hand[0] < a.shoulder[0] ? 1 : -1));
+    return this.pose.anatomy.arms.map((a, i) => (a.hand[0] < a.shoulder[0] ? 1 : -1) * (0.15 + 0.85 * (this.pose.armFree[i] ?? 1)));
   }
 
   busy(): boolean {
@@ -614,6 +621,8 @@ export class RamiroActor {
       out.crouch *= 0.3;
       out.y = 0;
     }
+    // A hand on the chin or the cheeks holds the head: it tilts, it doesn't whip.
+    out.head *= 0.4 + 0.6 * Math.min(1, ...(p.armFree ?? [1]));
     out.px = Math.max(-1, Math.min(1, out.px));
     out.py = Math.max(-1, Math.min(1, out.py));
     out.blink = Math.min(1, out.blink);
@@ -668,7 +677,9 @@ export class RamiroActor {
     f.stache = lag(this.stache, 1, 30 * sc);
     f.bow = lag(this.bow, 0.85, 46 * sc);
     f.sash = lag(this.sash, 0.7, 34 * sc);
-    f.ear = Math.max(-0.5, Math.min(0.5, Math.atan2(this.ear.x - a.ear[0], this.ear.y - a.ear[1])));
+    // A hoop swings a little and settles: past ten degrees or so it reads as a pendulum
+    // (and shows what the drawing never painted behind it).
+    f.ear = Math.max(-0.2, Math.min(0.2, Math.atan2(this.ear.x - a.ear[0], this.ear.y - a.ear[1]) * 0.6));
 
     // The ripple: always a little, more when the head is moving.
     const hx = a.hairF[0];

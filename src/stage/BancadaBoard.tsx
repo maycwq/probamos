@@ -212,8 +212,11 @@ function Station({ children, host, line, ticket, rail, round }: { children: Reac
       {ticket && <OrderTicket key={round} {...ticket} />}
 
       <g data-layer="ramiro">
-        <ellipse cx={RAMIRO_AT.x + 84} cy={RAMIRO_AT.floor - 8} rx={170} ry={18} fill="var(--scene-guava-shade)" />
-        <ellipse cx={RAMIRO_AT.x + 8} cy={RAMIRO_AT.floor} rx={124} ry={15} fill="var(--scene-floor-shadow)" />
+        {/* One shadow, the room's: under the feet and thrown right, in the floor's own shade like the island's. */}
+        <g data-layer="ramiro / shadow" fill="var(--scene-guava-shade)">
+          <ellipse cx={RAMIRO_AT.x + 84} cy={RAMIRO_AT.floor - 8} rx={170} ry={18} />
+          <ellipse cx={RAMIRO_AT.x + 8} cy={RAMIRO_AT.floor} rx={124} ry={15} />
+        </g>
         {/* While they build he watches the island; at the reveal he speaks to the room. */}
         <RamiroRig act={host} temper={rail ? 'lively' : 'watch'} look={rail ? 0 : -1} talk={line ? { line, delay: rail ? VERDICT_MS + 220 : 520 } : null} place={placeHost} />
       </g>

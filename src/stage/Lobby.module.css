@@ -28,6 +28,18 @@
 
 .window { display: contents; }
 
+/* The potted plant at the lower left stands nearer than Ramiro: the same paths, drawn
+   again over him with the same cover scale and crop, so it hides whatever of him is
+   behind it (never the other way round). */
+.scene::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('/art/scene/recepcion-frente.svg') 80% 32% / cover no-repeat;
+  pointer-events: none;
+  z-index: 1;
+}
+
 .signature {
   position: absolute;
   left: 3.5%;
@@ -41,10 +53,15 @@
 .mark { width: 100%; }
 
 .ramiro {
+  /* Placed in the illustration's own coordinates, as everything in it: his feet (the
+     welcome master's ground point, 400 × 1330 of 1107 × 1341) on the floor shadow the
+     room drew for him (its left half: his open hand stays clear of the invitation), at 274 × 862 of 1672 × 941, at the room's scale. */
+  --h: calc(var(--set-h) * .61);
   position: absolute;
-  left: 4%;
-  bottom: 5%;
-  height: 61%;
+  /* (where the crop takes that spot off the screen, he keeps to the left edge instead) */
+  left: max(-2%, calc(var(--crop-x) + var(--set-w) * 274 / 1672 - var(--h) * 1107 / 1341 * 400 / 1107));
+  bottom: calc(100% - var(--crop-y) - var(--set-h) * 862 / 941 - var(--h) * 11 / 1341);
+  height: var(--h);
   width: auto;
   animation: enter 700ms var(--ease-out) both;
 }
@@ -488,7 +505,7 @@
 
 @media (max-aspect-ratio: 3/2) and (min-aspect-ratio: 6/5) {
   .signature { left: 1.5%; width: 18%; }
-  .ramiro { left: -2%; height: 48%; }
+  .ramiro { --h: calc(var(--set-h) * .48); }
   .bubble { left: 1%; max-width: 19%; bottom: 58%; }
   .foot { left: auto; right: 5%; width: 42%; }
 }
@@ -515,6 +532,15 @@
     position: absolute;
     inset: 0;
     background: var(--guava) url('/art/scene/recepcion.svg') right 35% / max(145cqw, 177.69cqh) auto no-repeat;
+  }
+  .scene::after { content: none; }
+  .window::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: url('/art/scene/recepcion-frente.svg') right 35% / max(145cqw, 177.69cqh) auto no-repeat;
+    pointer-events: none;
+    z-index: 1;
   }
   .signature, .column, .ramiro, .bubble, .foot, .plate { position: relative; inset: auto; }
   .signature { grid-area: brand; justify-self: center; margin: 4vw 0 0; padding: 0; width: clamp(160px, 36vw, 300px); }

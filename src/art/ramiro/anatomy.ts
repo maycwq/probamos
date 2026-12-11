@@ -31,6 +31,8 @@ export interface Anatomy {
   bow?: { knot: P; reach: number };
   /** a bust (no legs in frame): the body only breathes, it never crouches or hops */
   bust?: boolean;
+  /** the official alfajor laid over the drawn one: nudged, sized and turned to sit in the hand */
+  prop?: { dx?: number; dy?: number; scale?: number; rot?: number };
 }
 
 export const ANATOMY: Record<RamiroAct, Anatomy> = {
