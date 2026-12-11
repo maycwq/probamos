@@ -49,6 +49,45 @@ export interface Channels {
   blink: number;
 }
 
+/** The kinds of blink: closing, held and opening times (s), how far, and the head's answer (deg). */
+type BlinkKind = 'quick' | 'double' | 'linger' | 'squint' | 'knowing';
+const BLINKS: Record<Exclude<BlinkKind, 'double'>, { close: number; hold: number; open: number; depth: number; head: number }> = {
+  // involuntary: snaps shut, opens a touch slower
+  quick: { close: 0.07, hold: 0.03, open: 0.15, depth: 1, head: -0.35 },
+  // content, savouring: slow down, a beat shut, slow up
+  linger: { close: 0.13, hold: 0.24, open: 0.3, depth: 1, head: -0.9 },
+  // suspicious: the lids come halfway and stay while he weighs it
+  squint: { close: 0.16, hold: 0.75, open: 0.28, depth: 0.45, head: 0.8 },
+  // knowing, a little mocking: a slow, heavy half-close with the head tilted
+  knowing: { close: 0.22, hold: 0.45, open: 0.34, depth: 0.72, head: 1.6 },
+};
+/** Which blink, for the moment he's in. */
+function pickBlink(act: RamiroAct, r: number): BlinkKind {
+  const mix: Array<[BlinkKind, number]> =
+    act === 'doubt' || act === 'suspense' || act === 'hint' || act === 'focus'
+      ? [['quick', 0.5], ['double', 0.1], ['squint', 0.3], ['knowing', 0.1]]
+      : act === 'reveal' || act === 'explain' || act === 'approve' || act === 'idea'
+        ? [['quick', 0.58], ['double', 0.12], ['linger', 0.12], ['knowing', 0.18]]
+        : act === 'victory' || act === 'encourage' || act === 'welcome'
+          ? [['quick', 0.56], ['double', 0.14], ['linger', 0.22], ['knowing', 0.08]]
+          : [['quick', 0.66], ['double', 0.16], ['linger', 0.12], ['squint', 0.06]];
+  for (const [kind, w] of mix) {
+    if (r < w) return kind;
+    r -= w;
+  }
+  return 'quick';
+}
+/** A blink's lid at time u: closing accelerates (eased in), opening decelerates (eased out). */
+function blinkAt(k: (typeof BLINKS)[keyof typeof BLINKS], u: number) {
+  if (u < k.close) {
+    const e = u / k.close;
+    return k.depth * e * e;
+  }
+  if (u < k.close + k.hold) return k.depth;
+  const e = Math.min(1, (u - k.close - k.hold) / k.open);
+  return k.depth * (1 - (1 - (1 - e) * (1 - e)));
+}
+
 const ZERO: Channels = { x: 0, y: 0, rot: 0, crouch: 0, lean: 0, head: 0, arm0: 0, arm1: 0, px: 0, py: 0, blink: 0 };
 type Ch = keyof Channels;
 
@@ -442,7 +481,7 @@ export class RamiroActor {
   private pendingSwap: RamiroAct | null = null;
   private nextIdle = 3;
   private nextBlink = 1.2;
-  private blinks: number[] = [];
+  private blinks: Array<{ at: number; kind: BlinkKind }> = [];
   private lastBeat: Beat | null = null;
   private pupil = { x: 0, y: 0, tx: 0, ty: 0, next: 2 };
   private hairN = spring();
@@ -569,17 +608,29 @@ export class RamiroActor {
     out.px = this.pupil.x;
     out.py = this.pupil.y;
 
-    // Blinks, sometimes doubled.
+    // Blinks, each with its intention: most are the quick involuntary kind, some come
+    // in pairs, some linger, and the moment colours the rest (a squint in doubt, a slow
+    // knowing half-close when he's sure of himself). The head answers each one.
     if (t > this.nextBlink) {
-      this.blinks.push(t);
-      if (this.rnd() < 0.2) this.blinks.push(t + 0.24);
-      this.nextBlink = t + 2.2 + this.rnd() * 3.6;
+      const kind = pickBlink(this.pose.act, this.rnd());
+      if (kind === 'double') {
+        this.blinks.push({ at: t, kind: 'quick' }, { at: t + 0.26, kind: 'quick' });
+      } else this.blinks.push({ at: t, kind });
+      const held = BLINKS[kind === 'double' ? 'quick' : kind];
+      this.nextBlink = t + held.close + held.hold + held.open + 1.8 + this.rnd() * 3.6;
     }
-    this.blinks = this.blinks.filter((b) => t - b < 0.25);
+    this.blinks = this.blinks.filter((b) => {
+      const k = BLINKS[b.kind as Exclude<BlinkKind, 'double'>];
+      return t - b.at < k.close + k.hold + k.open;
+    });
     for (const b of this.blinks) {
-      const u = t - b;
+      const u = t - b.at;
       if (u < 0) continue;
-      out.blink = Math.max(out.blink, u < 0.055 ? u / 0.055 : u < 0.09 ? 1 : Math.max(0, 1 - (u - 0.09) / 0.12));
+      const k = BLINKS[b.kind as Exclude<BlinkKind, 'double'>];
+      const v = blinkAt(k, u);
+      out.blink = Math.max(out.blink, v);
+      // (a blink is never only the lids: the head dips into it, or tilts with the look)
+      out.head += k.head * (v / k.depth);
     }
 
     // Beats on top, additive, so a nod inside a talk inside a breath all read.

@@ -105,8 +105,20 @@ export function deform(pose: PoseModel, f: Frame, els: SVGPathElement[]) {
           if (part.patch) {
             // stays as drawn
           } else if (part.lid) {
-            // Comes down from the top edge; shut, it is the whole opening.
-            y = top + (y - top) * blink;
+            // Comes down from the top edge, over the eyeball: the middle leads and the
+            // corners follow, so the lid's edge is an arc, never a straight blind; shut,
+            // it is the whole opening.
+            y = top + (y - top) * lidAt(blink, x - eye.cx, halfW);
+          } else if (part.lash) {
+            // The lid's dark edge rides it down and settles into the closed eye's curve.
+            const half = eye.w * 0.52;
+            const t = Math.min(1, Math.max(0, (x - eye.cx + half) / (2 * half)));
+            const lower = eye.cy + eye.h * 0.16 + eye.h * 0.2 * Math.sin(Math.PI * t);
+            const u = Math.min(1, Math.abs(x - eye.cx) / halfW);
+            const bottom = eye.cy + (eye.h / 2) * Math.sqrt(1 - u * u);
+            const edge = top + (bottom - top) * lidAt(blink, x - eye.cx, halfW);
+            const settle = Math.min(1, Math.max(0, (blink - 0.7) / 0.3));
+            y += (edge - lower) * (1 - settle * settle * (3 - 2 * settle));
           } else if (part.pupil) {
             // Looks around without leaving the white.
             const roomX = Math.max(0, (eye.w - eye.pw) / 2) * 0.8;
@@ -124,7 +136,7 @@ export function deform(pose: PoseModel, f: Frame, els: SVGPathElement[]) {
               // The falling lid trims the pupil (and its glint) from above; shut, the lash line takes over.
               const u = Math.min(1, Math.abs(x - eye.cx) / halfW);
               const bottom = eye.cy + (eye.h / 2) * Math.sqrt(1 - u * u);
-              const edge = top + (bottom - top) * blink;
+              const edge = top + (bottom - top) * lidAt(blink, x - eye.cx, halfW);
               y = Math.min(Math.max(y, edge), Math.max(edge, bottom));
             }
           }
@@ -193,8 +205,11 @@ export function deform(pose: PoseModel, f: Frame, els: SVGPathElement[]) {
       if (el.getAttribute('fill') !== fill) el.setAttribute('fill', fill);
     }
     if (path.eye?.lash) {
-      const shut = blink > 0.6;
-      if (shut !== (el.getAttribute('visibility') === 'visible')) el.setAttribute('visibility', shut ? 'visible' : 'hidden');
+      // The lashes come in with the lid, not at the last moment.
+      const shown = blink > 0.18;
+      if (shown !== (el.getAttribute('visibility') === 'visible')) el.setAttribute('visibility', shown ? 'visible' : 'hidden');
+      const o = String(Math.round(Math.min(1, Math.max(0, (blink - 0.18) / 0.27)) * 20) / 20);
+      if (shown && el.getAttribute('opacity') !== o) el.setAttribute('opacity', o);
     }
     if (path.eye?.lid || path.eye?.patch) {
       const open = blink < 0.01;
@@ -206,6 +221,16 @@ export function deform(pose: PoseModel, f: Frame, els: SVGPathElement[]) {
       }
     }
   }
+}
+
+/**
+ * How far down the lid is at a point `dx` from the eye's middle: the middle leads,
+ * the corners trail (an upper lid follows the round of the eyeball). 1 everywhere when shut.
+ */
+export function lidAt(blink: number, dx: number, halfW: number) {
+  if (blink <= 0 || blink >= 1) return blink <= 0 ? 0 : 1;
+  const u = Math.min(1, Math.abs(dx) / (halfW || 1));
+  return Math.pow(blink, 1 + 0.9 * u * u);
 }
 
 /** The hop and the weight shift, around the feet. */

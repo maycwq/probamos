@@ -466,6 +466,32 @@ export function buildPose(act: RamiroAct, svgText: string): PoseModel {
     // One behind the white is part of the drawing's eye shape: it only closes, never glances.
     for (const [, j] of pupils) eyeOf.set(j, { index, pupil: true, behind: j < i || undefined });
   });
+  // Some eyes have no pupil of their own to find: it is a hole in the white over the
+  // dark behind it, or one black shape with the eye's outline, a little wider than the
+  // white. They still blink (the lid covers whatever shows in the white), and a shape
+  // behind the white closes with it. Teeth are white too: an eye is above the moustache.
+  const [tipA, tipB] = [...anatomy.stache].sort((a, b) => a[0] - b[0]) as [readonly [number, number], readonly [number, number]];
+  const stacheAt = (x: number) => {
+    const t = Math.min(1, Math.max(0, (x - tipA[0]) / (tipB[0] - tipA[0] || 1)));
+    return tipA[1] + (tipB[1] - tipA[1]) * t;
+  };
+  raws.forEach((r, i) => {
+    if (r.kind !== 'white' || !inHead(r) || eyeOf.has(i)) return;
+    // (over the moustache, within its span: a cuff or a plate in a raised hand is not an eye)
+    if (r.cy > stacheAt(r.cx) || r.cy < stacheAt(r.cx) - head.r * 0.6) return;
+    if (r.cx < tipA[0] - head.r * 0.2 || r.cx > tipB[0] + head.r * 0.2) return;
+    const [x0, y0, x1, y1] = r.box;
+    const w = x1 - x0;
+    const h = y1 - y0;
+    if (w < head.r * 0.05 || w > head.r * 0.3 || w / h > 3.5 || h / w > 2) return;
+    const behind = raws.map((p, j) => [p, j] as const).filter(([p, j]) => j < i && p.kind === 'black' && !eyeOf.has(j) && p.cx > x0 && p.cx < x1 && p.cy > y0 - h * 0.3 && p.cy < y1 && p.box[2] - p.box[0] <= w * 1.45);
+    const index = eyes.length;
+    eyes.push({ cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w, h, lidY: y0 + h * 0.5, pcx: (x0 + x1) / 2, pcy: (y0 + y1) / 2, pw: 1, ph: 1 });
+    whiteOf.push(i);
+    eyeOf.set(i, { index, pupil: false });
+    for (const [, j] of behind) eyeOf.set(j, { index, pupil: true, behind: true });
+  });
+
   // The rest of each eye: the lilac shade under the white, catchlights. They close with
   // the white (and catchlights look around with the pupil), or a blink leaves them floating.
   raws.forEach((r, i) => {
@@ -789,6 +815,49 @@ export function buildPose(act: RamiroAct, svgText: string): PoseModel {
   const svgNS = 'http://www.w3.org/2000/svg';
   // Under each hole, a patch of the face's own colour: whatever the eye does, the page never shows.
   const underlays = new Map<number, Array<{ index: number; shape: { ops: Uint8Array; rest: Float32Array }; fill: string }>>();
+  // Which shape of the drawing, below path `before` and not one of `skip`, shows at a point.
+  const ctx = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(1, 1).getContext('2d') : null;
+  const shapes = new Map<number, Path2D>();
+  const contains = (j: number, x: number, y: number) => {
+    const el = elements[j]!;
+    const b = raws[j]!.box;
+    if (!ctx || x < b[0] || x > b[2] || y < b[1] || y > b[3]) return false;
+    let shape = shapes.get(j);
+    if (!shape) shapes.set(j, (shape = new Path2D(el.getAttribute('d') ?? '')));
+    return ctx.isPointInPath(shape, x, y, (el.getAttribute('fill-rule') as CanvasFillRule | null) ?? 'nonzero');
+  };
+  const topmost = (x: number, y: number, before: number, skip: Set<number>) => {
+    for (let j = before - 1; j >= 0; j--) {
+      if (skip.has(j) || elements[j]!.getAttribute('fill') === 'none') continue;
+      if (contains(j, x, y)) return j;
+    }
+    return -1;
+  };
+
+  // The lid is painted in what the drawing shows just above the eye (a cheek's light, a
+  // brow's shade), not the face's base colour: shut, it must disappear into the face.
+  lids.forEach((lid) => {
+    const e = eyes[lid.index]!;
+    const skip = new Set<number>();
+    eyeOf.forEach((v, j) => {
+      if (v.index === lid.index) skip.add(j);
+    });
+    const tally = new Map<string, number>();
+    for (let k = 0; k <= 8; k++) {
+      const a = Math.PI * 1.22 + (Math.PI * 0.56 * k) / 8;
+      for (const f of [1.1, 1.2]) {
+        const j = topmost(e.cx + Math.cos(a) * (e.w / 2) * f, e.cy + Math.sin(a) * (e.h / 2) * f, elements.length, skip);
+        if (j < 0) continue;
+        const kind = raws[j]!.kind;
+        if (kind === 'dark' || kind === 'black' || kind === 'white') continue;
+        const fill = elements[j]!.getAttribute('fill');
+        if (fill && fill !== 'none') tally.set(fill, (tally.get(fill) ?? 0) + 1);
+      }
+    }
+    const best = [...tally.entries()].sort((x, y) => y[1] - x[1])[0];
+    if (best) lid.fill = best[0];
+  });
+
   lids.forEach((lid) => {
     const hole = holeOf(lid);
     if (!hole) return;
@@ -855,25 +924,6 @@ export function buildPose(act: RamiroAct, svgText: string): PoseModel {
     const list = beneath.get(j) ?? [];
     list.push({ model, fill, d: toD(model.ops, model.rest), ...extra });
     beneath.set(j, list);
-  };
-
-  // Which shape of the drawing, below path `before` and not one of `skip`, shows at a point.
-  const ctx = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(1, 1).getContext('2d') : null;
-  const shapes = new Map<number, Path2D>();
-  const contains = (j: number, x: number, y: number) => {
-    const el = elements[j]!;
-    const b = raws[j]!.box;
-    if (!ctx || x < b[0] || x > b[2] || y < b[1] || y > b[3]) return false;
-    let shape = shapes.get(j);
-    if (!shape) shapes.set(j, (shape = new Path2D(el.getAttribute('d') ?? '')));
-    return ctx.isPointInPath(shape, x, y, (el.getAttribute('fill-rule') as CanvasFillRule | null) ?? 'nonzero');
-  };
-  const topmost = (x: number, y: number, before: number, skip: Set<number>) => {
-    for (let j = before - 1; j >= 0; j--) {
-      if (skip.has(j) || elements[j]!.getAttribute('fill') === 'none') continue;
-      if (contains(j, x, y)) return j;
-    }
-    return -1;
   };
 
   // The earring swings on its own, but the drawing cut its shape out of the hair or
