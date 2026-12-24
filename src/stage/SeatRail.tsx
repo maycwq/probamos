@@ -33,7 +33,7 @@ export function SeatRail({ session, mode, points, showPoints = true }: { session
         const score = seat.score - (tiebreak ? 0 : withheld);
         const extra = tiebreak && seat.inPlay ? t.stage.result.extra(seat.tiebreakScore - withheld) : undefined;
         return (
-          <li key={seat.seat} className={styles.seat} data-out={mode === 'match' && !seat.inPlay ? '' : undefined} data-offline={!seat.connected ? '' : undefined}>
+          <li key={seat.seat} className={styles.seat} data-in={s.done && s.text && mode !== 'ready' && session.phase !== 'preparing' ? '' : undefined} data-out={mode === 'match' && !seat.inPlay ? '' : undefined} data-offline={!seat.connected ? '' : undefined}>
             <Marker seat={seat.seat} size="100%" />
             <span className={styles.name}>{seat.nickname}</span>
             <span className={styles.status} data-done={s.done ? '' : undefined}>

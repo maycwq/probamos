@@ -4,9 +4,11 @@ import { UI } from '../i18n/ui.ts';
 import { useEffect, useRef, useState } from 'react';
 import { preloadImages, usePreloadChallenge } from '../net/preload.ts';
 import { screenStorage } from '../net/storage.ts';
+import { useMoment } from '../ui/useMoment.ts';
 import { useServerClock, useStation } from '../net/useStation.ts';
 import { ramiroUrl, RAMIRO, type RamiroAct } from '../art/Ramiro.tsx';
 import { preloadRamiroRig } from '../art/ramiro/RamiroRig.tsx';
+import { ACT, Curtain } from './Curtain.tsx';
 import { End } from './End.tsx';
 import { Lobby, Pairing } from './Lobby.tsx';
 import { Match } from './Match.tsx';
@@ -89,7 +91,14 @@ export function Stage() {
     document.documentElement.lang = LANG_TAG[lang];
   }, [code, lang]);
 
+  // While the phones load the first challenge the act's opening stays up: the cloth
+  // falls once, on a scene that is ready to be seen.
+  const opened = useRef<string>(undefined);
+  if (session?.phase === 'active' || session?.phase === 'reveal') opened.current = session.sessionId;
+  const opening = session?.phase === 'preparing' && opened.current !== session.sessionId && !!session.vote?.closed;
+
   const t = UI[lang];
+  const moment = useMoment(session, t);
   // Before the first view the game server may still be waking up (free hosting sleeps when idle).
   let scene = (
     <div className={styles.opening}>
@@ -122,13 +131,13 @@ export function Stage() {
       case 'preparing':
       case 'active':
       case 'reveal':
-        scene = <Match session={session} now={now} />;
+        scene = opening ? <Ready session={session} now={now} /> : <Match session={session} now={now} />;
         break;
       case 'paused':
         scene = <Pause session={session} now={now} />;
         break;
       case 'result':
-        scene = <Result session={session} now={now} room={view.room} />;
+        scene = <Result session={session} now={now} room={view.room} moment={moment} />;
         break;
       case 'closed':
       case 'cancelled':
@@ -139,7 +148,7 @@ export function Stage() {
 
   return (
     <LangProvider lang={lang}><SpeechAvailable.Provider value={station.status === 'open'}><RamiroRoom.Provider value={view?.room?.code}><div className={styles.stage} lang={LANG_TAG[lang]}>
-      {scene}
+      <Curtain act={!session ? 'none' : opening ? 'ready' : ACT[session.phase]} game={session?.game}>{scene}</Curtain>
       {station.status !== 'open' && session && session.phase !== 'lobby' && (
         <p className={styles.link} role="status">
           {t.stage.offline}

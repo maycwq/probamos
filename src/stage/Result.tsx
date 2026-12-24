@@ -88,7 +88,7 @@ export function RamiroStage({ host, className, talk }: { host: 'victory' | 'doub
   );
 }
 
-export function Result({ session, now, room }: { now: number; session: SessionView; room?: RoomView }) {
+export function Result({ session, now, room, moment }: { now: number; session: SessionView; room?: RoomView; moment?: string }) {
   const result = session.result!;
   const t = useT();
   const lang = useLang();
@@ -135,6 +135,8 @@ export function Result({ session, now, room }: { now: number; session: SessionVi
           </>
         )}
 
+        {/* What the table will argue about on the way out. The lottery already has its own explanation. */}
+        {moment && !explanation && <p className={styles.moment}>{moment}</p>}
         <ol className={styles.scores} aria-label={r.final}>
           {session.seats.map((s) => (
             <li key={s.seat} className={styles.score} data-winner={s.seat === result.winnerSeat ? '' : undefined}>

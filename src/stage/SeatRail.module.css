@@ -1,4 +1,4 @@
-/* The table as a typeset scoreboard: columns divided by hairlines, under the page's rule. */
+/* The table along the foot of every scene: who is playing, what they are doing, how they stand. */
 .rail {
   position: absolute;
   left: 0;
@@ -11,7 +11,6 @@
   display: flex;
   align-items: center;
   background: var(--cream);
-  border-top: 2px solid var(--ink);
   z-index: 2;
 }
 
@@ -43,6 +42,15 @@
   grid-row: span 2;
   width: calc(var(--u) * 4.6);
   height: calc(var(--u) * 4.6);
+}
+
+/* Someone voted or answered: their marker is set down on the table, for all to see. Never what. */
+.seat[data-in] > svg { transform-origin: 50% 100%; animation: set-down 460ms var(--ease-out); }
+@keyframes set-down {
+  0% { transform: none; }
+  35% { transform: translateY(-26%) rotate(-7deg); animation-timing-function: cubic-bezier(.5, 0, .9, .5); }
+  68% { transform: scale(1.12, .84); }
+  84% { transform: translateY(-4%) scale(.97, 1.04); }
 }
 
 .name {
@@ -137,6 +145,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .seat[data-in] > svg,
   .bump,
   .status[data-done] .dot {
     animation: none;

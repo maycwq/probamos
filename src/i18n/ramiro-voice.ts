@@ -8,6 +8,17 @@
 
 export const VOICE = {
   "pt": {
+    "voting": [
+      "podem escolher sem pressa. | eu finjo que não tenho favorito.",
+      "são três vitrines. | fui eu que limpei os vidros. duas vezes.",
+      "respeitável público! | desculpem. sempre quis dizer isso.",
+      "a casa recomenda os três. | a casa sou eu."
+    ],
+    "voting-last": [
+      "falta só um voto. | sem pressão. é só a confeitaria inteira olhando.",
+      "um voto só. | eu espero. a massa é que não.",
+      "quase todo mundo votou. | não vou dizer quem falta. a pessoa sabe."
+    ],
     "lobby-one": [
       "o primeiro olhar na mesa. até a vitrine ajeitou a postura.",
       "uma testemunha! vou tirar a louça de visita.",
@@ -228,6 +239,17 @@ export const VOICE = {
     ]
   },
   "es": {
+    "voting": [
+      "elegid sin prisa. | yo finjo que no tengo favorito.",
+      "son tres escaparates. | los cristales los limpié yo. dos veces.",
+      "¡respetable público! | perdón. siempre quise decirlo.",
+      "la casa recomienda los tres. | la casa soy yo."
+    ],
+    "voting-last": [
+      "falta un voto. | sin presión. solo os mira la confitería entera.",
+      "un voto, nada más. | yo espero. la masa, no.",
+      "ya ha votado casi todo el mundo. | no diré quién falta. esa persona lo sabe."
+    ],
     "lobby-one": [
       "ya tengo público. un momento, que el bizcocho se ponga de perfil.",
       "pasa, pasa. he puesto a los bollos en primera fila.",
@@ -447,6 +469,17 @@ export const VOICE = {
     ]
   },
   "en": {
+    "voting": [
+      "take your time choosing. | I’m pretending not to have a favourite.",
+      "three windows. | I cleaned the glass myself. twice.",
+      "ladies and gentlemen! | sorry. I’ve always wanted to say that.",
+      "the house recommends all three. | I am the house."
+    ],
+    "voting-last": [
+      "one vote to go. | no pressure. just the whole pastry shop watching.",
+      "just one vote left. | I can wait. the dough can’t.",
+      "almost everyone has voted. | I won’t say who’s missing. they know."
+    ],
     "lobby-one": [
       "an audience of one. suddenly the tart wants its good side showing.",
       "one guest! out comes the china I save for opening night.",
@@ -665,6 +698,17 @@ export const VOICE = {
     ]
   },
   "fr": {
+    "voting": [
+      "choisissez sans vous presser. | je fais semblant de ne pas avoir de préféré.",
+      "trois vitrines. | j’ai fait les carreaux moi-même. deux fois.",
+      "mesdames et messieurs ! | pardon. j’ai toujours rêvé de dire ça.",
+      "la maison recommande les trois. | la maison, c’est moi."
+    ],
+    "voting-last": [
+      "il manque un vote. | sans pression. il n’y a que toute la pâtisserie qui regarde.",
+      "plus qu’un vote. | moi, j’attends. la pâte, non.",
+      "presque tout le monde a voté. | je ne dirai pas qui manque. la personne le sait."
+    ],
     "lobby-one": [
       "une personne entre et ma tarte réclame sa loge.",
       "bienvenue. je sors les assiettes du dimanche. même un mardi.",

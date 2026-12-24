@@ -29,7 +29,7 @@ export function Paused({ session, now }: { session: SessionView; now: number }) 
   );
 }
 
-export function Result({ session, you, now, room, send }: { session: SessionView; you: YouView; now: number; room?: RoomView; send: (c: Command) => Promise<Reply> }) {
+export function Result({ session, you, now, room, send, moment }: { moment?: string; session: SessionView; you: YouView; now: number; room?: RoomView; send: (c: Command) => Promise<Reply> }) {
   const result = session.result!;
   const iWon = result.winnerSeat === you.seat;
   const winner = session.seats.find((s) => s.seat === result.winnerSeat);
@@ -67,6 +67,7 @@ export function Result({ session, you, now, room, send }: { session: SessionView
         {explanation && <p className={styles.text}>{explanation}</p>}
         <p className={styles.text}>{detail}</p>
       </section>
+      {moment && !explanation && <p className={out.moment}>{moment}</p>}
       {/* Ramiro on his own little stage, the same drawing as the big screen's result. */}
       <div className={out.podium} data-lottery={explanation ? '' : undefined}>
         <RamiroStage host={explanation || !winner ? 'doubt' : 'victory'} className={out.podiumArt} />

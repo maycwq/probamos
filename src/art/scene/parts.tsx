@@ -10,7 +10,7 @@ import ambient from './ambient.module.css';
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 
 /** Striped awning on a rod, with shallow scallops. */
-export function Awning({ x, y, width, height = 64, stripes = 14, shadow }: { x: number; y: number; width: number; height?: number; stripes?: number; shadow?: string }) {
+export function Awning({ x, y, width, height = 64, stripes = 14, shadow, tone = 'guava' }: { x: number; y: number; width: number; height?: number; stripes?: number; shadow?: string; tone?: 'guava' | 'lilac' | 'moss' | 'butter' }) {
   const w = width / stripes;
   const scallop = Math.min(w / 2, 26);
   if (shadow) {
@@ -32,9 +32,9 @@ export function Awning({ x, y, width, height = 64, stripes = 14, shadow }: { x: 
           const light = i % 2 === 1;
           return (
             <g key={i}>
-              <rect x={sx} y={y} width={w + 0.5} height={height} fill={light ? 'var(--cream)' : 'var(--guava)'} />
-              <rect x={sx} y={y} width={w + 0.5} height={height * 0.22} fill={light ? 'var(--scene-cream-3)' : 'var(--scene-guava-shade)'} />
-              <path d={`M${sx} ${y + height} A ${w / 2} ${scallop} 0 0 0 ${sx + w} ${y + height} Z`} fill={light ? 'var(--cream)' : 'var(--guava)'} />
+              <rect x={sx} y={y} width={w + 0.5} height={height} fill={light ? 'var(--cream)' : `var(--${tone})`} />
+              <rect x={sx} y={y} width={w + 0.5} height={height * 0.22} fill={light ? 'var(--scene-cream-3)' : `var(--scene-${tone}-shade)`} />
+              <path d={`M${sx} ${y + height} A ${w / 2} ${scallop} 0 0 0 ${sx + w} ${y + height} Z`} fill={light ? 'var(--cream)' : `var(--${tone})`} />
             </g>
           );
         })}

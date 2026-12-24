@@ -4,16 +4,6 @@
   overflow: hidden;
   background: var(--ink);
   color: var(--cream);
-  animation: wipe 500ms var(--ease-out) both;
-}
-
-@keyframes wipe {
-  from {
-    clip-path: inset(0 0 100% 0);
-  }
-  to {
-    clip-path: inset(0 0 0 0);
-  }
 }
 
 .stage {
@@ -81,7 +71,8 @@
 }
 
 .name {
-  font: 900 calc(var(--u) * 8.4) / 0.95 var(--font);
+  font: 900 calc(var(--u) * 9.6) / 0.92 var(--font);
+  letter-spacing: -.025em;
   overflow-wrap: anywhere;
 }
 
@@ -138,10 +129,19 @@
   font-size: calc(var(--u) * 2);
 }
 
+/* One fact of this match, in the colour of what is worth keeping. */
+.moment {
+  max-width: 32em;
+  font: 700 calc(var(--u) * 1.9) / 1.2 var(--font);
+  color: var(--butter);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
 /* The final score set like the table on the other screens: a cream rule, columns, big numbers. */
 .scores {
-  margin: calc(var(--u) * 3) 0 0;
-  padding: calc(var(--u) * 1.6) 0 0;
+  margin: calc(var(--u) * 1.6) 0 0;
+  padding: calc(var(--u) * 1.4) 0 0;
   list-style: none;
   display: grid;
   grid-auto-flow: column;
@@ -182,7 +182,7 @@
 }
 
 .points {
-  font: 900 calc(var(--u) * 3.4) / 1 var(--font);
+  font: 900 calc(var(--u) * 5.4) / .95 var(--font);
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
@@ -228,6 +228,5 @@
 }
 
 /* The draw becomes public in a single snapshot on both surfaces. */
-.result[data-lottery],
 .result[data-lottery] .winner > svg,
 .result[data-lottery] .pop > span { animation: none; }

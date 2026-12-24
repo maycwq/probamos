@@ -5,6 +5,7 @@ import { PhoneLine } from '../ui/Speech.tsx';
 import { useRamiroTalk } from '../ui/useRamiroTalk.ts';
 import { useQr } from '../ui/useQr.ts';
 import { EmptySeat, Marker } from '../art/Marker.tsx';
+import { GameWindow } from '../art/scene/GameWindow.tsx';
 import { GAME_SURFACE } from '../copy.ts';
 import { listNames, useLang, useT } from '../i18n/lang.tsx';
 import { checkNickname } from '../shared/nickname.ts';
@@ -222,7 +223,8 @@ export function Voting({ session, you, now, send }: { session: SessionView; you:
                 setPending(null);
               }}
             >
-              <span className={pre.optionVerb}>{copy.verb}</span>
+              {/* The same window as on the big screen; the chosen one comes to life. */}
+              <span className={pre.optionArt}><GameWindow game={game} live={chosen} /></span>
               <span className={pre.optionName}>{copy.name}</span>
               {game === 'cards' && <span className={pre.optionNote}>{t.answersInPt}</span>}
               <span className={pre.optionState}>{!eligible ? t.vote.off : chosen ? (pending ? t.vote.registering : t.vote.yours) : ''}</span>
@@ -249,8 +251,18 @@ export function ReadyCheck({ session, you, now }: { session: SessionView; you: Y
   const choice = ramiroScene(lang, session, 'choice', you);
   return (
     <main className={styles.screen}>
+      {/* No second confirmation: the vote was it. How to play, then the match starts by itself. */}
+      <div className={pre.countdown} role="status">
+        <p className={styles.text}>{t.ready.starts}</p>
+        {session.readyDeadlineAt && (
+          <div className={styles.clock}>
+            <TimeLeft now={now} endsAt={session.readyDeadlineAt} total={session.timings.introHold} label={t.ready.time} size="large" />
+          </div>
+        )}
+      </div>
       {/* The chosen game takes the page: its color, its name, how to play it. */}
       <section className={`${styles.field} ${pre.intro}`} data-tone={GAME_SURFACE[game]}>
+        <div className={pre.introArt}><GameWindow game={game} wide /></div>
         <p className={pre.introKicker}>{session.vote?.drawn ? t.ready.drawn : t.ready.chosen}</p>
         <h1 className={pre.introName}>{copy.name}</h1>
         <p className={styles.lead}>{copy.howTo}</p>
@@ -262,15 +274,6 @@ export function ReadyCheck({ session, you, now }: { session: SessionView; you: Y
         </p>
       </section>
       {choice && <PhoneLine {...choice} />}
-      {/* No second confirmation: the vote was it. How to play, then the match starts by itself. */}
-      <div className={pre.countdown} role="status">
-        <p className={styles.text}>{t.ready.starts}</p>
-        {session.readyDeadlineAt && (
-          <div className={styles.clock}>
-            <TimeLeft now={now} endsAt={session.readyDeadlineAt} total={session.timings.introHold} label={t.ready.time} size="large" />
-          </div>
-        )}
-      </div>
     </main>
   );
 }

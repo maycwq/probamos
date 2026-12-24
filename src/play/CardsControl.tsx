@@ -25,7 +25,6 @@ import styles from './phone.module.css';
  * it is), then the discovery, who found it and Ramiro.
  */
 function Card({ data, flip, started }: { data: CardsPublic; flip?: { total: number; elapsed: number }; started: boolean }) {
-  const t = useT();
   const reveal = data.reveal;
   const settled = !!flip && flip.elapsed >= flip.total;
   // Where the turn was when this phone first drew it: fixed, so the turn then runs on its own.
@@ -39,9 +38,12 @@ function Card({ data, flip, started }: { data: CardsPublic; flip?: { total: numb
     <div className={cards.table}>
       <div className={cards.card} style={style} data-flipped={flip && !settled ? '' : undefined} data-settled={settled ? '' : undefined}>
         <div className={`${cards.face} ${cards.front}`} aria-hidden={!!flip}>
-          <span className={cards.question}>{t.delivery.question}</span>
           {started ? (
-            <span key="verb" className={cards.verb} lang="es">{data.card.lemmaEs}</span>
+            <>
+              <span className={cards.open} aria-hidden="true">¿</span>
+              <span key="verb" className={cards.verb} lang="es">{data.card.lemmaEs}</span>
+              <span className={cards.shut} aria-hidden="true">?</span>
+            </>
           ) : (
             <span className={cards.facedown} aria-hidden="true" />
           )}

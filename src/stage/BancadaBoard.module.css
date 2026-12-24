@@ -59,11 +59,12 @@
   }
 }
 
-/* Ramiro's bubble, placed left of his face in scene units (1 unit = u / 16). */
+/* Ramiro's bubble hangs over his head, where the order was: it never covers a sweet
+   people are comparing (scene units, 1 unit = u / 16). */
 .bubble {
   position: absolute;
-  right: calc(50% - var(--u) * (1236 - 800) / 16);
-  bottom: calc(var(--u) * (630 - 300) / 16);
+  right: calc(50% - var(--u) * (1500 - 800) / 16);
+  bottom: calc(var(--u) * (630 - 138) / 16);
   max-width: calc(var(--u) * 300 / 16);
   font-size: calc(var(--u) * 1.45);
   --origin: 100% 100%;

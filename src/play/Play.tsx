@@ -14,6 +14,8 @@ import { EyesControl } from './EyesControl.tsx';
 import { Join } from './Join.tsx';
 import { Ended, Paused, Result } from './Outcome.tsx';
 import { Lobby, ReadyCheck, Voting } from './Pregame.tsx';
+import { useMoment } from '../ui/useMoment.ts';
+import { ACT, Curtain } from '../stage/Curtain.tsx';
 import styles from './phone.module.css';
 import { LeaveSheet } from './LeaveSheet.tsx';
 
@@ -33,6 +35,18 @@ const TOKEN = /^[A-Za-z0-9_-]{16,64}$/;
  * big screen's QR), join one by link, QR or code, play every step and see every
  * result without any other screen.
  */
+/** A new screen starts at its top, with its heading in focus. */
+function startScreen() {
+  // Never pull focus out of a sheet, the masthead or a field someone was just sent to.
+  if (document.querySelector('dialog[open]') || document.activeElement?.closest('header') || document.activeElement?.matches('input, textarea')) return;
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  const target = document.querySelector<HTMLElement>('main h1, main, form h1');
+  if (target) {
+    target.tabIndex = -1;
+    target.focus({ preventScroll: true });
+  }
+}
+
 export function Play() {
   const [params] = useState(() => new URLSearchParams(location.search));
   const [joinCode, setJoinCode] = useState(() => {
@@ -79,6 +93,7 @@ export function Play() {
   if (session) lastSession.current = session;
   if (view?.you && view.room) lastRoom.current = view.room.code;
   const now = useServerClock(station.serverNow, 200);
+  const moment = useMoment(session, t);
 
   const me = session?.seats.find((s) => s.participantId === view?.you?.participantId);
   useAssetAck(session, !!me?.loading, station.send);
@@ -102,14 +117,7 @@ export function Play() {
   useEffect(() => {
     if (previousScreen.current === screenKey) return;
     previousScreen.current = screenKey;
-    // Never pull focus out of a sheet, the masthead or a field someone was just sent to.
-    if (document.querySelector('dialog[open]') || document.activeElement?.closest('header') || document.activeElement?.matches('input, textarea')) return;
-    window.scrollTo({ top: 0, behavior: 'instant' });
-    const target = document.querySelector<HTMLElement>('main h1, main, form h1');
-    if (target) {
-      target.tabIndex = -1;
-      target.focus({ preventScroll: true });
-    }
+    startScreen();
   }, [screenKey]);
 
   /** Where this phone goes next, before it has a seat: a room's code, a new room, or the start. */
@@ -182,7 +190,7 @@ export function Play() {
       screenBody = <Paused session={session} now={now} />;
       break;
     case 'result':
-      screenBody = <Result session={session} you={you} now={now} room={view.room} send={station.send} />;
+      screenBody = <Result session={session} you={you} now={now} room={view.room} send={station.send} moment={moment} />;
       break;
     default:
       screenBody = null;
@@ -209,7 +217,7 @@ export function Play() {
           {t.shell.offline}
         </p>
       )}
-      {screenBody}
+      <Curtain act={ACT[session.phase]} game={session.game} onShown={startScreen}>{screenBody ?? <></>}</Curtain>
       {leaving && (
         <LeaveSheet
           session={session}

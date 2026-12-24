@@ -7,7 +7,7 @@ import { RAMIRO, type RamiroAct } from '../art/Ramiro.tsx';
 import { RamiroRig } from '../art/ramiro/RamiroRig.tsx';
 import { DisplayStand } from '../art/scene/DisplayStand.tsx';
 import { CabinetFront, Jar, Plant, RollingPin, Towel, WallShelf } from '../art/scene/parts.tsx';
-import { ArchedWindow, Bowl, Contact, PlateStack, TrailingPlant, UtensilPot } from '../art/scene/room.tsx';
+import { Bowl, Contact, PlateStack, TrailingPlant, UtensilPot } from '../art/scene/room.tsx';
 import type { BancadaPiece, BancadaPublic, BancadaSlot, SessionView } from '../shared/protocol.ts';
 import type { SeatIndex } from '../shared/seats.ts';
 import { SWEETS } from '../shared/sweets.ts';
@@ -32,10 +32,10 @@ const K = 0.22;
 // Back counter along the wall: wooden top, butter cabinet.
 const BC = { back: 98, front: 146, floor: 396 };
 // Island: marble top, slab, terracotta cabinet, sized to the composition it holds.
-const ISLAND = { back: 176, front: 418, left: 250, right: 1096, slab: 24, floor: 668 };
+const ISLAND = { back: 122, front: 426, left: 176, right: 1130, slab: 24, floor: 668 };
 const DEPTH = ISLAND.front - ISLAND.back;
 const SHIFT = DEPTH * K;
-const AREA = { cx: 664, y: 82, h: 340 };
+const AREA = { cx: 676, y: -18, h: 446 };
 const RAMIRO_AT = { x: 1390, floor: 612, h: 480 };
 
 const u = (n: number) => `calc(var(--u) * ${n / 16})`;
@@ -72,12 +72,13 @@ function Wall() {
   return (
     <g data-layer="wall">
       <rect x="-100%" y={-400} width="300%" height={BC.back + 400} fill="var(--moss)" />
-      <ArchedWindow x={60} y={-150} width={220} height={236} wallShade="var(--scene-moss-shade)" />
-      <WallShelf x={340} y={60} width={190} />
-      <rect x={340} y={80} width={190} height={8} fill="var(--scene-moss-shade)" />
-      <Contact cx={386} cy={60} rx={26} ry={4} fill="var(--scene-wood-3)" />
-      <Jar x={382} bottom={60} width={38} height={42} />
-      <TrailingPlant x={474} bottom={60} scale={0.56} trail={30} />
+      <WallShelf x={40} y={62} width={250} />
+      <rect x={40} y={82} width={250} height={8} fill="var(--scene-moss-shade)" />
+      <Contact cx={90} cy={62} rx={26} ry={4} fill="var(--scene-wood-3)" />
+      <Jar x={86} bottom={62} width={38} height={42} />
+      <Contact cx={150} cy={62} rx={22} ry={4} fill="var(--scene-wood-3)" />
+      <Jar x={146} bottom={62} width={30} height={32} />
+      <TrailingPlant x={236} bottom={62} scale={0.56} trail={20} />
     </g>
   );
 }
@@ -98,9 +99,9 @@ function BackCounter() {
       <rect data-layer="back counter / top" x="-100%" y={BC.back} width="300%" height={BC.front - BC.back} fill="var(--scene-wood-1)" />
       <rect data-layer="back counter / edge" x="-100%" y={BC.front - 10} width="300%" height={12} fill="var(--scene-wood-2)" />
       <g data-layer="back counter / things on it" aria-hidden="true">
-        <path d="M246 134 h70 l18 -10 h-70 Z" fill="var(--scene-wood-2)" />
-        <Contact cx={216} cy={134} rx={36} ry={6} fill="var(--scene-wood-3)" />
-        <UtensilPot x={210} bottom={134} scale={0.62} />
+        <path d="M116 134 h70 l18 -10 h-70 Z" fill="var(--scene-wood-2)" />
+        <Contact cx={86} cy={134} rx={36} ry={6} fill="var(--scene-wood-3)" />
+        <UtensilPot x={80} bottom={134} scale={0.34} />
         <path d="M1040 132 h86 l16 -9 h-86 Z" fill="var(--scene-wood-2)" />
         <Contact cx={1008} cy={132} rx={40} ry={6} fill="var(--scene-wood-3)" />
         <PlateStack cx={1004} bottom={136} width={78} count={4} />
@@ -183,15 +184,15 @@ function Station({ children, host, line, ticket, rail, round }: { children: Reac
       <BackCounter />
       <Floor />
       <g data-layer="floor plant" aria-hidden="true">
-        <ellipse cx={150} cy={610} rx={92} ry={12} fill="var(--scene-guava-shade)" />
-        <Plant x={128} bottom={612} scale={2.2} />
+        <ellipse cx={96} cy={610} rx={84} ry={12} fill="var(--scene-guava-shade)" />
+        <Plant x={76} bottom={612} scale={2} />
       </g>
       <Island />
 
       <g data-layer="island / things on it" aria-hidden="true">
-        <RollingPin x={1000} y={392} length={170} angle={-6} />
-        <Contact cx={358} cy={256} rx={66} ry={8} />
-        <Bowl cx={350} bottom={256} width={124} />
+        <RollingPin x={1072} y={410} length={150} angle={-6} />
+        <Contact cx={296} cy={238} rx={54} ry={7} />
+        <Bowl cx={290} bottom={238} width={100} />
       </g>
 
       {children}
@@ -275,7 +276,7 @@ export function BancadaBoard({ session, now }: { session: SessionView; now: numb
       >
         <WorktopComposition aspect={data.board.aspect} slots={data.board.slots} pieces={data.pieces} placements={reference} />
       </Station>
-      {performance && <Bubble intensity={performance?.intensity} eventId={performance?.id} line={performance.line} tail="right" className={styles.bubble} delay={reveal ? VERDICT_MS + 100 : 400} />}
+      {performance && <Bubble intensity={performance?.intensity} eventId={performance?.id} line={performance.line} tail="down" className={styles.bubble} delay={reveal ? VERDICT_MS + 100 : 400} />}
       <ol className="visually-hidden" aria-label={b.reference}>
         {data.board.slots.map((slot, i) => {
           const piece = data.pieces.find((p) => p.pieceId === reference[slot.slotId]);

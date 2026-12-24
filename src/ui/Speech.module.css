@@ -113,32 +113,49 @@
   }
 }
 
+/* A strip of his counter: he stands behind it, the bubble rests on it. */
 .phone {
+  --bust: 116px;
   display: grid;
-  grid-template-columns: var(--touch-primary) minmax(0, 1fr);
+  grid-template-columns: var(--bust) minmax(0, 1fr);
   align-items: end;
-  gap: var(--space-12);
+  column-gap: var(--space-12);
+  border-bottom: 8px solid var(--scene-wood-1);
+  box-shadow: 0 5px 0 var(--scene-wood-3);
+  margin-bottom: 5px;
+}
+
+/* His head and hands: the counter is where the drawing stops. */
+.behind {
+  align-self: end;
+  height: calc(var(--bust) * 1.02);
+  overflow: hidden;
 }
 
 .phoneRamiro {
-  width: 100%;
+  display: block;
+  width: calc(var(--bust) * 1.12);
+  max-width: none;
   height: auto;
+  margin-left: calc(var(--bust) * -.06);
 }
 
-/* At a reveal Ramiro comes back to the centre: he takes a third of the page. */
+/* At a reveal he takes more of the page. */
 .phone[data-size='large'] {
-  grid-template-columns: minmax(104px, 34%) minmax(0, 1fr);
-  align-items: center;
+  --bust: clamp(116px, 38vw, 156px);
 }
 
-.phone[data-size='large'] .phoneBubble {
-  font-size: 17px;
-  margin-bottom: 0;
+.phone[data-size='large'] .phoneBubble { font-size: 17px; }
+
+@media (max-width: 350px) {
+  .phone { --bust: 92px; }
+  .phone[data-size='large'] { --bust: 104px; }
 }
 
 .phoneBubble {
+  align-self: center;
   font-size: 15px;
-  margin-bottom: var(--space-16);
+  margin-block: var(--space-12);
   background: var(--surface-alternate, var(--moss));
   border-bottom-color: var(--scene-moss-shade);
 }
@@ -182,7 +199,7 @@
 
 /* Where he talks on his own, his corner keeps the height of four lines: quiet or not, nothing below moves. */
 .phone[data-hold] {
-  min-height: calc(4 * 1.25 * 15px + 1.15em + 0.18em + var(--space-16));
+  min-height: calc(4 * 1.25 * 15px + 1.15em + 0.18em + var(--space-24));
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -37,6 +37,11 @@
   perspective: 160vh;
 }
 
+/* While they write, the field and both buttons share the first screen with the card. */
+[data-step='guess'] .table {
+  --chrome: 588px;
+}
+
 [data-step='watch'] .table {
   --chrome: 330px;
 }
@@ -109,26 +114,29 @@
   box-shadow: 0 6px 0 var(--rose);
 }
 
-.question {
+/* The verb stands between the brand's own two marks, as on the big screen's card. */
+.open,
+.shut {
   position: absolute;
-  top: 8%;
-  left: 9%;
-  font: 700 max(12px, 6cqi) / 1 var(--font);
-  color: var(--plum);
+  color: var(--guava);
+  font: 900 46cqi / .8 var(--font);
 }
+.open { left: 8%; top: 3%; }
+.shut { right: 8%; bottom: 7%; }
 
 .verb {
-  font: 900 min(19cqi, calc(150cqi / var(--letters))) / 1 var(--font);
-  letter-spacing: -0.01em;
+  position: relative;
+  font: 900 min(25cqi, calc(138cqi / var(--letters))) / 1 var(--font);
+  letter-spacing: -0.02em;
   text-transform: uppercase;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
   animation: appear 260ms var(--ease-out) both;
 }
 
 /* Face down: the card's pattern, nothing to read yet. */
 .facedown {
   position: absolute;
-  inset: 16% 9% 9%;
+  inset: 6% 8%;
   border-radius: 6%;
   background:
     radial-gradient(circle at 50% 50%, var(--scene-butter-deep) 18%, transparent 19%) 0 0 / 22% 16%,

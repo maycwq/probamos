@@ -4,7 +4,8 @@ import { ramiroScene } from '../i18n/ramiro.ts';
 import { Bubble } from '../ui/Speech.tsx';
 import type { CSSProperties } from 'react';
 import { Marker } from '../art/Marker.tsx';
-import { RAMIRO, type RamiroAct } from '../art/Ramiro.tsx';
+import { framing, RAMIRO, type RamiroAct } from '../art/Ramiro.tsx';
+import type { Beat } from '../art/ramiro/actor.ts';
 import { RamiroRig } from '../art/ramiro/RamiroRig.tsx';
 import { CabinetFront, Jar, Plant, WallShelf } from '../art/scene/parts.tsx';
 import { ArchedWindow, Bowl, CardPile, Contact, TilePattern, UtensilPot } from '../art/scene/room.tsx';
@@ -23,10 +24,23 @@ const BACK = 496;
 const FRONT = 548;
 const SLAB = 22;
 
-function Room({ host, line }: { host?: RamiroAct; line?: string }) {
-  const ramiro = host ? RAMIRO[host] : undefined;
-  const rH = 640;
-  const rW = ramiro ? (ramiro.w / ramiro.h) * rH : 0;
+/** Behind the counter the bust may lean in (the counter hides its cut); whoever stands is cut by it too. */
+const placeHost = (act: RamiroAct) => {
+  const height = framing(act) === 'bust' ? 452 : 640;
+  const width = (RAMIRO[act].w / RAMIRO[act].h) * height;
+  return { x: 330 - width / 2, y: framing(act) === 'bust' ? 96 : 128, width, height };
+};
+
+/** Each outcome of the table has its own body: the room reads it before the words. */
+const REACTION: Record<'all' | 'some' | 'none', { acts: RamiroAct[]; beat: Beat }> = {
+  all: { acts: ['reveal', 'victory'], beat: 'celebrate' },
+  some: { acts: ['approve', 'idea', 'surprise'], beat: 'hop' },
+  none: { acts: ['encourage', 'explain'], beat: 'nod' },
+};
+
+function Room({ outcome, round, line }: { outcome?: keyof typeof REACTION; round: number; line?: string }) {
+  const reaction = outcome ? REACTION[outcome] : undefined;
+  const host = reaction && { act: reaction.acts[(round - 1) % reaction.acts.length]!, beat: reaction.beat };
   return (
     <svg className={styles.room} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">
       <defs>
@@ -47,12 +61,11 @@ function Room({ host, line }: { host?: RamiroAct; line?: string }) {
         <Jar x={1308} bottom={420} width={34} height={42} />
         <Plant x={1420} bottom={420} scale={0.7} />
       </g>
-      {host && (
-        <g data-layer="ramiro" className={styles.ramiro}>
-          {/* He pops up behind the counter already reacting: a hop for a right guess, a nod to try again. */}
-          <RamiroRig act={host} temper="lively" look={1} talk={line ? { line, delay: 620 } : null} cue={{ beat: host === 'surprise' ? 'hop' : 'nod', key: host, delay: 260 }} place={() => ({ x: 330 - rW / 2, y: 128, width: rW, height: rH })} />
-        </g>
-      )}
+      {/* While they guess he leans on his counter and watches the room with them: he knows, and he will
+          not tell. When the card turns he reacts to the table. */}
+      <g data-layer="ramiro">
+        <RamiroRig act={host?.act ?? 'suspense'} temper={host ? 'lively' : 'watch'} look={host ? 1 : 0.4} talk={line ? { line, delay: 620 } : null} cue={host ? { beat: host.beat, key: host.act, delay: 420 } : null} place={placeHost} />
+      </g>
       <g data-layer="counter">
         <defs>
           <pattern id="cards-cupboards" x={-400} y={FRONT + SLAB} width={W + 800} height={H - FRONT - SLAB + 40} patternUnits="userSpaceOnUse" viewBox={`0 0 ${W + 800} ${H - FRONT - SLAB + 40}`}>
@@ -111,7 +124,7 @@ export function CardsBoard({ session, now }: { session: SessionView; now: number
   return (
     <div className={styles.table} data-settled={settled ? '' : undefined}>
       {/* Ramiro reacts from behind the counter: the counter is drawn after him and hides his legs. */}
-      <Room host={performance?.act} line={performance?.line} />
+      <Room round={session.challenge!.number} outcome={!settled ? undefined : !anyRight ? 'none' : right.length === session.seats.filter((s) => s.inPlay).length ? 'all' : 'some'} line={performance?.line} />
       <div className={styles.cardShadow} aria-hidden="true" />
 
       <div
@@ -121,8 +134,10 @@ export function CardsBoard({ session, now }: { session: SessionView; now: number
         data-settled={settled ? '' : undefined}
       >
         <div className={`${styles.face} ${styles.front}`} aria-hidden={flipped}>
-          <span className={styles.question}>{t.delivery.question}</span>
+          {/* The question is the brand's own: the verb stands between its two marks. */}
+          <span className={styles.open} aria-hidden="true">¿</span>
           <span className={styles.verb} lang="es">{data.card.lemmaEs}</span>
+          <span className={styles.shut} aria-hidden="true">?</span>
           <span className={styles.hint}>{t.stage.cards.hint}</span>
         </div>
         <div className={`${styles.face} ${styles.back}`} aria-hidden={!settled}>

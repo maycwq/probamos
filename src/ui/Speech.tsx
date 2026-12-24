@@ -1,6 +1,5 @@
 import { createContext, useContext, useEffect, useState, type CSSProperties } from 'react';
 
-import { standing } from '../art/Ramiro.tsx';
 import { RamiroRig } from '../art/ramiro/RamiroRig.tsx';
 import type { RamiroAct } from '../art/Ramiro.tsx';
 import { LANG_TAG, useLang } from '../i18n/lang.tsx';
@@ -30,7 +29,8 @@ export function SpeechText({ line, delay = 0 }: { line: string; delay?: number }
   const parts = lineParts(line);
   const units: (string | LinePart[])[] = [];
   for (const part of parts) {
-    for (const w of part.text.split(/(\s+)/)) {
+    // French keeps its marks on the word before them: that space never breaks.
+    for (const w of part.text.replace(/ (?=[?!:;»])/g, '\u00a0').split(/([^\S\u00a0]+)/)) {
       if (!w) continue;
       const last = units[units.length - 1];
       if (!w.trim()) units.push(w);
@@ -87,7 +87,7 @@ function SpokenLine({ line, intensity, eventId, tail = 'left', className, style,
 }
 
 /**
- * On the phone: a small Ramiro and his line, under the functional text, never instead of it.
+ * On the phone: Ramiro at the end of his counter and his line, under the functional text, never instead of it.
  * Where he talks on his own (hold), his place stays while he is quiet, so nothing below moves.
  */
 export function PhoneLine({ act, line, id, intensity, size, leaving, hold }: { intensity?: 1 | 2 | 3; act: RamiroAct; line: string; id?: string; size?: 'large'; leaving?: boolean; hold?: boolean }) {
@@ -95,9 +95,10 @@ export function PhoneLine({ act, line, id, intensity, size, leaving, hold }: { i
   if (!available || (!line && !hold)) return null;
   return (
     <div className={styles.phone} data-size={size} data-hold={hold || undefined}>
-      {/* A small figure beside the bubble has nothing to hide a bust's cut behind: he stands. */}
-      {/* On the rig, as on the stage: he breathes, talks with his line and holds a whole alfajor. */}
-      <RamiroRig act={standing(act)} temper="calm" look={1} talk={line ? { line, delay: 120 } : null} className={styles.phoneRamiro} />
+      {/* Close enough to read his face: he stands behind a strip of his counter, which hides the rest. */}
+      <div className={styles.behind}>
+        <RamiroRig act={act} temper="calm" look={1} talk={line ? { line, delay: 120 } : null} className={styles.phoneRamiro} />
+      </div>
       {line ? <Bubble intensity={intensity} eventId={id} line={line} tail="left" className={styles.phoneBubble} delay={120} leaving={leaving} /> : <span aria-hidden="true" />}
     </div>
   );

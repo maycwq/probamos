@@ -51,6 +51,13 @@
   }
 }
 
+/* The fact of the match, the same words as on the big screen: something to say out loud. */
+.moment {
+  font: 700 19px/1.25 var(--font);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
 .scorePoints {
   font: 900 30px/1 var(--font);
   font-variant-numeric: tabular-nums;

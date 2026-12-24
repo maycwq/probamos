@@ -1,0 +1,31 @@
+.cloche {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.cloche svg { display: block; width: 100%; height: auto; overflow: visible; }
+.cloche:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; border-radius: 18% 18% 8px 8px; }
+
+/* The cover is hinged on the side of the light, as if a hand held its knob;
+   opened, it goes straight up, clear of the words beside it. */
+.lid {
+  transform-box: fill-box;
+  transform-origin: 4% 100%;
+  transition: transform 300ms cubic-bezier(.5, 0, .8, .5);
+  animation: peek 5.6s ease-in-out 2.6s infinite;
+}
+@keyframes peek { 0%, 78%, 100% { rotate: 0deg; } 84%, 89% { rotate: -5deg; } 94% { rotate: .7deg; } }
+@media (hover: hover) { .cloche:hover:not([data-open]) .lid { animation: none; transform: rotate(-9deg); transition: transform 260ms var(--ease-out); } }
+.cloche:active:not([data-open]) .lid { animation: none; transform: rotate(-3deg); }
+.cloche[data-open] .lid { animation: none; transform: translateY(-74%) rotate(-7deg); transition: transform 520ms var(--ease-spring); }
+
+.sweet { transform-box: fill-box; transform-origin: 50% 100%; animation: settle 560ms var(--ease-out) 60ms both; }
+@keyframes settle { 0% { transform: scale(1.06, .86); } 45% { transform: scale(.96, 1.07) translateY(-3%); } 75% { transform: scale(1.02, .98); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .lid, .sweet { animation: none; }
+  .lid, .cloche[data-open] .lid { transition: none; }
+}

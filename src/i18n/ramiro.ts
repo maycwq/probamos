@@ -13,7 +13,7 @@ import { VOICE } from './ramiro-voice.ts';
 export { VOICE };
 
 type Cue = keyof typeof VOICE.pt;
-type Scene = 'lobby' | 'choice' | 'locked' | 'reveal' | 'result' | 'farewell';
+type Scene = 'lobby' | 'voting' | 'choice' | 'locked' | 'reveal' | 'result' | 'farewell';
 export interface Performance { id: string; line: string; act: RamiroAct; intensity: 1 | 2 | 3; cue?: string }
 
 /** The memory this browser keeps of what Ramiro said (ramiroMemory.ts); none on the server or in tests. */
@@ -34,6 +34,12 @@ export function ramiroScene(lang: Lang, session: SessionView, scene: Scene, you?
     if (session.phase !== 'lobby' || !session.eligibleGames.length || session.seats.length >= 3) return null;
     cue = session.seats.length === 2 ? 'lobby-pair' : session.seats.length === 1 ? 'lobby-one' : 'reception';
     act = cue === 'lobby-pair' ? 'approve' : 'welcome';
+  } else if (scene === 'voting') {
+    // He sees who has voted, as everyone does, and never what: no vote reaches this line.
+    if (session.phase !== 'voting') return null;
+    const missing = session.seats.filter(s => !s.voted).length;
+    cue = missing === 1 && session.seats.length > 1 ? 'voting-last' : 'voting';
+    act = cue === 'voting-last' ? 'wait' : 'welcome';
   } else if (!game) return null;
   else if (scene === 'choice') {
     const vote = session.vote;

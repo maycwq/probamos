@@ -9,6 +9,7 @@
   --arch-top: max(0px, calc(var(--crop) + var(--draw-h) * .15));
   --counter-top: clamp(var(--arch-top), calc(var(--crop) + var(--draw-h) * .71), 100svh);
   min-height: 100svh;
+  overflow: clip;
   display: grid;
   grid-template-rows: var(--arch-top) minmax(min-content,1fr) minmax(max-content,calc(100svh - var(--counter-top)));
   color: var(--ink);
@@ -60,9 +61,45 @@
   right: calc(100cqw - var(--ox) - var(--img-w) * 1352 / 1920);
   bottom: calc(100cqh - var(--oy) - var(--img-h) * 262 / 1080);
   width: max-content;
-  max-width: calc(var(--img-w) * .17);
-  font-size: clamp(14px, calc(var(--img-w) * .0105), 24px);
+  max-width: calc(var(--img-w) * .205);
+  font-size: clamp(15px, calc(var(--img-w) * .0118), 28px);
 }
+/* The cover stands on the counter, between the invitation and his apron. */
+.cloche {
+  position: absolute;
+  pointer-events: auto;
+  width: calc(var(--img-w) * var(--cloche-w, 176) / 1920);
+  left: calc(var(--ox) + var(--img-w) * (var(--cloche-x, 1000) - var(--cloche-w, 176) / 2) / 1920);
+  bottom: calc(100cqh - var(--oy) - var(--img-h) * 800 / 1080);
+}
+/* On a phone the set is drawn at the scale of Ramiro, not of the page. */
+.set { display: none; }
+
+.languages {
+  position: absolute;
+  z-index: 3;
+  top: clamp(10px, 1.6vw, 28px);
+  right: clamp(10px, 1.6vw, 28px);
+  display: flex;
+  padding: 0 .3em;
+  background: var(--cream);
+  border-radius: var(--radius-16);
+  border-bottom: 4px solid var(--scene-cream-3);
+  font-size: clamp(15px, 1.05vw, 24px);
+}
+.languages button {
+  min-width: max(var(--touch), 2.4em);
+  min-height: max(var(--touch), 2.4em);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--plum);
+  font: 400 1em/1 var(--font);
+  cursor: pointer;
+}
+.languages button[aria-checked='true'] { color: var(--ink); font-weight: 900; text-decoration: underline 3px; text-underline-offset: 6px; }
+.languages button:focus-visible { outline: 3px solid var(--ink); outline-offset: -4px; border-radius: 12px; }
+@media (hover: hover) { .languages button:hover { color: var(--ink); font-weight: 700; } }
 .hero {
   grid-area: 2 / 1;
   align-self: center;
@@ -159,57 +196,60 @@
 .links strong { font: 900 clamp(20px,5.35cqw,56px)/1.08 var(--font); text-wrap: balance; }
 .arrow { width: 100%; }
 @media (max-aspect-ratio: 4/3), (max-width: 780px) {
+  /* Upright: the invitation, then the counter with its host whole from the hand to the hair,
+     then the three ways in on the front of the same counter. */
   .home {
     background: var(--cream);
-    grid-template-rows: auto minmax(158px,1fr) auto;
-    isolation: isolate;
+    grid-template-rows: auto auto minmax(0, 1fr);
   }
   .hero {
     grid-area: 1 / 1;
     width: min(100%, 47rem);
-    margin: 0 auto;
-    padding: clamp(24px,5vw,44px) clamp(22px,6vw,50px);
+    margin: 0;
+    padding: clamp(18px,4.6vw,44px) clamp(20px,5.4vw,50px) clamp(12px, 3vw, 28px);
   }
-  .mark { width: clamp(180px,56vw,335px); }
-  .hero h1 { margin: .57em 0 .25em; font-size: clamp(33px,9.3vw,60px); max-width: 17ch; }
-  .hero p { max-width: 37ch; font-size: clamp(17px,3.9vw,23px); }
-  .home::before {
-    content: '';
-    grid-area: 2 / 1 / 4;
-    align-self: stretch;
-    margin-bottom: clamp(32px,9vw,105px);
-    background: url('/art/scene/landing-cena.svg') 89% 8% / cover no-repeat;
-    z-index: -1;
-  }
-  /* The same box as the drawing behind the cards; the bubble spans the top of it, its tail at his head. */
+  .mark { width: clamp(140px,45vw,335px); }
+  .hero h1 { margin: .5em 0 .25em; font-size: clamp(31px,8.9vw,60px); max-width: 17ch; }
+  .hero p { max-width: 38ch; font-size: clamp(16px,3.9vw,23px); }
   .art {
     position: relative;
     inset: auto;
-    grid-area: 2 / 1 / 4;
-    margin-bottom: clamp(32px,9vw,105px);
-    z-index: 0;
-    --ox: calc((100cqw - var(--img-w)) * .89);
-    --oy: calc((100cqh - var(--img-h)) * .08);
-  }
-  .links { position: relative; z-index: 1; }
-  /* Above his head, ending a little past it, never past the page's gutter; the tail finds his face. */
-  .art {
+    grid-area: 2 / 1;
+    --img-w: min(204vw, 1240px);
+    --img-h: calc(var(--img-w) * 9 / 16);
+    --ox: max(100cqw - var(--img-w), 50cqw - var(--img-w) * 1372 / 1920);
+    --oy: calc(var(--img-h) * -.035);
+    height: calc(min(204vw, 1240px) * 9 / 16 * .735);
+    /* His bubble may rise a little into the page above; nothing falls below the counter. */
+    clip-path: inset(-3rem 0 0 0);
+    --cloche-w: 232;
+    --cloche-x: 1036;
     --gutter: clamp(16px, 5vw, 40px);
     --face-x: calc(var(--ox) + var(--img-w) * 1392 / 1920);
-    --r: max(var(--gutter), calc(100cqw - var(--face-x) - 5em));
+    --r: max(var(--gutter), calc(100cqw - var(--face-x) - 11em));
+  }
+  .set {
+    display: block;
+    position: absolute;
+    inset: 0;
+    background: url('/art/scene/landing-cena.svg') var(--ox) var(--oy) / var(--img-w) var(--img-h) no-repeat;
   }
   .bubble {
     right: var(--r);
     max-width: min(30rem, calc(100cqw - var(--r) - var(--gutter)));
-    bottom: calc(100cqh - var(--oy) - var(--img-h) * 178 / 1080);
-    font-size: clamp(15px, 2.2vw, 18px);
+    bottom: calc(100cqh - var(--oy) - var(--img-h) * 196 / 1080);
+    font-size: clamp(14px, 3.7vw, 18px);
   }
   .home .bubble[data-tail]::after {
     left: auto;
     right: clamp(1em, calc(100cqw - var(--r) - var(--face-x) - .45em), calc(100% - 2em));
   }
+  .home::after { content: ''; grid-area: 3 / 1; background: var(--scene-plum-1); }
+  .links { position: relative; z-index: 1; align-self: start; }
+  .languages { top: clamp(16px,4.2vw,40px); right: clamp(8px, 2.4vw, 30px); background: none; border: 0; padding: 0; font-size: clamp(15px, 2.2vw, 20px); }
+  .languages button { min-width: clamp(34px, 10.4vw, 48px); }
   /* Three cards of one size: the drawing on top, the words under it, type in fixed sizes. */
-  .links { grid-area: 3 / 1; width: min(94%, 62rem); margin: clamp(26px,8vw,84px) auto clamp(20px,5vw,44px); gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .links { grid-area: 3 / 1; width: min(94%, 62rem); margin: clamp(12px,3vw,28px) auto clamp(20px,5vw,44px); gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .links a { grid-template-columns: minmax(0, 1fr) 28px; grid-template-rows: auto 1fr; align-items: start; gap: 10px 8px; min-height: 0; padding: 14px 18px 20px; border-radius: 26px; --edge: 8px; }
   .device { grid-column: 1 / -1; width: min(72%, 170px); }
   .links span { font-size: 16px; }
@@ -229,65 +269,4 @@
   .links a { min-height: calc(clamp(112px,32vw,152px) - var(--edge)); grid-template-columns: 28% 1fr 6%; }
   .links span { font-size: max(15px,4.25cqw); }
   .links strong { font-size: max(21px,6.7cqw); }
-  .home::before, .art { margin-bottom: clamp(125px,35vw,169px); }
-}
-
-/* A small actor beside the drawn set. The invitation and access cards retain
-   their own layout and never move when Ramiro changes his mind. */
-.host {
-  position: absolute;
-  top: 19%;
-  right: max(4%, calc((100vw - var(--paper)) / 2 + var(--paper) * .025));
-  width: min(20vw, 34svh);
-  min-height: 24svh;
-  z-index: 1;
-  pointer-events: none;
-}
-.hostRamiro {
-  display: block;
-  width: auto;
-  max-width: 55%;
-  height: min(20svh, 18vw);
-  margin-left: auto;
-  object-fit: contain;
-  object-position: bottom;
-}
-.hostBubble {
-  position: absolute;
-  right: 26%;
-  top: 0;
-  width: max-content;
-  max-width: min(30ch, 25vw);
-  font-size: clamp(13px, 1.18vw, 21px);
-  box-shadow: 0 3px 0 var(--biscuit);
-}
-@media (max-aspect-ratio: 4/3), (max-width: 780px) {
-  .host {
-    position: relative;
-    grid-area: 2 / 1;
-    align-self: end;
-    justify-self: end;
-    top: auto;
-    right: auto;
-    width: min(69%, 23rem);
-    min-height: 0;
-    height: 165px;
-    margin-right: 4%;
-    margin-bottom: 14px;
-  }
-  .hostRamiro {
-    height: 140px;
-    max-width: 35%;
-  }
-  .hostBubble {
-    top: 2px;
-    right: 29%;
-    max-width: min(27ch, 65vw);
-    font-size: 14px;
-  }
-}
-@media (max-width: 590px) {
-  .host { width: 76%; height: 150px; margin-bottom: 8px; }
-  .hostRamiro { height: 125px; }
-  .hostBubble { max-width: min(25ch, 59vw); font-size: 13px; }
 }
