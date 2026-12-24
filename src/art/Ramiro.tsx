@@ -6,19 +6,19 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 
 // (w and h are written by scripts/brand/build.mjs; the height is the same in all of them, so he never changes size)
 export const RAMIRO = {
-  welcome: { file: 'convite-recepcao-aberta', w: 1759, h: 1900 },
-  explain: { file: 'explicacao-um-detalhe', w: 1089, h: 1900 },
-  focus: { file: 'explicacao-recheio-em-foco', w: 1347, h: 1900 },
-  wait: { file: 'ajuda-espere-um-instante', w: 1155, h: 1900 },
-  hint: { file: 'pista-observe-a-textura', w: 1266, h: 1900 },
-  suspense: { file: 'reacao-julgamento-cumplice', w: 1357, h: 1900 },
-  doubt: { file: 'reacao-desconfianca', w: 1014, h: 1900 },
-  surprise: { file: 'reacao-surpresa-encantada', w: 1010, h: 1900 },
-  idea: { file: 'descoberta-ideia-luminosa', w: 1612, h: 1900 },
-  reveal: { file: 'celebracao-grande-revelacao', w: 1739, h: 1900 },
-  victory: { file: 'celebracao-vitoria', w: 1297, h: 1900 },
-  approve: { file: 'aprovacao-polegar', w: 1349, h: 1900 },
-  encourage: { file: 'incentivo-mais-uma-tentativa', w: 1382, h: 1900 },
+  welcome: { file: 'convite-recepcao-aberta', w: 1780, h: 1900 },
+  explain: { file: 'explicacao-um-detalhe', w: 1122, h: 1900 },
+  focus: { file: 'explicacao-recheio-em-foco', w: 1375, h: 1900 },
+  wait: { file: 'ajuda-espere-um-instante', w: 980, h: 1900 },
+  hint: { file: 'pista-observe-a-textura', w: 1300, h: 1900 },
+  suspense: { file: 'reacao-julgamento-cumplice', w: 1395, h: 1900 },
+  doubt: { file: 'reacao-desconfianca', w: 1053, h: 1900 },
+  surprise: { file: 'reacao-surpresa-encantada', w: 1026, h: 1900 },
+  idea: { file: 'descoberta-ideia-luminosa', w: 1685, h: 1900 },
+  reveal: { file: 'celebracao-grande-revelacao', w: 1757, h: 1900 },
+  victory: { file: 'celebracao-vitoria', w: 1397, h: 1900 },
+  approve: { file: 'aprovacao-polegar', w: 1386, h: 1900 },
+  encourage: { file: 'incentivo-mais-uma-tentativa', w: 1304, h: 1900 },
 } as const;
 
 export type RamiroAct = keyof typeof RAMIRO;

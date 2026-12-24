@@ -5,7 +5,7 @@ import path from 'node:path';
 import { chromium } from 'playwright-core';
 import './kit.mjs';
 import { figure, FRAME, markup } from '../../src/art/ramiro/draw/figure.ts';
-import { ACTS, SCENES } from '../../src/art/ramiro/draw/performances.ts';
+import { ACTS, PORTRAITS, SCENES } from '../../src/art/ramiro/draw/performances.ts';
 
 const ROOT = new URL('../../', import.meta.url).pathname;
 const only = process.argv[2];
@@ -136,7 +136,7 @@ function kit() {
   K_('assinatura/icone-app', [0, 0, 512, 512], PZ.icono());
   K_('assinatura/avatar-ramiro', [0, 0, 512, 512], PZ.iconoRamiro());
   K_('assinatura/selo', [0, 0, 400, 400], PZ.sello());
-  for (const k in SCENES) K_(`ramiro/${slug(k.replace(/[A-Z]/g, (c) => `-${c}`))}`, [-110, -90, 1880, 1960], ramiro(SCENES[k]));
+  for (const [k, pose] of Object.entries({ ...SCENES, ...PORTRAITS })) K_(`ramiro/${slug(k.replace(/[A-Z]/g, (c) => `-${c}`))}`, [-110, -90, 1880, 1960], ramiro(pose));
   for (const k in BANDS) K_(`capas/${slug(k)}`, [0, 0, 700, 1000], PZ.capas(k));
   for (const [k, v] of Object.entries(PZ.icons())) K_(`icones/${slug(k)}`, [0, 0, 96, 96], v.replaceAll('currentColor', N.ink));
   const cap = (n, t, c, y, c2 = c, ly = 42) => PZ.capas(n) + txt(n, 40, y, n.length > 9 ? 86 : 128, c) + txt(t, 44, 944, 30, c2, 'Bold') + PZ.word(504, ly, 156, c2);

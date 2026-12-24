@@ -1,6 +1,6 @@
 # the show · one direction for every screen
 
-December 2026. **Status: implemented on the branch `claude/gifted-albattani-t4h6a2`, proposed, not published.** The official brand masters in Figma are untouched; anything here that would change them waits for approval. The visual summary, with the directions compared, before and after, and studies outside the product, is the Figma page [proposta · a função](https://www.figma.com/design/tl4WTXeOWDWKUZEbFZyDiG/?node-id=865-1807).
+December 2026. **Status: implemented on the branch `claude/gifted-albattani-t4h6a2`, proposed, not published.** The brand masters were redrawn and approved on 24 December 2026: see [identity](identity/README.md). The visual summary, with the directions compared, before and after, and studies outside the product, is the Figma page [proposta · a função](https://www.figma.com/design/tl4WTXeOWDWKUZEbFZyDiG/?node-id=865-1807).
 
 The name of the product is an invitation: ¿probamos?, shall we taste? This page records the idea that now carries that invitation through the whole evening, why it was chosen, and how to make the next piece. How the drawings are built stays in [art direction](art-direction.md), movement in [motion](motion.md), Ramiro's writing in [ramiro](ramiro.md).
 

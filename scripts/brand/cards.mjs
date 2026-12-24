@@ -92,7 +92,7 @@ for (const [name, card] of Object.entries(CARDS)) {
   const cx = face.x + face.w / 2;
   const dir = card.flip ? -1 : 1;
   const k = ((chin + 22 - hair.y) / mine.h) * 1.13;
-  const place = `translate(${(cx - dir * (mine.x + mine.w * 0.47) * k).toFixed(1)} ${(chin + 46 - (mine.y + mine.h) * k).toFixed(1)}) scale(${(dir * k).toFixed(4)} ${k.toFixed(4)})`;
+  const place = `translate(${(cx - dir * (mine.x + mine.w * 0.47) * k).toFixed(1)} ${(chin + 74 - (mine.y + mine.h) * k).toFixed(1)}) scale(${(dir * k).toFixed(4)} ${k.toFixed(4)})`;
 
   // where the old head was: from the crown to the collar, on both sides
   const nose = card.nose ?? 0.8;

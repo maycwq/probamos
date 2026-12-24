@@ -540,7 +540,7 @@ export class RamiroActor {
   private bow = spring();
   private ear = spring();
   /** where the last frame put his head: what hangs follows it */
-  private head = { x: 790, y: 770, tilt: 4 };
+  private head = { x: 925, y: 698, tilt: 4 };
   private frame: Frame;
 
   constructor(act: RamiroAct, seed = Math.random() * 1000) {

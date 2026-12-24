@@ -37,11 +37,11 @@ Start with [product and engineering continuity](docs/continuity.md) when picking
 
 [The show](docs/the-show.md) is the idea that orders every screen: the shop opens a performance and its awning is the curtain.
 
-[The identity proposal](docs/identity-proposal/README.md) is awaiting evaluation: a redrawn wordmark, Ramiro, sweets and graphic system. It is not used by the app.
+[The identity](docs/identity/README.md) is how it is drawn: the signature, Ramiro, the sweets and the graphic system, with a live guide and the scripts that make every file.
 
 - **Color:** the ten primitives and the semantic aliases from the Figma variables, as CSS custom properties in `src/styles/tokens.css`. No other color is used.
 - **Type:** [Allo](https://allo.joshpuckett.me) by Josh Puckett (SIL OFL 1.1), the Regular, Bold and Black static fonts the Figma styles use, served from `public/fonts/allo` with the license. The stage scales one composition unit with the viewport so that at 1366 px wide it matches the Figma text styles.
-- **Artwork:** sweets, signatures and Ramiro are the official components exported as SVG with their paths untouched (`public/art`). The lettering is always the vector asset, never set as text.
+- **Artwork:** sweets, signatures and Ramiro are drawn in `scripts/brand` and `src/art/ramiro/draw` and written to `public/art`; the Figma components hold the same paths. The lettering is always the vector asset, never set as text.
 - **Surfaces:** each game has its own plane (ojos lilac, bancada moss, cartas butter); the lobby is guava like the poster; the result is the one ink screen.
 - **Scenes:** every game happens in an illustrated room built from flat shapes: ojos in a pastry shop vitrine, la bancada in a kitchen with an island whose top is the composition area, the cards on an easel on a kitchen counter, and the result on Ramiro's stage. Depth comes from drawn surfaces, flat shadows and overlaps, never from CSS effects. Inside scenes nothing is outlined in ink, like the masters; ink outlines mean feedback. All scenery is a provisional complement, see [docs/art-direction.md](docs/art-direction.md).
 
@@ -51,7 +51,7 @@ Four languages: español, português, english and français. Each phone chooses 
 
 ## motion
 
-Motion follows the illustration: Ramiro is the official drawing bent point by point by a rig in code (hair, moustache, earring and apron hanging on springs, a head and arms that act, eyes that glance and blink, a repertoire of comic beats per scene) and is exactly the master at rest, scene objects react on their own (a ticket swings on its rail, covers lift before they drop), and Allo moves on its own axes (weight and roundness) in the countdown, Ramiro's words, the scores and the winner's name. Everything has a still equivalent with reduced motion. See [docs/motion.md](docs/motion.md) for the references examined frame by frame and the decisions.
+Motion follows the illustration: Ramiro is one drawing whose pose is a set of numbers, driven in code (hair, moustache, earring and apron hanging on springs, a head and arms that act, eyes that glance and blink, a repertoire of comic beats per scene), scene objects react on their own (a ticket swings on its rail, covers lift before they drop), and Allo moves on its own axes (weight and roundness) in the countdown, Ramiro's words, the scores and the winner's name. Everything has a still equivalent with reduced motion. See [docs/motion.md](docs/motion.md) for the references examined frame by frame and the decisions.
 
 ## development
 

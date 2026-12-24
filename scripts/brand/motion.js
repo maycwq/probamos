@@ -36,7 +36,7 @@ const KEYS=[
  [5.72,P.reveal,0,blink([1.05],(t,q)=>t>.3?{hr:q.hr+Math.sin(t*1.6)*1.5}:{})],                           // and rises, dignity intact
  [7.7,P.reveal,{hr:-6,hx:-26,lidN:.2,lidF:.2,px:.75,lean:.9,sweet:1}], // checks who listens
  [8.1,P.lorota,0,blink([.8,2.1],lorota)],
- [11.2,P.lorota,{hr:-14,hy:40,lean:-1,sh:9,lidN:.9,lidF:.9,open:0,nw:[1120,1100],fw:[620,1130]}], // breath before the bow
+ [11.2,P.lorota,{hr:-14,hy:40,lean:-1,sh:9,lidN:.9,lidF:.9,open:0,nw:[1150,1010],fw:[660,1000]}], // breath before the bow
  [11.5,P.galeria,0,(t,q)=>({hr:q.hr+Math.sin(t*2.6)*3,nr:q.nr+Math.sin(t*9)*5,fr:q.fr+Math.sin(t*9+1)*5,lidF:t>.7&&t<1.9?.05:.95})],
  [13.9,P.nadieMira,0,blink([1.2],(t,q)=>t>.5?twirl(t,q):{})],[16,P.nadieMira,0,twirl]];
 let act;const acting=t=>{act=act||timeline(KEYS,16);return ramiro(act(t),{shadow:'#8f2446'})};

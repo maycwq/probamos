@@ -14,9 +14,9 @@ export const INK = {
   skin: '#ffb9a6', turn: '#f39488', crease: '#c4655c', lid: '#fba494', inside: '#a3514d',
   nose: '#f77489', noseLight: '#ffa5b0', lip: '#e8485f', mouth: '#5a1230', white: '#fffaf2',
   gold: '#f6b22d', gold2: '#cf831f',
-  cream: '#ffe8cb', far: '#f8d6b2', roll: '#fff4e2', fold: '#cf9270',
+  cream: '#ffe8cb', roll: '#fff4e2', fold: '#cf9270',
   olive: '#5d6441', olive2: '#454c33', olive3: '#757d55', pink: '#f77489',
-  sock: '#fcba5b', sock2: '#e0953a', plum: '#662e51', plum2: '#4d1c3f', shoe: '#351e30',
+  sock: '#fcba5b', plum: '#662e51', plum2: '#4d1c3f', shoe: '#351e30',
 } as const;
 
 export type XY = readonly [number, number];
@@ -34,7 +34,7 @@ export interface Pose {
   brN: number; brF: number; brNt: number; brFt: number;
   // mouth and the two tips of the moustache
   open: number; smile: number; mw: number; stN: number; stF: number;
-  // near arm: elbow, wrist, hand, its turn and size (negative mirrors it), drawn over the head, outlined where skin meets skin
+  // near arm: elbow, wrist, hand, its turn and size (negative mirrors it), drawn over the head (1) or behind the back (-1), outlined where skin meets skin
   ne: XY; nw: XY; nh: HandName; nr: number; nz: number; nf: number; no: number;
   // far arm; fb: behind the head
   fe: XY; fw: XY; fh: HandName; fr: number; fz: number; fo: number; fb: number;
@@ -58,7 +58,7 @@ export const REST: Pose = {
   ne: [1262, 1130], nw: [1096, 1206], nh: 'fist2', nr: 14, nz: 1, nf: 0, no: 0,
   fe: [360, 1040], fw: [232, 850], fh: 'invite', fr: 0, fz: 1, fo: 0, fb: 0,
   sweet: 0, sr: -4,
-  lf: [560, 1840, 0], rf: [930, 1840, 0],
+  lf: [560, 1840, 0], rf: [1000, 1840, 0],
   bx: 0, by: 0, bd: 0, burst: 0,
   tail: 0, ear: 0,
 };
@@ -119,24 +119,51 @@ function tube(s: XY, e: XY, c: XY, r: readonly [number, number, number, number],
   return { d: [add(s, a, -r[0] * 0.55), ...outer, ...(side > 0 ? end : [...end].reverse()), ...inner], out, side, a, u, n, v };
 }
 
-function arm(out: Shape[], part: string, s: XY, q: { e: XY; w: XY; hand: HandName; turn: number; size: number; far: boolean; rim: number }) {
-  const { e, w } = q;
+/** His bones: shoulder to elbow, elbow to wrist. No pose makes an arm longer than this. */
+const UPPER = 226;
+const FORE = 236;
+
+/**
+ * A pose says where the hand goes and to which side the elbow points; the bones say the rest.
+ * An elbow nearer than they allow is one that points at us.
+ */
+export function bones(s: XY, e: XY, w: XY): readonly [XY, XY] {
+  const d = Math.hypot(w[0] - s[0], w[1] - s[1]) || 1;
+  const u = unit(w[0] - s[0], w[1] - s[1]);
+  const n: XY = [-u[1], u[0]];
+  const far = Math.min(d, (UPPER + FORE) * 0.985);
+  const along = (UPPER * UPPER - FORE * FORE + far * far) / (2 * far);
+  const most = Math.sqrt(Math.max(0, UPPER * UPPER - along * along));
+  const want = (e[0] - s[0]) * n[0] + (e[1] - s[1]) * n[1];
+  const h = clamp(want, -most, most);
+  // a hand passing close to its shoulder would spin the elbow around: there the elbow goes where it was told
+  const o = unit(e[0] - s[0], e[1] - s[1]);
+  const k = clamp(1 - d / 170);
+  const at = (i: 0 | 1) => (s[i] + u[i] * along + n[i] * h) * (1 - k) + (s[i] + o[i] * UPPER) * k;
+  return [[at(0), at(1)], [s[0] + u[0] * far, s[1] + u[1] * far]];
+}
+
+function arm(out: Shape[], part: string, s: XY, q: { e: XY; w: XY; hand: HandName; turn: number; size: number; rim: number; over: boolean }) {
+  const [e, w] = bones(s, q.e, q.w);
   const u = unit(w[0] - e[0], w[1] - e[1]);
   const v: XY = [-u[1], u[0]];
   const reach = Math.hypot(w[0] - e[0], w[1] - e[1]);
   const c: XY = [e[0] + u[0] * Math.min(92, reach * 0.42), e[1] + u[1] * Math.min(92, reach * 0.42)];
-  const cloth = q.far ? INK.far : INK.cream;
-  const R = 88;
-  const T = tube(s, e, c, [104, 128, 126, R], [add(c, v, R, u, -4), add(c, v, 0, u, 30), add(c, v, -R, u, -4)]);
-  out.push({ part, d: shape(T.d), fill: cloth });
-  // folds: the bands of cloth pushed up the arm, and the crease of the elbow
+  const R = 92;
+  const T = tube(s, e, c, [104, 110, 114, R], [add(c, v, R, u, -4), add(c, v, 0, u, 30), add(c, v, -R, u, -4)]);
+  out.push({ part, d: shape(T.d), fill: INK.cream });
+  // folds: rings of cloth pushed up the arm, and the crease inside the elbow
   const { side, a, n } = T;
   const mid = (t: number): XY => [s[0] + (e[0] - s[0]) * t, s[1] + (e[1] - s[1]) * t];
-  const m = mid(0.74);
-  out.push({ part, d: brush([add(m, n, side * 122, a, 6), add(m, n, side * 62, a, -34), add(m, n, -side * 18, a, -38)], [2, 13, 2]), fill: INK.fold });
-  out.push({ part, d: brush([add(c, v, side * 94, u, -26), add(c, v, side * 40, u, -52), add(c, v, -side * 34, u, -46)], [2, 14, 2]), fill: INK.fold });
-  const i = add(e, T.out, -44);
-  out.push({ part, d: brush([i, add([i.x, i.y], n, side * 34, a, -30), add([i.x, i.y], n, side * 74, a, -40)], [2, 10, 2]), fill: INK.fold });
+  const m = mid(0.72);
+  out.push({ part, d: brush([add(m, n, side * 106, a, 10), add(m, n, side * 58, a, -22), add(m, n, -side * 8, a, -30)], [2, 10, 2]), fill: INK.fold });
+  out.push({ part, d: brush([add(c, v, side * 100, u, -30), add(c, v, side * 44, u, -52), add(c, v, -side * 30, u, -48)], [2, 11, 2]), fill: INK.fold });
+  // where the arm passes in front of him, the edge it draws on his shirt
+  if (q.over) {
+    const h = mid(0.12);
+    const k = mid(0.6);
+    out.push({ part, d: brush([add(h, n, -side * 84), add(mid(0.36), n, -side * 101), add(k, n, -side * 100)], [2, 8, 2]), fill: INK.fold });
+  }
   // the rolled cuff, open: its lip, the dark inside, the forearm coming out of it
   const ell = (rx: number, ry: number, k: number): Pt[] => {
     const o: XY = [c[0] + u[0] * k, c[1] + u[1] * k];
@@ -144,13 +171,14 @@ function arm(out: Shape[], part: string, s: XY, q: { e: XY; w: XY; hand: HandNam
   };
   out.push({ part, d: shape(ell(R + 7, 32, 4)), fill: INK.roll });
   out.push({ part, d: shape(ell(R - 9, 22, 7)), fill: INK.inside });
+  const cut = out.length;
   const H = HANDS[q.hand];
   const k = Math.abs(q.size) * 0.94;
   const hw = ((H.m[1] - H.m[0]) / 2) * k;
   const up = v[1] > 0 ? -1 : 1; // the light comes from above: the dark of the cuff shows below the arm
   const b: XY = [c[0] + v[0] * 9 * up, c[1] + v[1] * 9 * up];
   const L = Math.hypot(w[0] - b[0], w[1] - b[1]);
-  const fat = Math.max(62, Math.min(70, hw * 1.05));
+  const fat = Math.max(60, Math.min(68, hw * 1.05));
   const wr = hw;
   const deg = (Math.atan2(u[1], u[0]) * 180) / Math.PI + 90 + q.turn;
   const t = `translate(${f(w[0])} ${f(w[1])}) rotate(${f(deg)}) scale(${f(Math.sign(q.size) * k * 100) / 100} ${f(k * 100) / 100}) translate(${f(-(H.m[0] + H.m[1]) / 2)} 0)`;
@@ -167,29 +195,32 @@ function arm(out: Shape[], part: string, s: XY, q: { e: XY; w: XY; hand: HandNam
   out.push({ part: `${part}-hand`, d: H.s, fill: INK.skin, m: t, rule: 'evenodd' });
   if (H.d) out.push({ part: `${part}-hand`, d: H.d, fill: INK.turn, m: t });
   if (H.c) out.push({ part: `${part}-hand`, d: H.c, fill: INK.crease, m: t, rule: 'evenodd' });
-  return { deg, k, H };
+  return { deg, k, H, w, cut };
 }
 
-function leg(out: Shape[], part: string, h: XY, foot: Foot, near: boolean, sink: number) {
+const SHOE = '-226,-8r9 -160,-42 -98,-78 -64,-106c -52,-78 -22,-62 20,-66 56,-94c 72,-62 76,-30 70,0r5 12,5r4 4,-8 -22,-6 -72,4 -150,7';
+
+/** The far foot points left, the near one right: he stands like someone about to bow. (A lifted foot hangs from its own shin.) */
+function leg(out: Shape[], part: string, h: XY, foot: Foot, near: boolean, shade: string) {
   const [x, y, r] = foot;
-  const ank = rot(8, -112, r);
+  const to = near && foot.length === 3 ? -1 : 1;
+  const ank = rot(to * 6, -112, r);
   const a: XY = [x + ank[0], y + ank[1]];
-  const k: XY = foot.length === 5 ? [foot[3], foot[4]] : [h[0] * 0.55 + a[0] * 0.45 - 6 - Math.max(0, sink) * (near ? 0.35 : 0.6), (h[1] + a[1]) / 2];
+  const k: XY = foot.length === 5 ? [foot[3], foot[4]] : [(h[0] + a[0]) / 2, (h[1] + a[1]) / 2];
   const u = unit(a[0] - k[0], a[1] - k[1]);
   const v: XY = [-u[1], u[0]];
   const reach = Math.hypot(a[0] - k[0], a[1] - k[1]);
-  const c: XY = [k[0] + u[0] * (reach - 34), k[1] + u[1] * (reach - 34)];
-  out.push({ part, d: brush([add(c, u, -24), add(a, u, -4), p(a[0] + rot(2, 42, r)[0], a[1] + rot(2, 42, r)[1])], [70, 58, 56]), fill: near ? INK.sock : INK.sock2 });
-  out.push({ part, d: shape('-182,-7r9 -132,-36 -74,-60 -38,-96 4,-86 44,-94r8 62,-62 64,-30 56,0r5 18,0r4 12,-17 -22,-13 -58,0r6 -122,5'), fill: INK.shoe, m: `translate(${f(x)} ${f(y)}) rotate(${f(r)})` });
-  const end = [{ ...add(c, v, 74, u, -2), r: 10 }, add(c, v, 0, u, 12), { ...add(c, v, -74, u, -2), r: 10 }];
-  if (foot.length === 3) {
-    // standing: one long line from the hip, a little full at the knee
-    const s = near ? 1 : 0.94;
-    out.push({ part, d: shape([p(h[0] - 126 * s, h[1], true), add(k, v, 100 * s, u, 6), ...end, add(k, v, -98 * s, u, 0), p(h[0] + 124 * s, h[1], true)]), fill: near ? INK.plum : INK.plum2 });
-    return;
-  }
-  const T = tube(h, k, c, [122, 112, 96, 74], end);
-  out.push({ part, d: shape(T.d), fill: near ? INK.plum : INK.plum2 });
+  const c: XY = [k[0] + u[0] * (reach - 26), k[1] + u[1] * (reach - 26)];
+  const in_ = rot(to * 2, 60, r);
+  out.push({ part, d: brush([add(c, u, -24), add(a, u, 4), p(a[0] + in_[0], a[1] + in_[1])], [106, 98, 104]), fill: INK.sock });
+  out.push({ part, d: shape(SHOE), fill: INK.shoe, m: `translate(${f(x)} ${f(y)}) rotate(${f(r)}) scale(${to} 1)` });
+  const end = [{ ...add(c, v, 80, u, 0), c: true, r: 9 }, add(c, v, 0, u, 10), { ...add(c, v, -80, u, 0), c: true, r: 9 }];
+  const d = shape(foot.length === 3
+    // standing: one long tapering line from the hip to the hem
+    ? [p(h[0] - 138, h[1], true), add(k, v, 114, u, 0), ...end, add(k, v, -114, u, 0), p(h[0] + 138, h[1], true)]
+    : tube(h, k, c, [132, 124, 104, 80], end).d);
+  out.push({ part, d, fill: INK.plum });
+  out.push({ part, d: shade, fill: INK.plum2, clip: d });
 }
 
 function head(q: Pose, tf: string): { back: Shape[]; front: Shape[] } {
@@ -329,6 +360,8 @@ function hem(a: XY, b: XY, sag: number, n: number): Pt[] {
 }
 
 const HIP = 1420;
+/** The head against the body: three of them make him, hair included. */
+const HEAD = 0.57;
 
 export interface Placed {
   shapes: Shape[];
@@ -355,8 +388,8 @@ export function spine(q: Pose): (x: number, y: number) => XY {
     return [X, Y + q.sink];
   };
 }
-const FAR: XY = [600, 916];
-const NEAR: XY = [996, 912];
+const FAR: XY = [622, 806];
+const NEAR: XY = [1030, 800];
 /** Where the arms leave the body: far and near. */
 export function shoulders(q: Pose): readonly [XY, XY] {
   const W = spine(q);
@@ -377,17 +410,17 @@ export function figure(over: Partial<Pose> = {}, opt: { shadow?: string } = {}):
   const T = (src: string | readonly Pt[], tail = 0): Pt[] =>
     (typeof src === 'string' ? points(src) : src).map((t) => {
       const v = W(t.x, t.y);
-      const k = tail ? clamp((t.y - 1130) / 260) : 0;
+      const k = tail ? clamp((t.y - 1060) / 300) : 0;
       return { ...t, x: v[0] - (t.x < 620 && t.y < HIP - 40 ? b * 0.8 : 0) + k * k * tail, y: v[1] - (t.y < 1100 ? b * 0.5 : 0) };
     });
   const out: Shape[] = [];
   const S = (part: string, d: string, fill: string) => out.push({ part, d, fill });
 
-  const hb = W(790, 770);
+  const hb = W(925, 712);
   const hx = hb[0] + q.hx;
-  const hy = hb[1] - 18 + q.hy - b * 0.6;
+  const hy = hb[1] - 14 + q.hy - b * 0.6;
   const tilt = q.hr + q.lean * 4 + q.sh * 0.3;
-  const H = head(q, `translate(${f(hx)} ${f(hy)}) rotate(${f(tilt)}) scale(.67) translate(-600 -925)`);
+  const H = head(q, `translate(${f(hx)} ${f(hy)}) rotate(${f(tilt)}) scale(${HEAD}) translate(-600 -925)`);
 
   if (opt.shadow) S('shadow', oval((q.lf[0] + q.rf[0]) / 2 - 20, 1846, 330 + Math.abs(q.rf[0] - q.lf[0]) * 0.3, 20), opt.shadow);
   if (q.burst > 0.02) {
@@ -403,58 +436,59 @@ export function figure(over: Partial<Pose> = {}, opt: { shadow?: string } = {}):
   }
   // the apron's bow, behind: a loop and two tails
   const tl = q.tail * 40;
-  S('bow', shape(T('1006,1140c 1070,1076 1150,1052 1204,1070 1222,1110 1186,1146 1110,1160 1030,1164c', tl * 0.6)), INK.olive);
-  S('bow', shape(T('1030,1146c 1080,1112 1130,1098 1168,1102 1130,1128 1086,1144', tl * 0.6)), INK.olive2);
-  S('bow', shape(T('1010,1150c 1106,1176 1180,1240 1226,1330r6 1178,1318c 1152,1366r6 1108,1280 1052,1212 1000,1184c', tl)), INK.olive);
-  S('bow', shape(T('1000,1160c 1054,1212 1092,1296 1104,1392r6 1062,1366c 1022,1400r6 1012,1300 1002,1230 984,1180c', tl * 0.8)), INK.olive2);
-  leg(out, 'leg-far', [626 + q.hip * 50, HIP - 10 + q.sink], q.lf, false, q.sink);
-  leg(out, 'leg-near', [886 + q.hip * 50, HIP - 14 + q.sink], q.rf, true, q.sink);
+  S('bow', shape(T('1070,1068c 1130,1030 1200,1012 1264,1030 1286,1064 1262,1100 1238,1128r8 1170,1108 1100,1092c', tl * 0.6)), INK.olive);
+  S('bow', shape(T('1074,1078c 1150,1130 1210,1230 1244,1318r6 1158,1382r6 1140,1280 1106,1180 1070,1110c', tl)), INK.olive);
+  S('bow', shape(T('1066,1090c 1104,1190 1126,1290 1132,1400r6 1090,1414r6 1086,1300 1076,1200 1056,1120c', tl * 0.8)), INK.olive2);
+  const edge = T(hem([420, 1398], [1116, 1452], 62, 13));
+  const shade = shape([...T('380,1300c'), ...edge.filter((t) => t.c).map((t) => p(t.x, t.y + 44)), ...T('1160,1300c')]);
+  leg(out, 'leg-far', [604 + q.hip * 50, HIP - 30 + q.sink], q.lf, false, shade);
+  leg(out, 'leg-near', [936 + q.hip * 50, HIP - 20 + q.sink], q.rf, true, shade);
   out.push(...H.back);
 
   const farArm: Shape[] = [];
-  const A = arm(farArm, 'arm-far', W(...FAR), { e: q.fe, w: q.fw, hand: q.fh, turn: q.fr, size: q.fz, far: true, rim: q.fo });
+  const A = arm(farArm, 'arm-far', W(...FAR), { e: q.fe, w: q.fw, hand: q.fh, turn: q.fr, size: q.fz, rim: q.fo, over: !q.fb });
   const sweet: Shape[] = [];
   if (q.sweet) {
     const at = SEAT[q.fh] ?? [0, -120];
     const mid = (A.H.m[0] + A.H.m[1]) / 2;
     const o = rot((at[0] - mid) * A.k * Math.sign(q.fz || 1), at[1] * A.k, A.deg);
-    const m = `translate(${f(q.fw[0] + o[0])} ${f(q.fw[1] + o[1])}) rotate(${f(q.sr)}) scale(${f(q.sweet * 100) / 100})`;
+    const m = `translate(${f(A.w[0] + o[0])} ${f(A.w[1] + o[1])}) rotate(${f(q.sr)}) scale(${f(q.sweet * 100) / 100})`;
     for (const s of ALFAJOR) sweet.push({ part: 'alfajor', d: s.d, fill: s.fill, m });
   }
   if (q.fb) out.push(...farArm, ...sweet);
 
-  // shirt
-  S('shirt', shape(T('612,820c 520,872 436,980 410,1110 430,1250 520,1300 760,1320 930,1290 1014,1180 1036,1060 1044,960 1002,852c 900,790 720,780')), INK.cream);
-  // apron: the skirt over the belly, the bib, the straps
-  S('apron', shape([...T('424,1104c 366,1180 334,1286 340,1392'), ...T(hem([352, 1446], [1096, 1404], 62, 12)), ...T('1090,1300 1070,1190 1032,1104c 800,1170 600,1160')]), INK.olive);
-  S('apron', shape(T('420,1112c 446,1052 496,990 540,936 576,870 628,806c 676,820c 634,876 612,948c 660,992 770,1006 872,968c 884,920 896,866 888,806c 940,796c 950,850 938,910 926,944 980,1000 1012,1050 1032,1118c 860,1180 600,1180')), INK.olive);
-  S('apron', brush(T('968,1190 1016,1270 1034,1350 1036,1430'), [2, 16, 18, 2]), INK.olive2);
-  S('apron', brush(T('424,1210 388,1290 384,1370'), [2, 13, 2]), INK.olive3);
-  S('shirt', oval(...W(744, 930), 12, 13), INK.plum);
-  S('shirt', oval(...W(748, 974), 12, 13), INK.plum);
-  // the waistcloth goes around him; the striped towel hangs from it
-  S('waist', shape(T('428,1080c 590,1140 860,1142 1028,1076r8 1042,1104 1038,1130r8 860,1204 590,1206 404,1140c 410,1108')), INK.cream);
-  S('waist', brush(T('452,1128 620,1172 790,1176'), [2, 9, 2]), INK.fold);
-  const tw = q.tail * 26;
-  S('towel', shape(T('804,1150c 940,1134c 962,1230 950,1330 972,1412r6 910,1434 854,1420 808,1436r6 782,1330 808,1240', tw)), INK.cream);
-  S('towel', shape(T('804,1150c 848,1145c 856,1240 830,1330 852,1423c 808,1436r6 782,1330 808,1240', tw)), INK.pink);
-  S('towel', shape(T('886,1141c 914,1138c 936,1236 918,1330 938,1426c 906,1430c 886,1330 904,1236', tw)), INK.pink);
-  S('towel', brush(T('818,1186 880,1190 938,1172'), [2, 10, 2]), INK.fold);
-  S('apron', oval(...W(578, 948), 21, 21), INK.gold);
-  S('apron', oval(...W(904, 946), 21, 21), INK.gold);
+  const near: Shape[] = [];
+  const N = arm(near, 'arm-near', W(...NEAR), { e: q.ne, w: q.nw, hand: q.nh, turn: q.nr, size: q.nz, rim: q.no, over: q.nf >= 0 });
+  if (q.nf < 0) out.push(...near);
+  // the trunk, shoulders to waist
+  S('shirt', shape(T('800,704c 712,702 630,706 566,750 536,840 530,940 548,1060c 1086,1060c 1104,980 1112,880 1096,770 1050,706 980,698c')), INK.cream);
   // neck and collar
   const nk = (dx: number, dy: number): Pt => p(hx + dx, hy + dy, true);
-  S('neck', shape([nk(-86, -90), nk(76, -196), ...T('912,806c 810,872 690,862 654,806c')]), INK.turn);
-  S('collar', shape(T('634,806c 720,868 850,862 936,792c 944,824 860,884 730,896 622,836c')), INK.far);
-  S('collar', shape(T('662,770c 634,798 616,838r12 656,872 704,888r12 726,866 742,842c 704,812')), INK.white);
-  S('collar', shape(T('906,754c 866,806 800,838 728,846c 752,874 784,888r12 850,872 910,842 952,806r12 934,776')), INK.white);
+  S('neck', shape([nk(-96, -40), nk(62, -130), ...T('984,716c 940,770 850,772 806,722c')]), INK.turn);
+  S('collar', shape(T('792,704c 770,730 760,766r10 806,790 846,800r10 868,776 878,750c 840,742 812,726')), INK.white);
+  S('collar', shape(T('990,690c 962,730 920,748 872,750c 892,778 918,798r10 968,780 1010,750 1030,722r10 1014,700')), INK.white);
+  S('shirt', oval(...W(864, 836), 12, 13), INK.plum);
+  // apron: one belly from the waist to the hem, then the bib and its two straps
+  S('apron', shape([...T('534,990c 456,1080 404,1200 402,1310'), ...edge, ...T('1112,1300 1104,1130 1090,1000c 960,1030 700,1030')]), INK.olive);
+  S('apron', shape(T('700,716c 696,790 662,880 610,950 534,1006c 640,1030 960,1034 1092,1016c 1096,930 1084,830 1040,718c 992,704c 1008,760 1010,812 1000,866c 920,884 830,882 764,858c 760,810 756,760 758,706c')), INK.olive);
+  // the cloth tied over it: across the waist, then down around the belly
+  S('waist', shape(T('532,1000c 690,1020 920,1026 1091,1010c 1098,1060 1100,1120c 1000,1150 880,1160 740,1196 600,1250 500,1320 424,1398c 406,1360 403,1300c 450,1216 560,1160 690,1126 756,1096 770,1064 730,1036 640,1016')), INK.cream);
+  S('apron', brush(T('1078,1170 1092,1260 1090,1390'), [2, 13, 2]), INK.olive2);
+  const tw = q.tail * 26;
+  S('towel', shape(T('980,1022c 1086,1018c 1100,1110 1108,1220 1112,1316r6 1060,1334 1020,1332r6 1000,1200', tw)), INK.cream);
+  S('towel', shape(T('994,1022c 1036,1021c 1044,1110 1024,1180 1050,1250 1064,1333c 1020,1334r4 1004,1260 976,1190 992,1110', tw)), INK.pink);
+  S('towel', shape(T('898,1024c 990,1023c 992,1110 972,1200 1004,1300 1018,1402r6 950,1410 880,1386 806,1348r6 856,1240 884,1130', tw)), INK.cream);
+  S('towel', shape(T('898,1024c 944,1024c 950,1100 914,1170 916,1250 900,1330 884,1392c 846,1374 806,1348r6 856,1240 884,1130', tw)), INK.pink);
+  S('towel', brush(T('1006,1150 1002,1250 1016,1360', tw), [2, 7, 2]), INK.fold);
+  S('apron', oval(...W(726, 868), 22, 22), INK.gold);
+  S('apron', oval(...W(1046, 866), 22, 22), INK.gold);
 
-  const near: Shape[] = [];
-  arm(near, 'arm-near', W(...NEAR), { e: q.ne, w: q.nw, hand: q.nh, turn: q.nr, size: q.nz, far: false, rim: q.no });
-  if (!q.nf) out.push(...near);
+  // in front of him: the sleeves pass under the beard, and only a hand that touches his face goes over it
+  if (!q.fb) out.push(...(q.fo ? farArm.slice(0, A.cut) : [...farArm, ...sweet]));
+  if (q.nf >= 0) out.push(...(q.nf ? near.slice(0, N.cut) : near));
   out.push(...H.front);
-  if (!q.fb) out.push(...farArm, ...sweet);
-  if (q.nf) out.push(...near);
+  if (!q.fb && q.fo) out.push(...farArm.slice(A.cut), ...sweet);
+  if (q.nf > 0) out.push(...near.slice(N.cut));
   return { shapes: out, head: [hx, hy], tilt };
 }
 
