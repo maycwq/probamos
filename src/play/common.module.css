@@ -78,9 +78,6 @@
   letter-spacing: -0.015em;
 }
 
-.stampTitle::first-letter {
-  text-transform: lowercase;
-}
 
 .stampMeta {
   font: 400 15px/1.45 var(--font);
@@ -115,9 +112,6 @@
   text-wrap: balance;
 }
 
-.verdictTitle::first-letter {
-  text-transform: lowercase;
-}
 
 .points {
   font: 900 clamp(48px, 15vw, 64px) / 1 var(--font);
@@ -148,3 +142,5 @@
     animation: none;
   }
 }
+
+.verdict[data-partial] { background: var(--cream); border-inline-start: 6px solid var(--plum); }

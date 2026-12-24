@@ -1,7 +1,232 @@
+/* The command across the page; under it the clock on the left and the order ticket on the right: the reference never leaves sight. */
 .top {
   display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  align-items: start;
+  gap: var(--space-8) var(--space-12);
+}
+
+.title {
+  grid-column: 1 / -1;
+}
+
+.order {
+  display: grid;
   gap: var(--space-8);
-  font-size: 18px;
+  font-size: 17px;
+}
+
+/* The comanda: cream paper hanging from a gold clip, the reference composition on it. */
+.ticket {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 18px 10px 12px;
+  border: none;
+  border-radius: 8px;
+  background: var(--cream);
+  box-shadow:
+    inset 0 0 0 2px color-mix(in srgb, var(--ink) 12%, transparent),
+    0 6px 0 var(--scene-cream-3);
+  color: var(--ink);
+  text-align: left;
+  transform: rotate(1.2deg);
+  transform-origin: 50% 0;
+}
+
+/* Backwards only: once it has swung in, the ticket's own transform takes over, so it can answer the pointer. */
+.ticket[data-arrived] {
+  animation: swing 620ms var(--ease-out) backwards;
+}
+
+.ticket {
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 460ms var(--ease-spring);
+}
+
+/* It hangs from its clip: the pointer sets it swinging the other way, a press pulls it straight down. */
+@media (hover: hover) {
+  .ticket:hover:not(:disabled) {
+    transform: rotate(-1.4deg);
+  }
+}
+
+.ticket:focus-visible:not(:disabled) {
+  transform: rotate(-1.4deg);
+}
+
+.ticket:active:not(:disabled) {
+  transform: translateY(3px) rotate(0deg);
+  transition-duration: 90ms;
+}
+
+.ticket:disabled {
+  cursor: default;
+}
+
+.clip {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  width: 40px;
+  height: 18px;
+  margin-left: -20px;
+  border-radius: 6px;
+  background: var(--scene-gold-1);
+  box-shadow: inset 0 -5px 0 var(--scene-gold-2);
+}
+
+.ticketTitle {
+  font: 900 13px/1 var(--font);
+  letter-spacing: 0.02em;
+}
+
+/* Perforation under the title, as on the stage's ticket. */
+.ticketTitle::after {
+  content: '';
+  display: block;
+  height: 4px;
+  margin-top: 6px;
+  background: radial-gradient(circle, var(--scene-cream-3) 1.6px, transparent 2px) 0 0 / 10px 4px repeat-x;
+}
+
+.ticketPlate {
+  --rim: 4px;
+  width: 100%;
+  background: var(--scene-cream-2);
+}
+
+.ticketWait {
+  display: block;
+  width: 100%;
+  border-radius: 7% / 10.5%;
+  background: repeating-linear-gradient(-45deg, var(--scene-cream-2) 0 8px, var(--scene-cream-1) 8px 16px);
+}
+
+.zoomMark {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  width: 22px;
+  height: 22px;
+}
+
+.zoomMark svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.zoomPlate {
+  --rim: 8px;
+  width: 100%;
+  margin-bottom: var(--space-12);
+}
+
+@keyframes swing {
+  0% {
+    transform: translateY(-24px) rotate(-7deg);
+    opacity: 0;
+  }
+  45% {
+    transform: rotate(4deg);
+    opacity: 1;
+  }
+  75% {
+    transform: rotate(-0.4deg);
+  }
+  100% {
+    transform: rotate(1.2deg);
+  }
+}
+
+/* Reveal: the order and each attempt hang as tickets, two by two. */
+.tickets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-24) var(--space-12);
+  margin: 0;
+  padding: 12px 0 0;
+  list-style: none;
+}
+
+.card {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 16px 8px 10px;
+  border-radius: 8px;
+  background: var(--cream);
+  box-shadow:
+    inset 0 0 0 2px color-mix(in srgb, var(--ink) 12%, transparent),
+    0 6px 0 var(--scene-cream-3);
+  transform: rotate(var(--tilt, -0.8deg));
+  transform-origin: 50% 0;
+  animation: swing-card 560ms var(--ease-out) calc(var(--k) * 140ms) both;
+}
+
+.card:nth-child(2n) {
+  --tilt: 1deg;
+}
+
+.card[data-order] {
+  background: var(--scene-butter-light);
+}
+
+/* Your own ticket carries an ink frame: the one outline that says "yours". */
+.card[data-you] {
+  box-shadow:
+    inset 0 0 0 3px var(--ink),
+    0 6px 0 var(--scene-cream-3);
+}
+
+.cardHead {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  min-height: 22px;
+}
+
+.cardHead > svg {
+  width: 22px;
+  height: 22px;
+}
+
+.cardName {
+  font: 900 14px/1.1 var(--font);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cardCount {
+  font: 900 14px/1 var(--font);
+  font-variant-numeric: tabular-nums;
+}
+
+.cardPlate {
+  --rim: 4px;
+  width: 100%;
+}
+
+@keyframes swing-card {
+  0% {
+    transform: translateY(-18px) rotate(-6deg);
+    opacity: 0;
+  }
+  55% {
+    transform: rotate(calc(var(--tilt, -0.8deg) * -2));
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(var(--tilt, -0.8deg));
+  }
 }
 
 .hint {
@@ -54,7 +279,8 @@
    No tray under the dishes: they stand on the worktop itself. */
 .board {
   position: relative;
-  width: 100%;
+  justify-self: center;
+  width: min(100%, max(240px, calc(var(--fit, 100vh) * var(--aspect))));
   touch-action: none;
 }
 
@@ -85,6 +311,23 @@
 .slot[data-target] {
   outline: 2px dashed var(--ink);
   outline-offset: -2px;
+}
+
+/* With a sweet in hand, the slot under the pointer draws the solid line it will get on the drop. */
+@media (hover: hover) {
+  .slot[data-target]:hover:not(:disabled) {
+    outline: 3px solid var(--ink);
+  }
+}
+
+/* A sweet on the worktop can be picked up again: the hand says so before the press. */
+.slot:not(:disabled):has(.piece) {
+  cursor: grab;
+}
+
+.board[data-dragging],
+.board[data-dragging] .slot {
+  cursor: grabbing;
 }
 
 .slot[data-over] {
@@ -175,6 +418,42 @@
   border: 2px solid transparent;
   background: transparent;
   touch-action: none;
+  cursor: grab;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 160ms linear,
+    border-color 160ms linear;
+}
+
+/* A sweet in the tray: the pointer lifts it a little out of its place, a press sets it back, ready to be carried. */
+.trayImg {
+  transition: transform 320ms var(--ease-spring);
+}
+
+@media (hover: hover) {
+  .trayPiece:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--butter) 45%, transparent);
+  }
+  .trayPiece:hover:not(:disabled) .trayImg {
+    transform: translateY(-4px);
+  }
+}
+
+.trayPiece:focus-visible .trayImg {
+  transform: translateY(-4px);
+}
+
+.trayPiece:active:not(:disabled) {
+  cursor: grabbing;
+}
+
+.trayPiece:active:not(:disabled) .trayImg {
+  transform: translateY(1px);
+  transition-duration: 80ms;
+}
+
+.trayPiece:disabled {
+  cursor: default;
 }
 
 .trayPiece[aria-pressed='true'] {
@@ -193,21 +472,24 @@
   pointer-events: none;
 }
 
+/* Undo beside the one action, so the bench keeps the height. */
 .tools {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-8);
+  margin-top: auto;
+  padding-top: var(--space-8);
 }
 
-.flowActions {
-  display: grid;
-  gap: var(--space-8);
-  padding: var(--space-8) 0 calc(var(--space-16) + env(safe-area-inset-bottom));
+.finish {
+  flex: 1 1 10ch;
 }
 
-/* On short phones the wall strip and the cabinet front, both drawings, give their
-   height to the dishes and the tray. */
-@media (max-height: 760px) {
+
+/* On all but the tallest phones the wall strip and the cabinet front, both drawings,
+   give their height to the dishes and the tray. */
+@media (max-height: 880px) {
   .wall,
   .front {
     display: none;
@@ -234,5 +516,23 @@
   .snap {
     animation: none;
     opacity: 0;
+  }
+
+  .ticket[data-arrived],
+  .card {
+    animation: none;
+  }
+
+  .ticket,
+  .trayImg {
+    transition: none;
+  }
+
+  .ticket:is(:hover, :focus-visible, :active):not(:disabled) {
+    transform: rotate(1.2deg);
+  }
+
+  .trayPiece:is(:hover, :focus-visible, :active):not(:disabled) .trayImg {
+    transform: none;
   }
 }

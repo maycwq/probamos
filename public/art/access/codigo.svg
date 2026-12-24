@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="200" viewBox="0 0 240 200" fill="none">
+  <!-- A room's ticket: five letter cells being filled in, and the link that brings it. -->
+  <path d="M110 13c52-6 104 18 116 66 12 50-20 104-76 111-56 7-118-12-132-62C4 82 56 19 110 13Z" fill="#FBC4CF"/>
+  <g transform="rotate(6 120 104)">
+    <path d="M52 68H200a12 12 0 0 1 12 12V100a10 10 0 0 0 0 20V140a12 12 0 0 1-12 12H52a12 12 0 0 1-12-12V120a10 10 0 0 0 0-20V80a12 12 0 0 1 12-12Z" fill="#B33258"/>
+    <path d="M46 62H194a12 12 0 0 1 12 12V94a10 10 0 0 0 0 20V134a12 12 0 0 1-12 12H46a12 12 0 0 1-12-12V114a10 10 0 0 0 0-20V74a12 12 0 0 1 12-12Z" fill="#FFF5E7" stroke="#351E30" stroke-width="3"/>
+    <path d="M73 70v68" stroke="#E88AA0" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="1 6"/>
+    <path transform="translate(54 104) scale(.085) translate(-256 -256)" d="M297.872 178.973C324.854 175.886 331.169 191.993 325.262 216.28C315.574 256.106 270.51 267.206 250.936 299.761C242.657 312.635 242.676 333.522 258.738 340.678C299.266 358.736 327.991 312.325 343.543 284.677C348.433 283.171 351.951 284.811 355.145 288.623C379.98 318.273 368.384 368.216 346.573 396.457C341.167 403.457 335.593 408.889 329.378 414.709C321.039 421.168 314.888 425.355 305.045 429.953C209.87 474.41 91.3518 393.041 166.819 289.035C182.921 266.844 208.068 255.046 232.397 243.581C251.652 234.507 278.664 223.05 285.921 200.752C290.081 188.974 285.151 184.166 297.872 178.973ZM285.857 70.1298C311.255 66.3808 334.895 83.9022 338.695 109.293C342.497 134.684 325.025 158.36 299.642 162.213C274.185 166.078 250.424 148.544 246.612 123.079C242.799 97.6139 260.384 73.8904 285.857 70.1298Z" fill="#351E30"/>
+    <rect x="88" y="74" width="44" height="5" rx="2.5" fill="#E88AA0"/>
+    <g stroke="#351E30" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M91 92v20M101 92l-9 10 9 10"/>
+      <path d="M123 92h-10v20h10M113 102h8"/>
+      <path d="M135 92l5 20 5-20"/>
+      <path d="M88 121h16M110 121h16M132 121h16M176 121h16" stroke-width="3"/>
+    </g>
+    <path d="M154 121h16" stroke="#F05A41" stroke-width="3" stroke-linecap="round"/>
+    <path d="M162 90v24" stroke="#F05A41" stroke-width="3" stroke-linecap="round"/>
+    <rect x="88" y="131" width="30" height="4" rx="2" fill="#E88AA0"/>
+  </g>
+  <circle cx="198" cy="56" r="19" fill="#F8D88F" stroke="#351E30" stroke-width="3"/>
+  <g transform="translate(198 56) rotate(-45)" stroke="#351E30" stroke-width="3">
+    <rect x="-12.5" y="-5" width="15" height="10" rx="5"/>
+    <rect x="-2.5" y="-5" width="15" height="10" rx="5"/>
+  </g>
+</svg>

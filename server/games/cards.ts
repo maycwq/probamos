@@ -1,3 +1,4 @@
+import { CARD_LINES } from '../content/card-lines.ts';
 import { normalizeGuess, sanitizeGuessInput } from '../../src/shared/guess.ts';
 import type { CardsAnswer, CardsPublic } from '../../src/shared/protocol.ts';
 import type { SeatIndex } from '../../src/shared/seats.ts';
@@ -18,7 +19,7 @@ export function createCardsEngine(catalog: CardContent[]): GameEngine {
   return {
     game: 'cards',
     acceptsDrafts: false,
-    entries: () => catalog.map(({ cardId, pool, status }) => ({ id: cardId, pool, status })),
+    entries: () => catalog.map(({ cardId, status }) => ({ id: cardId, pool: 'shared', status })),
 
     schedule(run, startAt, t) {
       run.startAt = startAt;
@@ -29,26 +30,31 @@ export function createCardsEngine(catalog: CardContent[]): GameEngine {
     answersOpenAt: (run) => run.startAt ?? Infinity,
 
     validate(_run, payload) {
-      const raw = (payload as Partial<CardsAnswer> | null)?.guess;
+      if (!payload || typeof payload !== 'object') return null;
+      if ('pass' in payload) {
+        return payload.pass === true && !('guess' in payload) ? { payload: { pass: true }, key: 'pass' } : null;
+      }
+      const raw = 'guess' in payload ? payload.guess : undefined;
       if (typeof raw !== 'string') return null;
       const guess = sanitizeGuessInput(raw).trim();
       if (!guess) return null;
-      return { payload: { guess }, key: guess };
+      return { payload: { guess }, key: `guess:${guess}` };
     },
 
     score(run, participantId) {
       const answer = run.answers.get(participantId)?.payload as CardsAnswer | undefined;
-      return answer && isAccepted(run.contentId, answer.guess) ? 1 : 0;
+      return answer && 'guess' in answer && isAccepted(run.contentId, answer.guess) ? 1 : 0;
     },
 
     revealLead: (t) => t.cardsFlip,
 
-    publicData(run, audience, seatOf): CardsPublic {
+    disclosures: () => [],
+
+    publicData(run, _now, seatOf): CardsPublic {
       const c = content(run.contentId);
       const data: CardsPublic = { game: 'cards', card: { cardId: c.cardId, lemmaEs: c.lemmaEs } };
-      // The stage decodes the illustration while preparing, so the flip never waits on the network.
-      if (audience === 'stage' && !run.closed && c.illustrationRef) data.illustrationPreload = c.illustrationRef;
-      // The back of the card and the answer list exist only after the window closes.
+      // The back of the card and the answer list exist only after the window closes, for
+      // every surface at once: the illustration loads during the flip.
       if (run.closed) {
         const acceptedBySeat: Partial<Record<SeatIndex, boolean>> = {};
         for (const pid of run.inPlay) {
@@ -57,7 +63,8 @@ export function createCardsEngine(catalog: CardContent[]): GameEngine {
         }
         data.reveal = {
           canonicalPt: c.canonicalPt,
-          illustration: { ref: c.illustrationRef, status: c.illustrationStatus },
+          illustration: { ref: c.illustrationRef, status: c.illustrationStatus, descriptionPt: c.semanticScope },
+          stageLine: CARD_LINES[c.lemmaEs],
           flipEndsAt: run.marks.flipEndsAt ?? 0,
           accepted: acceptedBySeat,
         };

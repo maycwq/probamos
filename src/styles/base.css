@@ -14,6 +14,8 @@ body {
   background: var(--surface-canvas);
   color: var(--text-default);
   font: var(--type-body);
+  /* Editorial copy shares a reading edge inside each scenic or functional block. */
+  text-align: start;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
@@ -44,6 +46,11 @@ img {
 :focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: 3px;
+}
+
+/* A heading takes focus when the screen changes, for screen readers; it is not a control, so no ring. */
+:is(h1, h2, main)[tabindex='-1']:focus {
+  outline: none;
 }
 
 .visually-hidden {

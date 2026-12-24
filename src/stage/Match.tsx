@@ -1,9 +1,8 @@
-import { ramiroLine } from '../i18n/ramiro.ts';
-import { Bubble } from '../ui/Speech.tsx';
-import type { CSSProperties } from 'react';
-import { useLang, useT } from '../i18n/lang.tsx';
+import { verdictVisible } from '../shared/reveal.ts';
+import { useRef, type CSSProperties } from 'react';
+import { listNames, useT } from '../i18n/lang.tsx';
 import type { Dict } from '../i18n/ui.ts';
-import { Ramiro } from '../art/Ramiro.tsx';
+import { RamiroRig } from '../art/ramiro/RamiroRig.tsx';
 import { GAME_SURFACE } from '../copy.ts';
 import type { SessionView } from '../shared/protocol.ts';
 import type { SeatIndex } from '../shared/seats.ts';
@@ -15,7 +14,7 @@ import styles from './Match.module.css';
 import { SeatRail } from './SeatRail.tsx';
 
 /** Points each seat earned in the challenge being revealed, once the reveal is visible. */
-export function revealedPoints(session: SessionView, now: number): Partial<Record<SeatIndex, number>> | undefined {
+export function revealedPoints(session: SessionView): Partial<Record<SeatIndex, number>> | undefined {
   const data = session.challenge?.data;
   if (session.phase !== 'reveal' || !data) return undefined;
   if (data.game === 'eyes' && data.reveal) {
@@ -25,7 +24,7 @@ export function revealedPoints(session: SessionView, now: number): Partial<Recor
   if (data.game === 'bancada' && data.reveal) {
     return Object.fromEntries(Object.entries(data.reveal.correctSlots).map(([seat, slots]) => [seat, slots?.length ?? 0]));
   }
-  if (data.game === 'cards' && data.reveal && now >= data.reveal.flipEndsAt) {
+  if (data.game === 'cards' && data.reveal) {
     return Object.fromEntries(Object.entries(data.reveal.accepted).map(([seat, ok]) => [seat, ok ? 1 : 0]));
   }
   return undefined;
@@ -48,16 +47,32 @@ function phaseLine(session: SessionView, now: number, d: Dict): { label: string;
   return { label: m.guess, endsAt: challenge.deadlineAt, total: t.cardsGuess };
 }
 
+/**
+ * Between two challenges the server prepares the next one in a blink: the scene
+ * stays instead of flashing the waiting room for one frame. Ramiro's waiting room
+ * appears only when the preparation really takes a while, or when there is no
+ * scene yet to keep.
+ */
+
+function useWaiting(session: SessionView, now: number) {
+  const since = useRef<{ at: number; hadScene: boolean } | null>(null);
+  const prev = useRef(session.phase);
+  if (session.phase !== 'preparing') since.current = null;
+  else if (!since.current) since.current = { at: now, hadScene: prev.current === 'reveal' || prev.current === 'active' };
+  prev.current = session.phase;
+  const s = since.current;
+  return !!s && (!s.hadScene || now - s.at > 900);
+}
+
 export function Match({ session, now }: { session: SessionView; now: number }) {
   const challenge = session.challenge;
   const game = session.game!;
   const t = useT();
-  const lang = useLang();
   const copy = t.games[game];
+  const waiting = useWaiting(session, now);
   if (!challenge) return null;
   const line = phaseLine(session, now, t);
   const leadIn = session.phase === 'active' && challenge.startAt && now < challenge.startAt ? Math.ceil((challenge.startAt - now) / 1000) : 0;
-  const waiting = session.phase === 'preparing';
 
   return (
     <section className={styles.match} data-surface={GAME_SURFACE[game]} aria-label={copy.name}>
@@ -85,10 +100,9 @@ export function Match({ session, now }: { session: SessionView; now: number }) {
         {!waiting && challenge.data.game === 'cards' && <CardsBoard session={session} now={now} />}
         {waiting && (
           <div className={styles.waiting}>
-            <Ramiro act="wait" className={styles.waitRamiro} />
-              <Bubble line={ramiroLine(lang, 'preparing')} tail="left" className={styles.waitBubble} delay={600} />
+            <RamiroRig act="wait" temper="calm" className={styles.waitRamiro} />
             <p className={styles.waitText}>
-              {session.stageLoading ? t.stage.match.stageLoading : t.stage.match.phonesLoading}
+              {t.stage.match.phonesLoading}
             </p>
           </div>
         )}
@@ -96,11 +110,15 @@ export function Match({ session, now }: { session: SessionView; now: number }) {
 
       {leadIn > 0 && (
         <div className={styles.leadIn} aria-live="assertive">
-          <span key={leadIn} className={styles.leadNumber}>{leadIn}</span>
+          <div className={styles.countdown} data-extra={challenge.tiebreak || undefined}>
+            {challenge.tiebreak && <span className={styles.extra}>{t.round.tiebreakOf(challenge.number, challenge.of)}</span>}
+            {challenge.tiebreak && <span>{t.outcome.tiebreakBetween(listNames(session.seats.filter(s => s.inPlay).map(s => s.nickname), t))}</span>}
+            <span key={leadIn} className={styles.leadNumber}>{leadIn}</span>
+          </div>
         </div>
       )}
 
-      <SeatRail session={session} mode="match" points={revealedPoints(session, now)} />
+      <SeatRail session={session} mode="match" points={revealedPoints(session)} showPoints={verdictVisible(session, now)} />
     </section>
   );
 }

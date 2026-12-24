@@ -1,23 +1,67 @@
 .lobby {
   position: absolute;
   inset: 0;
-  background: var(--guava);
   overflow: hidden;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  background: var(--plum);
 }
 
-.mark {
+/* The arch anchors follow the same cover scale and crop as the illustration. */
+.scene {
+  --set-w: max(100vw, calc(100dvh * 1672 / 941));
+  --set-h: calc(var(--set-w) * 941 / 1672);
+  --crop-x: calc((100vw - var(--set-w)) * .8);
+  --crop-y: calc((100dvh - var(--set-h)) * .32);
+  position: relative;
+  width: 100%;
+  height: 100%;
+  /* Usable pink wall between the arch shoulders and the glass cake dome. */
+  --bay-top: max(0px, calc(var(--crop-y) + var(--set-h) * .20));
+  --bay-end: min(100dvh, calc(var(--crop-y) + var(--set-h) * .585));
+  display: grid;
+  grid-template-columns: calc(var(--crop-x) + var(--set-w) * .354) calc(var(--set-w) * .276) 1fr;
+  grid-template-rows: var(--bay-top) 1fr auto auto 1fr max(0px, calc(100dvh - var(--bay-end)));
+  background: var(--guava) url('/art/scene/recepcion.svg') 80% 32% / cover no-repeat;
+}
+
+.window { display: contents; }
+
+/* The potted plant at the lower left stands nearer than Ramiro: the same paths, drawn
+   again over him with the same cover scale and crop, so it hides whatever of him is
+   behind it (never the other way round). */
+.scene::after {
+  content: '';
   position: absolute;
-  left: calc(var(--u) * 4);
-  top: calc(var(--u) * 3.6);
-  width: calc(var(--u) * 30);
+  inset: 0;
+  background: url('/art/scene/recepcion-frente.svg') 80% 32% / cover no-repeat;
+  pointer-events: none;
+  z-index: 1;
 }
 
-/* Ramiro steps in from the bottom edge, arms open toward the table and the code. */
+.signature {
+  position: absolute;
+  left: 3.5%;
+  top: 6%;
+  width: min(22%, 41dvh);
+  padding: 1% 1.6%;
+  border-radius: calc(var(--u) * 1.6);
+  background: var(--cream);
+}
+
+.mark { width: 100%; }
+
 .ramiro {
+  /* Placed in the illustration's own coordinates, as everything in it: his feet (the
+     middle of his stance, 685 × 1890 of his 1380 × 1900 box) on the floor shadow the
+     room drew for him (its left half: his open hand stays clear of the invitation), at 274 × 862 of 1672 × 941, at the room's scale. */
+  --h: calc(var(--set-h) * .61);
   position: absolute;
-  left: calc(var(--u) * 0.5);
-  bottom: calc(var(--u) * -6);
-  height: calc(var(--vh) * 0.78);
+  /* (where the crop takes that spot off the screen, he keeps to the left edge instead) */
+  left: max(-2%, calc(var(--crop-x) + var(--set-w) * 274 / 1672 - var(--h) * 685 / 1900));
+  bottom: calc(100% - var(--crop-y) - var(--set-h) * 862 / 941 - var(--h) * 10 / 1900);
+  height: var(--h);
   width: auto;
   animation: enter 700ms var(--ease-out) both;
 }
@@ -28,13 +72,9 @@
   }
 }
 
-/* Invitation, seats and prize read as one column, top to bottom. */
+/* The three seats and invitation share the available bay, at their natural heights. */
 .column {
-  position: absolute;
-  left: calc(var(--u) * 36);
-  top: calc(var(--vh) * 0.17);
-  bottom: calc(var(--vh) * 0.08);
-  width: calc(var(--u) * 27);
+  grid-area: 3 / 2;
   display: flex;
   flex-direction: column;
 }
@@ -43,25 +83,23 @@
   font: 900 calc(var(--u) * 7) / 0.92 var(--font);
   letter-spacing: -0.03em;
   /* A single long word (Approchez.) shrinks to the column instead of running into the QR. */
-  font-size: min(calc(var(--u) * 7), 19cqi);
+  font-size: min(calc(var(--u) * 4.35), 16.5cqi);
 }
 
-.title::first-letter {
-  text-transform: lowercase;
-}
 
 .copy {
+  text-wrap: balance;
   container-type: inline-size;
 }
 
 .lead {
-  margin-top: calc(var(--u) * 1.6);
-  font: 400 calc(var(--u) * 1.75) / 1.4 var(--font);
+  margin-top: calc(var(--u) * 0.55);
+  font: 400 calc(var(--u) * 1.5) / 1.22 var(--font);
 }
 
 /* The seats as a list of who's in, typeset under a rule with hairlines between rows. */
 .seats {
-  margin: calc(var(--u) * 2.6) 0 0;
+  margin: calc(var(--u) * 0.85) 0 0;
   padding: 0;
   list-style: none;
   display: grid;
@@ -70,18 +108,18 @@
 
 .seat {
   display: grid;
-  grid-template-columns: calc(var(--u) * 4.4) 1fr;
+  grid-template-columns: calc(var(--u) * 2.8) 1fr;
   grid-template-rows: auto auto;
   column-gap: calc(var(--u) * 1.4);
   align-items: center;
-  padding: calc(var(--u) * 0.9) 0;
+  padding: calc(var(--u) * 0.44) 0;
   border-bottom: 1px solid color-mix(in srgb, var(--ink) 30%, transparent);
 }
 
 .seat > svg {
   grid-row: span 2;
-  width: calc(var(--u) * 4.4);
-  height: calc(var(--u) * 4.4);
+  width: calc(var(--u) * 2.8);
+  height: calc(var(--u) * 2.8);
 }
 
 .seat[data-filled] > svg {
@@ -97,13 +135,13 @@
 
 .seatName {
   grid-row: span 2;
-  font: 900 calc(var(--u) * 2.9) / 1.05 var(--font);
+  font: 900 calc(var(--u) * 1.85) / 1.05 var(--font);
   overflow-wrap: anywhere;
 }
 
 .seat:not([data-filled]) .seatName {
   font-weight: 400;
-  font-size: calc(var(--u) * 2);
+  font-size: calc(var(--u) * 1.65);
   color: var(--plum);
 }
 
@@ -118,11 +156,17 @@
 }
 
 .foot {
-  margin-top: auto;
+  position: absolute;
+  left: 60%;
+  bottom: 3.4%;
+  width: 30%;
   display: grid;
-  gap: calc(var(--u) * 0.6);
-  padding-top: calc(var(--u) * 1);
-  border-top: 2px solid var(--ink);
+  justify-items: start;
+  gap: calc(var(--u) * 0.4);
+  padding: calc(var(--u) * 0.4) calc(var(--u) * 0.85);
+  background: var(--plum);
+  color: var(--cream);
+  border-radius: var(--radius-8);
 }
 
 .games {
@@ -140,56 +184,68 @@
 .langs {
   display: flex;
   flex-wrap: wrap;
-  gap: calc(var(--u) * 0.4) calc(var(--u) * 1.4);
+  gap: calc(var(--u) * 0.3) calc(var(--u) * 0.85);
 }
 
+/* The chosen language is Black and underlined. The underline is always there, in transparent ink,
+   so hover can draw it in faintly and a press can darken it, without the words moving their neighbours. */
 .lang {
   padding: calc(var(--u) * 0.3) 0;
   border: 0;
   background: none;
   color: inherit;
-  font: 400 calc(var(--u) * 1.3) / 1.2 var(--font);
-  opacity: 0.75;
+  font: 400 calc(var(--u) * 1.15) / 1.2 var(--font);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
   cursor: pointer;
+  transition: text-decoration-color 160ms linear;
 }
 
 .lang[aria-checked='true'] {
   font-weight: 900;
-  opacity: 1;
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.2em;
+  text-decoration-color: currentColor;
 }
 
-.lang:hover {
-  opacity: 1;
+@media (hover: hover) {
+  .lang:hover:not([aria-checked='true']) {
+    text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  }
+}
+
+/* The languages and the quiet link sit on plum (cream words) or on cream (ink words): the ring takes the words' color. */
+.lang:focus-visible,
+.leave:focus-visible {
+  outline-color: currentColor;
+}
+
+.lang:focus-visible:not([aria-checked='true']) {
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+}
+
+.lang:active:not([aria-checked='true']) {
+  text-decoration-color: currentColor;
+  transition-duration: 60ms;
 }
 
 .plate {
   position: absolute;
-  right: calc(var(--u) * 4);
-  top: calc(var(--vh) * 0.08);
-  bottom: calc(var(--vh) * 0.16);
-  width: calc(var(--u) * 28);
-  padding: calc(var(--u) * 2.6);
+  left: calc(var(--crop-x) + var(--set-w) * .73);
+  top: max(0px, calc(var(--crop-y) + var(--set-h) * .115));
+  width: calc(var(--set-w) * .213);
+  bottom: max(0px, calc(100dvh - var(--crop-y) - var(--set-h) * .68));
   container-type: inline-size;
-  border-radius: calc(var(--u) * 2);
-  background: var(--cream);
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   justify-content: center;
-  text-align: center;
-}
-
-.plate[data-full] {
-  top: 50%;
-  bottom: auto;
-  transform: translateY(-50%);
 }
 
 .qr {
-  width: min(100%, calc(var(--vh) * 0.42));
+  align-self: center;
+  width: min(78%, 32dvh);
+  flex: none;
   aspect-ratio: 1;
 }
 
@@ -199,18 +255,18 @@
   display: block;
 }
 
+.scan, .manual, .full { margin-inline: 4%; }
+.code { margin-inline-start: 4%; }
+
 .scan {
-  margin-top: calc(var(--u) * 2);
-  font: 900 calc(var(--u) * 2.1) / 1.15 var(--font);
+  margin-top: calc(var(--u) * 0.45);
+  font: 900 calc(var(--u) * 1.65) / 1.05 var(--font);
   letter-spacing: -0.01em;
 }
 
-.scan::first-letter {
-  text-transform: lowercase;
-}
 
 .manual {
-  margin-top: calc(var(--u) * 0.8);
+  margin-top: calc(var(--u) * 0.42);
   font: 400 calc(var(--u) * 1.25) / 1.4 var(--font);
   color: var(--plum);
 }
@@ -221,21 +277,22 @@
   white-space: nowrap;
   font-weight: 700;
   /* as big as the plate allows for this address, never more than the reading size */
-  font-size: min(calc(var(--u) * 1.7), calc(100cqi / (var(--chars) * 0.6)));
+  font-size: min(calc(var(--u) * 1.45), calc(92cqi / (var(--chars) * 0.6)));
   line-height: 1.3;
   color: var(--ink);
 }
 
 .code {
-  margin-top: calc(var(--u) * 0.8);
+  margin-top: calc(var(--u) * 0.42);
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: calc(var(--u) * 0.6);
-  width: 100%;
-  font: 900 calc(var(--u) * 3.6) / 1 var(--font);
+  width: 63%;
+  font: 900 calc(var(--u) * 2.6) / 1 var(--font);
 }
 
 .code span {
+  text-align: center; /* One character per underlined cell. */
   padding-bottom: calc(var(--u) * 0.5);
   border-bottom: calc(var(--u) * 0.3) solid var(--ink);
 }
@@ -254,20 +311,263 @@
 }
 
 .status {
-  position: absolute;
-  right: calc(var(--u) * 4);
-  bottom: calc(var(--vh) * 0.07);
-  width: calc(var(--u) * 28);
-  text-align: center;
-  font: 700 calc(var(--u) * 1.2) / 1.3 var(--font);
+  margin-bottom: calc(var(--u) * 0.25);
+  font: 700 calc(var(--u) * 1.22) / 1.22 var(--font);
 }
 
-/* Ramiro's welcome, above his open arms (he stands bottom left). */
+/* A screen with no room: the code of a room that already exists, in five cells. */
+/* Label, cells, then the button under them, all on the copy's left edge and inside the arch. */
+.watch {
+  margin-top: calc(var(--u) * 1.4);
+  display: grid;
+  justify-items: start;
+  gap: calc(var(--u) * 0.8);
+}
+
+.watchLabel {
+  grid-column: 1 / -1;
+  font: 700 calc(var(--u) * 1.25) / 1.2 var(--font);
+  color: var(--plum);
+}
+
+.watchCells {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, calc(var(--u) * 3.2));
+  gap: calc(var(--u) * 0.6);
+  font: 900 calc(var(--u) * 2.6) / 1 var(--font);
+}
+
+.watchCells span {
+  height: calc(var(--u) * 3.6);
+  display: grid;
+  place-items: center;
+  border-bottom: calc(var(--u) * 0.3) solid var(--ink);
+}
+
+@media (hover: hover) {
+  .watchCells:hover:not(:focus-within) span[data-next] {
+    border-radius: calc(var(--u) * 0.8) calc(var(--u) * 0.8) 0 0;
+    background: color-mix(in srgb, var(--butter) 35%, transparent);
+  }
+}
+
+.watchCells:focus-within span[data-next] {
+  border-radius: calc(var(--u) * 0.8) calc(var(--u) * 0.8) 0 0;
+  background: color-mix(in srgb, var(--butter) 70%, transparent);
+}
+
+.watchCells[data-invalid] span {
+  border-bottom-color: var(--rose);
+}
+
+.watchInput {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  opacity: 0.01;
+  font-size: 16px;
+  cursor: text;
+}
+
+.watchCells:focus-within {
+  outline: 3px solid var(--ink);
+  outline-offset: calc(var(--u) * 0.5);
+  border-radius: calc(var(--u) * 0.8);
+}
+
+/* The same piece as the phone's main action: ink on a plum edge; it rises on the edge, lands on a press. */
+.watchGo {
+  --edge: max(3px, calc(var(--u) * 0.4));
+  --lift: max(2px, calc(var(--u) * 0.3));
+  min-height: calc(var(--u) * 3.6);
+  padding: 0 calc(var(--u) * 1.6);
+  border: none;
+  border-radius: var(--radius-full);
+  background: var(--ink);
+  color: var(--cream);
+  font: 900 calc(var(--u) * 1.4) / 1 var(--font);
+  box-shadow: 0 var(--edge) 0 var(--plum);
+  cursor: pointer;
+  transition:
+    transform 320ms var(--ease-spring),
+    box-shadow 320ms var(--ease-spring),
+    background-color 200ms linear,
+    color 200ms linear;
+}
+
+@media (hover: hover) {
+  .watchGo:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--ink) 82%, var(--plum));
+    box-shadow: 0 calc(var(--edge) + var(--lift)) 0 var(--plum);
+    transform: translateY(calc(var(--lift) * -1));
+  }
+}
+
+.watchGo:focus-visible:not(:disabled) {
+  box-shadow: 0 calc(var(--edge) + var(--lift)) 0 var(--plum);
+  transform: translateY(calc(var(--lift) * -1));
+}
+
+.watchGo:active:not(:disabled) {
+  background: var(--ink);
+  box-shadow: 0 1px 0 var(--plum);
+  transform: translateY(calc(var(--edge) - 1px));
+  transition-duration: 80ms;
+  transition-timing-function: var(--ease-out);
+}
+
+/* Until five letters are in, an outline on the wall's own color, not a grey pill. */
+.watchGo:disabled {
+  background: transparent;
+  box-shadow: inset 0 0 0 calc(var(--u) * 0.16) color-mix(in srgb, var(--ink) 40%, transparent);
+  color: color-mix(in srgb, var(--ink) 60%, transparent);
+  cursor: not-allowed;
+}
+
+/* Watching another room is a quiet choice, not the counter's main action. */
+/* Its underline is its edge, as on the phone's links: hover thickens it toward the word, a press thins it back. */
+.leave {
+  padding: calc(var(--u) * 0.3) 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: 400 calc(var(--u) * 1.05) / 1.2 var(--font);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.22em;
+  cursor: pointer;
+  opacity: 0.85;
+  transition:
+    text-decoration-thickness 160ms var(--ease-out),
+    text-underline-offset 160ms var(--ease-out),
+    opacity 160ms linear;
+}
+
+@media (hover: hover) {
+  .leave:hover {
+    opacity: 1;
+    text-decoration-thickness: 3.5px;
+    text-underline-offset: 0.12em;
+  }
+}
+
+.leave:focus-visible {
+  opacity: 1;
+  text-decoration-thickness: 3.5px;
+  text-underline-offset: 0.12em;
+}
+
+.leave:active {
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.22em;
+  transition-duration: 60ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .watchGo {
+    transition: background-color 120ms linear, color 120ms linear;
+  }
+  .watchGo:is(:hover, :focus-visible, :active):not(:disabled) {
+    box-shadow: 0 var(--edge) 0 var(--plum);
+    transform: none;
+  }
+  .watchGo:active:not(:disabled) {
+    background: color-mix(in srgb, var(--ink) 65%, var(--plum));
+  }
+}
+
+/* Between the signature and Ramiro's head there is room for about three lines. The
+   bubble may use the wall up to the invitation column, and a longer line is set a
+   little smaller (--chars comes from the bubble) instead of growing into the signature. */
 .bubble {
   position: absolute;
-  left: calc(var(--u) * 12.5);
-  top: calc(var(--vh) - var(--vh) * 0.78 + var(--u) * 0.5);
-  max-width: calc(var(--u) * 20);
-  font-size: calc(var(--u) * 1.5);
+  left: 6.5%;
+  bottom: 67%;
+  max-width: calc(var(--crop-x) + var(--set-w) * .354 - 6.5% - var(--u) * 2.5);
+  font-size: calc(var(--u) * clamp(1.1, 1.45 - (var(--chars, 0) - 70) * .0052, 1.45));
   z-index: 2;
+}
+
+
+@media (max-aspect-ratio: 3/2) and (min-aspect-ratio: 6/5) {
+  .signature { left: 1.5%; width: 18%; }
+  .ramiro { --h: calc(var(--set-h) * .48); }
+  .bubble { left: 1%; max-width: 19%; bottom: 58%; }
+  .foot { left: auto; right: 5%; width: 42%; }
+}
+
+@media (max-aspect-ratio: 6/5) {
+  .lobby { display: block; overflow-y: auto; background: var(--cream); }
+  .scene {
+    --u: clamp(6px, 1.25vw, 12px);
+    display: grid;
+    grid-template: 'brand' auto 'invitation' auto 'window' minmax(64vw, 1fr) 'counter' auto / 100%;
+    height: auto;
+    min-height: 100%;
+    background: var(--cream);
+  }
+  .window {
+    grid-area: window;
+    display: block;
+    position: relative;
+    container-type: size;
+    overflow: hidden;
+  }
+  .window::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--guava) url('/art/scene/recepcion.svg') right 35% / max(145cqw, 177.69cqh) auto no-repeat;
+  }
+  .scene::after { content: none; }
+  .window::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: url('/art/scene/recepcion-frente.svg') right 35% / max(145cqw, 177.69cqh) auto no-repeat;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .signature, .column, .ramiro, .bubble, .foot, .plate { position: relative; inset: auto; }
+  .signature { grid-area: brand; justify-self: center; margin: 4vw 0 0; padding: 0; width: clamp(160px, 36vw, 300px); }
+  .column { grid-area: invitation; width: auto; margin: 3vw 5vw 4vw; }
+  .title { font-size: clamp(34px, 7vw, 60px); }
+  .lead { font-size: clamp(16px, 2.65vw, 23px); }
+  .seats { margin-top: .7em; }
+  .seatName, .seat:not([data-filled]) .seatName { font-size: clamp(16px, 2.6vw, 22px); }
+  .ramiro { position: absolute; bottom: 0; left: 1%; height: 64%; width: 44%; object-fit: contain; object-position: left bottom; }
+  .bubble { position: absolute; left: 3%; top: 4%; max-width: 36%; font-size: clamp(13px, 2.2vw, 19px); }
+  .plate {
+    --draw-w: max(145cqw, 177.69cqh);
+    --draw-h: calc(var(--draw-w) * 941 / 1672);
+    position: absolute;
+    right: calc(var(--draw-w) * .058);
+    top: max(0px, calc((100% - var(--draw-h)) * .35 + var(--draw-h) * .115));
+    width: calc(var(--draw-w) * .215);
+    bottom: max(0px, calc(100% - (100% - var(--draw-h)) * .35 - var(--draw-h) * .68));
+  }
+  .qr { width: min(88%, 25cqh); }
+  .manual { font-size: clamp(12px, 2vw, 19px); }
+  .manual strong { font-size: min(16px, calc(92cqi / (var(--chars) * .52))); }
+  .scan { font-size: clamp(14px, 2.5vw, 22px); }
+  .code { font-size: clamp(20px, 4vw, 30px); }
+  .foot { grid-area: counter; width: auto; padding: 2.5vw 5vw max(3vw, 16px); border-radius: 0; }
+  .status, .games, .lang, .leave { font-size: clamp(14px, 2.25vw, 19px); }
+  .watchLabel, .watchGo { font-size: clamp(14px, 2.25vw, 19px); }
+  .watchCells { grid-template-columns: repeat(5, clamp(30px, 6vw, 48px)); font-size: clamp(22px, 4.4vw, 34px); }
+  .watchCells span { height: clamp(40px, 7vw, 56px); }
+  .watchGo { min-height: 44px; }
+  .lang { min-height: 38px; }
+}
+
+@media (min-aspect-ratio: 5/2) {
+  /* The counter falls below the crop. Keep its instructions in the central arch. */
+  .foot { position: static; grid-area: 4 / 2; width: auto; margin-top: calc(var(--u) * .85); background: none; color: var(--ink); padding: 0; }
+  .qr { width: min(78%, 31dvh); }
 }

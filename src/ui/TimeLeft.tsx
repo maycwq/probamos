@@ -11,7 +11,7 @@ export function TimeLeft({
   now, endsAt, total, label = 'tempo', tone = 'ink', size = 'normal',
 }: { now: number; endsAt: number; total: number; label?: string; tone?: 'ink' | 'cream'; size?: 'normal' | 'large' }) {
   const t = useT();
-  const left = Math.max(0, endsAt - now);
+  const left = Math.min(Math.max(0, total), Math.max(0, endsAt - now));
   const seconds = Math.ceil(left / 1000);
   const fraction = total > 0 ? Math.min(1, left / total) : 0;
   return (

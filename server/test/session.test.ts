@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { ramiroScene } from '../../src/i18n/ramiro.ts';
+import { describe, expect, it, vi } from 'vitest';
 import type { BancadaPublic, CardsPublic, EyesPublic } from '../../src/shared/protocol.ts';
+import { EYES_CATALOG } from '../content/eyes.ts';
 import { CARDS_CATALOG } from '../content/cards.ts';
 import { expectOk, setup, T, TestClient } from './harness.ts';
 
@@ -29,6 +31,37 @@ function scores(env: Env) {
 }
 
 describe('entry and lobby', () => {
+  it('blocks entry and hides the invitation when the approved catalog has no game', () => {
+    const { hub, session, stage } = setup({ approvedOnly: true, emptyCatalog: true, publicUrl: 'https://example.org' });
+    const phone = new TestClient(hub, 'play').hello({ joinCode: session.joinCode });
+    expect(stage.view().session?.eligibleGames).toEqual([]);
+    expect(stage.view().room?.open).toBe(false);
+    expect(phone.view().join?.status).toBe('unavailable');
+    expect(phone.send({ c: 'join', nickname: 'Ana', joinCode: session.joinCode }).code).toBe('not-eligible');
+    expect(session.view().session.seats).toHaveLength(0);
+  });
+
+  it('opens the fair invitation and seats a phone with only released challenges', () => {
+    const env = setup({ approvedOnly: true, publicUrl: 'https://example.org' });
+    expect(env.stage.view().session?.eligibleGames).toEqual(['eyes', 'bancada', 'cards']);
+    expect(env.stage.view().room?.joinUrl).toBe('https://example.org/play?c=' + env.session.joinCode);
+    expect(env.stage.view().room?.open).toBe(true);
+    env.phone('Ana');
+    expect(env.stage.view().session?.seats).toHaveLength(1);
+  });
+
+  it('shares the same partial catalog at entry and voting', () => {
+    const env = setup({ cardsCount: 33 });
+    expect(env.stage.view().session?.eligibleGames).toEqual(['eyes', 'bancada']);
+    const a = env.phone('Ana');
+    env.phone('Bruno');
+    expectOk(env.lock());
+    expect(a.view().session?.vote?.eligible).toEqual(['eyes', 'bancada']);
+    expect(a.send({ c: 'leave', from: 'lobby' }).code).toBe('wrong-phase');
+    expect(a.send({ c: 'vote', gameId: 'cards' }).code).toBe('not-eligible');
+    expect(env.phase()).toBe('voting');
+  });
+
   it('gives each phone a seat, marker letter and a private credential', () => {
     const env = setup();
     const a = env.phone('Ana');
@@ -55,9 +88,9 @@ describe('entry and lobby', () => {
     const resume = a.resume!;
     a.disconnect();
     expect(env.stage.view().session!.seats[0]!.connected).toBe(false);
-    const again = env.station.connect(() => {});
-    env.station.receive(again, { t: 'hello', role: 'play', resume });
-    const view = env.station.viewFor(again);
+    const again = env.hub.connect(() => {});
+    env.hub.receive(again, { t: 'hello', role: 'play', resume });
+    const view = env.hub.viewFor(again);
     expect(view.you?.seat).toBe(0);
     expect(env.stage.view().session!.seats).toHaveLength(1);
     expect(env.stage.view().session!.seats[0]!.connected).toBe(true);
@@ -90,15 +123,18 @@ describe('entry and lobby', () => {
     expect(env.lock().code).toBe('need-players');
   });
 
-  it('rejects a stage without the station key, and never shows it the round code', () => {
+  it('lets any screen watch a room by its code, without a key, a seat or a single command', () => {
     const env = setup();
-    const intruder = env.station.connect(() => {});
-    env.station.receive(intruder, { t: 'hello', role: 'stage', stationKey: 'nope' });
-    const view = env.station.viewFor(intruder);
-    expect(view.denied).toBe(true);
-    expect(view.joinCode).toBeUndefined();
-    env.station.receive(intruder, { t: 'cmd', eventId: 'x', cmd: { c: 'set-lang', lang: 'fr' } });
-    expect(env.stage.view().lang).toBe('pt');
+    const a = env.phone('Ana');
+    const tv = new TestClient(env.hub, 'stage').hello({ joinCode: env.room.code });
+    expect(tv.view().room).toMatchObject({ code: env.room.code, screens: 2 });
+    expect(tv.view().session!.seats.map((s) => s.nickname)).toEqual(['Ana']);
+    expect(tv.view().you).toBeUndefined();
+    for (const cmd of [{ c: 'start' }, { c: 'vote', gameId: 'eyes' }, { c: 'join', joinCode: env.room.code, nickname: 'Tela' }, { c: 'create', nickname: 'Tela' }, { c: 'leave' }]) {
+      expect(tv.send(cmd as never).code).toBe('unauthorized');
+    }
+    expect(env.room.current.seated()).toHaveLength(1);
+    expect(JSON.stringify(tv.view())).not.toContain(a.resume!.token);
   });
 });
 
@@ -178,29 +214,50 @@ describe('ojos de confitero', () => {
     for (let i = 0; i < 6; i++) playEyesRound(env, [a, b], [true, i < 3]);
     expect(scores(env)).toEqual([6, 3]);
     const result = env.stage.view().session!.result!;
-    expect(result).toMatchObject({ winnerSeat: 0, technicalDraw: false, tiebreaksUsed: 0 });
+    expect(result).toMatchObject({ winnerSeat: 0, technicalDraw: false, tiebreaksUsed: 0, resolution: { method: 'regular-score' } });
     expect(env.phase()).toBe('result');
   });
 
-  it('does not open the clock until every phone and the stage confirm the assets', () => {
+  it('does not open the clock until every phone in play confirms the assets; screens never hold it', () => {
     const env = setup();
     const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
     env.startGame([a, b], 'eyes');
     const challengeId = env.stage.view().session!.challenge!.challengeId;
     a.send({ c: 'ack', challengeId });
-    b.send({ c: 'ack', challengeId });
     expect(env.phase()).toBe('preparing');
     expect(env.stage.view().session!.challenge!.startAt).toBeUndefined();
-    env.stage.send({ c: 'ack', challengeId });
+    expect(env.stage.send({ c: 'ack', challengeId }).code).toBe('unauthorized');
+    expect(env.phase()).toBe('preparing');
+    b.send({ c: 'ack', challengeId });
     expect(env.phase()).toBe('active');
   });
 
-  it('never shows the change or the answer to phones before the reveal', () => {
+  it('discloses the change to every surface at once, when the covers drop, never earlier', async () => {
     const env = setup();
     const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
     env.startGame([a, b], 'eyes');
     env.ackAll([a, b]);
-    expect((a.view().session!.challenge!.data as EyesPublic).change).toBeUndefined();
+    const data = () => [a, env.stage].map((c) => c.view().session!.challenge!.data as EyesPublic);
+    env.clock.advance(T.leadIn + T.eyesObserve - 1);
+    expect(data().map((d) => d.change)).toEqual([undefined, undefined]);
+    expect(JSON.stringify(env.stage.view())).not.toMatch(/"change"|"target"/);
+    const before = a.inbox.filter((m) => m.t === 'state').length;
+    env.clock.advance(1);
+    await Promise.resolve();
+    await Promise.resolve();
+    // A fresh snapshot carries it; the phone and the screen get the very same change.
+    expect(a.inbox.filter((m) => m.t === 'state').length).toBeGreaterThan(before);
+    const [phoneData, screenData] = data();
+    expect(phoneData!.change).toBeDefined();
+    expect(phoneData!.change).toEqual(screenData!.change);
+    expect(phoneData!.change!.position).toBe(EYES_CATALOG.find((c) => c.sweets.join() === phoneData!.sweets.join())!.target);
+  });
+
+  it('never shows the answer or anyone else\'s choice before the reveal', () => {
+    const env = setup();
+    const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
+    env.startGame([a, b], 'eyes');
+    env.ackAll([a, b]);
     toAnswerWindow(env);
     a.send({ c: 'commit', challengeId: a.view().session!.challenge!.challengeId, payload: { position: 0 } });
     expect((b.view().session!.challenge!.data as EyesPublic).reveal).toBeUndefined();
@@ -238,8 +295,8 @@ describe('ojos de confitero', () => {
     expect(a.send({ c: 'commit', challengeId, payload: { position: 0 } }).code).toBe('already-committed');
   });
 
-  it('plays extras only among tied leaders and declares a technical draw after three', () => {
-    const env = setup();
+  it('plays extras only among tied leaders and draws once after three extras', () => {
+    const env = setup({ finalDrawIndex: () => 1 });
     const [a, b, c] = [env.phone('Ana'), env.phone('Bruno'), env.phone('Caio')];
     env.startGame([a, b, c], 'eyes');
     for (let i = 0; i < 6; i++) playEyesRound(env, [a, b, c], [true, true, false]);
@@ -252,7 +309,8 @@ describe('ojos de confitero', () => {
       playEyesRound(env, [a, b], [true, true]);
     }
     const result = env.stage.view().session!.result!;
-    expect(result).toMatchObject({ winnerSeat: null, technicalDraw: true, tiebreaksUsed: 3 });
+    expect(result).toMatchObject({ winnerSeat: 1, technicalDraw: false, tiebreaksUsed: 3, resolution: { method: 'final-draw', candidateSeats: [0, 1], selectedIndex: 1 } });
+    expect(ramiroScene('fr', env.stage.view().session!, 'result')?.id).toContain('/final-draw/');
     expect(env.phase()).toBe('result');
   });
 
@@ -262,7 +320,11 @@ describe('ojos de confitero', () => {
     env.startGame([a, b], 'eyes');
     for (let i = 0; i < 6; i++) playEyesRound(env, [a, b], [i % 2 === 0, i % 2 === 0]);
     playEyesRound(env, [a, b], [false, true]);
-    expect(env.stage.view().session!.result).toMatchObject({ winnerSeat: 1, tiebreaksUsed: 1 });
+    expect(env.stage.view().session!.result).toMatchObject({ winnerSeat: 1, tiebreaksUsed: 1, resolution: { method: 'extra-score' } });
+    const view = env.stage.view().session!;
+    expect(ramiroScene('en', view, 'result')?.id).toContain('/win-extra/');
+    expect(ramiroScene('en', view, 'result', undefined, view.result!.finalizedAt + 12_000)).toBeNull();
+    expect(ramiroScene('en', view, 'result', a.view().you)?.id).toContain('/lost-eyes/');
   });
 
   it('scores a missing answer as zero', () => {
@@ -358,6 +420,30 @@ describe('cartas de verbos culinários', () => {
     env.clock.advance(T.cardsFlip + T.revealHold);
   }
 
+  it.each([true, false])('reveals immediately after everyone finishes, last player passes: %s', (allPass) => {
+    const env = setup();
+    const a = env.phone('Ana');
+    const b = env.phone('Bruno');
+    env.startGame([a, b], 'cards');
+    const id = env.ackAll([a, b]);
+    env.clock.advance(T.leadIn);
+    const guess = accepted(card(env).cardId)![0]!;
+    expectOk(a.send({ c: 'draft', challengeId: id, payload: { guess } }));
+    const pass = { c: 'commit', challengeId: id, payload: { pass: true } } as const;
+    expect(a.send({ ...pass, c: 'draft' }).code).toBe('invalid-answer');
+    const receipt = expectOk(a.send(pass)).receipt;
+    expect(a.send(pass).receipt).toEqual(receipt);
+    expect(a.send({ ...pass, payload: { guess: 'pass' } }).code).toBe('already-committed');
+    expect(a.view().you?.committed).toEqual({ pass: true });
+    expect(JSON.stringify(b.view())).not.toContain('"pass":true');
+    expect(env.phase()).toBe('active');
+    expectOk(b.send(allPass ? pass : { ...pass, payload: { guess } }));
+    expect(env.phase()).toBe('reveal');
+    expect(scores(env)).toEqual([0, allPass ? 0 : 1]);
+    env.clock.advance(T.cardsFlip + T.revealHold);
+    expect(env.phase()).toBe('preparing');
+  });
+
   it('gives three phones the same verb, keeps guesses private and reveals only after the window closes', () => {
     const env = setup();
     const [a, b, c] = [env.phone('Ana'), env.phone('Bruno'), env.phone('Caio')];
@@ -401,21 +487,22 @@ describe('cartas de verbos culinários', () => {
     expect(b.send({ c: 'commit', challengeId, payload: { guess: 'tarde' } }).code).toBe('deadline');
   });
 
-  it('gives the stage, and only the stage, the illustration to preload before the flip', () => {
-    const card = CARDS_CATALOG.find((c) => c.pool === 'regular')!;
-    const original = { ref: card.illustrationRef, status: card.illustrationStatus };
-    for (const c of CARDS_CATALOG) Object.assign(c, { illustrationRef: `/art/cards/${c.cardId}.svg` });
-    try {
-      const env = setup();
-      const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
-      env.startGame([a, b], 'cards');
-      const stageData = env.stage.view().session!.challenge!.data as CardsPublic;
-      expect(stageData.illustrationPreload).toMatch(/^\/art\/cards\//);
-      expect((a.view().session!.challenge!.data as CardsPublic).illustrationPreload).toBeUndefined();
-      expect(JSON.stringify(a.view())).not.toContain('/art/cards/');
-    } finally {
-      for (const c of CARDS_CATALOG) Object.assign(c, { illustrationRef: original.ref });
+  it('turns the card for every surface at once: no illustration, meaning or line before the guesses close', () => {
+    const env = setup();
+    const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
+    env.startGame([a, b], 'cards');
+    env.ackAll([a, b]);
+    env.clock.advance(T.leadIn);
+    for (const c of [a, env.stage]) {
+      expect(JSON.stringify(c.view())).not.toContain('/art/cards/');
+      expect((c.view().session!.challenge!.data as CardsPublic).reveal).toBeUndefined();
     }
+    const challengeId = a.view().session!.challenge!.challengeId;
+    for (const p of [a, b]) expectOk(p.send({ c: 'commit', challengeId, payload: { pass: true } }));
+    const [phone, screen] = [a, env.stage].map((c) => (c.view().session!.challenge!.data as CardsPublic).reveal!);
+    expect(phone).toEqual(screen);
+    const card = CARDS_CATALOG.find((c) => c.cardId === (a.view().session!.challenge!.data as CardsPublic).card.cardId)!;
+    expect(phone!.illustration.ref).toBe(card.illustrationRef);
   });
 
   it('limits guesses to one line of 60 characters', () => {
@@ -430,6 +517,31 @@ describe('cartas de verbos culinários', () => {
     expect(stored.guess.length).toBeLessThanOrEqual(60);
   });
 
+  it('keeps the same private deck across a phone reload and reaches exhaustion without recycling a verb', () => {
+    const env = setup({ cardsCount: 32 });
+    const a = env.phone('Ana');
+    const b = env.phone('Bruno');
+    env.startGame([a, b], 'cards');
+    const resume = a.resume!;
+    const challenge = env.stage.view().session!.challenge!;
+    a.disconnect();
+    const back = new TestClient(env.hub, 'play').hello({ resume });
+    expect(back.view().session!.challenge!.challengeId).toBe(challenge.challengeId);
+    const seen = new Set<string>();
+    for (let n = 0; n < 32; n++) {
+      const current = card(env);
+      for (const phone of [back, b]) {
+        const data = phone.view().session!.challenge!.data as CardsPublic;
+        expect(data).toEqual({ game: 'cards', card: current });
+      }
+      expect(seen.has(current.cardId)).toBe(false);
+      seen.add(current.cardId);
+      playCard(env, [back, b], ['?', '?']);
+    }
+    expect(seen.size).toBe(32);
+    expect(env.stage.view().session!.result).toMatchObject({ tiebreaksUsed: 0, resolution: { method: 'final-draw', drawReason: 'extra-content-exhausted' } });
+  });
+
   it('breaks a cards tie with extra cards among the leaders', () => {
     const env = setup();
     const [a, b, c] = [env.phone('Ana'), env.phone('Bruno'), env.phone('Caio')];
@@ -441,7 +553,11 @@ describe('cartas de verbos culinários', () => {
     expect(env.stage.view().session!.challenge!.tiebreak).toBe(true);
     const right = accepted(card(env).cardId)[0]!;
     playCard(env, [a, b], ['não sei', right]);
-    expect(env.stage.view().session!.result).toMatchObject({ winnerSeat: 1, tiebreaksUsed: 1 });
+    expect(env.stage.view().session!.result).toMatchObject({ winnerSeat: 1, tiebreaksUsed: 1, resolution: { method: 'extra-score' } });
+    const view = env.stage.view().session!;
+    expect(ramiroScene('en', view, 'result')?.id).toContain('/win-extra/');
+    expect(ramiroScene('en', view, 'result', undefined, view.result!.finalizedAt + 12_000)).toBeNull();
+    expect(ramiroScene('en', view, 'result', a.view().you)?.id).toContain('/lost-cards/');
   });
 });
 
@@ -455,8 +571,8 @@ describe('connection failures', () => {
     const resume = a.resume!;
     a.disconnect();
     env.clock.advance(T.disconnectGrace - 100);
-    const back = env.station.connect(() => {});
-    env.station.receive(back, { t: 'hello', role: 'play', resume });
+    const back = env.hub.connect(() => {});
+    env.hub.receive(back, { t: 'hello', role: 'play', resume });
     env.clock.advance(1_000);
     expect(env.phase()).toBe('active');
   });
@@ -475,8 +591,8 @@ describe('connection failures', () => {
     expect(env.phase()).toBe('paused');
     expect(pause).toMatchObject({ reason: 'connection', seats: [1], invalidated: true, replacementsLeft: 1 });
     expect(a.send({ c: 'commit', challengeId: firstId, payload: { position: 0 } }).ok).toBe(false);
-    const back = env.station.connect(() => {});
-    env.station.receive(back, { t: 'hello', role: 'play', resume });
+    const back = env.hub.connect(() => {});
+    env.hub.receive(back, { t: 'hello', role: 'play', resume });
     env.clock.advance(T.resumeDelay);
     const challenge = env.stage.view().session!.challenge!;
     expect(env.phase()).toBe('preparing');
@@ -513,9 +629,9 @@ describe('connection failures', () => {
       env.clock.advance(T.disconnectGrace);
       if (failure === 3) break;
       expect(env.phase()).toBe('paused');
-      const back = new (phone.constructor as typeof TestClient)(env.station, 'play');
+      const back = new (phone.constructor as typeof TestClient)(env.hub, 'play');
       back.resume = resume;
-      env.station.receive(back.conn, { t: 'hello', role: 'play', resume });
+      env.hub.receive(back.conn, { t: 'hello', role: 'play', resume });
       phone = back;
       env.clock.advance(T.resumeDelay);
     }
@@ -524,16 +640,19 @@ describe('connection failures', () => {
     expect(env.stage.view().session!.result).toBeUndefined();
   });
 
-  it('pauses when the stage drops during a challenge', () => {
+  it('never pauses or ends a match when a screen drops: every phone shows the whole match', () => {
     const env = setup();
     const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
     env.startGame([a, b], 'cards');
     env.ackAll([a, b]);
     env.clock.advance(T.leadIn);
     env.stage.disconnect();
-    env.clock.advance(T.disconnectGrace);
-    expect(env.phase()).toBe('paused');
-    expect(env.stage.view().session!.pause!.reason).toBe('stage');
+    env.clock.advance(T.disconnectGrace + T.abandonAfter);
+    // The guesses closed on time, the card turned and the next one is under way.
+    expect(['preparing', 'active', 'reveal']).toContain(env.phase());
+    expect(env.room.current.view().session.pause).toBeUndefined();
+    expect(env.room.current.view().session.challenge!.number).toBe(2);
+    expect(a.view().room?.screens).toBe(0);
   });
 
   it('cancels the whole match without a winner when someone abandons it', () => {
@@ -576,21 +695,22 @@ describe('result', () => {
     env.clock.advance(T.resultHold);
     const resume = { ...phones[1]!.inbox.find((m) => m.t === 'credentials')! as { resume: { sessionId: string; participantId: string; token: string } } }.resume;
     const messages: string[] = [];
-    const late = env.station.connect((m) => messages.push(m.t === 'reset' ? `reset:${m.reason}` : m.t));
-    env.station.receive(late, { t: 'hello', role: 'play', resume });
+    const late = env.hub.connect((m) => messages.push(m.t === 'reset' ? `reset:${m.reason}` : m.t));
+    env.hub.receive(late, { t: 'hello', role: 'play', resume });
     expect(messages).toContain('reset:session-ended');
     expect(phones[1]!.send({ c: 'commit', challengeId: 'old', payload: { position: 0 } }).ok).toBe(false);
   });
 
-  it('lets a borrowed phone join the next round with a new nickname', () => {
+  it('lets a borrowed phone join the room\'s next table with a new nickname, by the same code', () => {
     const env = setup();
     const phones = [env.phone('Ana'), env.phone('Bruno')];
     winEyes(env, phones);
     env.clock.advance(T.resultHold + T.nextRoundDelay);
-    const next = env.station.session!;
+    const next = env.room.current;
     expect(next.sessionId).not.toBe(env.session.sessionId);
+    expect(next.joinCode).toBe(env.session.joinCode);
     const borrowed = phones[1]!;
-    const reply = borrowed.send({ c: 'join', joinCode: next.joinCode, nickname: 'Carla' });
+    const reply = borrowed.send({ c: 'join', joinCode: env.room.code, nickname: 'Carla' });
     expectOk(reply);
     expect(borrowed.view().you).toMatchObject({ nickname: 'Carla', seat: 0 });
   });
@@ -608,8 +728,8 @@ describe('robustness', () => {
       { t: 'cmd', eventId: 'z', cmd: { c: 'vote', gameId: '__proto__' } }, { t: 'cmd', eventId: 'w', cmd: { c: 'join', joinCode: {}, nickname: [] } },
       { t: 'cmd', eventId: 'v', cmd: { c: 'draft', challengeId: 'nope', placements: { a: 1 } } },
     ];
-    for (const conn of [a.conn, env.stage.conn, env.station.connect(() => {})]) {
-      for (const message of junk) expect(() => env.station.receive(conn, message)).not.toThrow();
+    for (const conn of [a.conn, env.stage.conn, env.hub.connect(() => {})]) {
+      for (const message of junk) expect(() => env.hub.receive(conn, message)).not.toThrow();
     }
     // Commands from a role that no longer exists, or meant for another role, change nothing.
     for (const cmd of [{ c: 'lock' }, { c: 'cancel' }, { c: 'set-stock', physical: Number.NaN }, { c: 'deliver', resultId: 'x' }]) {
@@ -621,68 +741,99 @@ describe('robustness', () => {
   });
 });
 
-describe('stage language', () => {
-  it('lets the stage change its language in the lobby but never during a match', () => {
-    const env = setup();
-    expect(env.stage.view().lang).toBe('pt');
-    expectOk(env.stage.send({ c: 'set-lang', lang: 'fr' }));
-    expect(env.stage.view().lang).toBe('fr');
-    const a = env.phone('Ana');
-    const b = env.phone('Bia');
-    env.startGame([a, b], 'eyes');
-    const refused = env.stage.send({ c: 'set-lang', lang: 'es' });
-    expect(refused.ok).toBe(false);
-    expect(refused.code).toBe('wrong-phase');
-    expect(env.stage.view().lang).toBe('fr');
-    // Phones never receive the stage language: each one keeps its own.
-    expect(a.view().lang).toBeUndefined();
-  });
-
-  it('refuses an unknown language', () => {
-    const env = setup();
-    const reply = env.stage.send({ c: 'set-lang', lang: 'de' as never });
-    // A phone can't change the shared screen.
-    const phone = env.phone('Ana');
-    expect(phone.send({ c: 'set-lang', lang: 'fr' } as never).ok).toBe(false);
-    expect(env.stage.view().lang).toBe('pt');
-    expect(reply.ok).toBe(false);
-    expect(reply.code).toBe('bad-request');
-  });
-});
-
-describe('next round', () => {
+describe('playing again in the same room', () => {
   function winEyes(env: Env, phones: TestClient[]) {
     env.startGame(phones, 'eyes');
     for (let i = 0; i < 6; i++) playEyesRound(env, phones, phones.map((_, j) => j === 0));
   }
 
-  it('opens by itself a few seconds after the result, with a new code', () => {
+  it('keeps the code, the name and the seat: the result stays on screens until everyone is back', () => {
+    const env = setup();
+    const phones = [env.phone('Ana'), env.phone('Bruno')];
+    winEyes(env, phones);
+    const result = env.stage.view().session!.result;
+    expectOk(phones[1]!.send({ c: 'again' }));
+    // Bruno sits at the next table in his own seat; the screen still shows the result.
+    expect(phones[1]!.view().session!.phase).toBe('lobby');
+    expect(phones[1]!.view().you).toMatchObject({ nickname: 'Bruno', seat: 1 });
+    expect(env.stage.view().session!.result).toEqual(result);
+    expect(phones[0]!.view().room?.next?.seats).toEqual([{ seat: 1, nickname: 'Bruno' }]);
+    expect(phones[1]!.send({ c: 'again' }).code).toBe('wrong-phase');
+    expectOk(phones[0]!.send({ c: 'again' }));
+    // Everyone is back: the screen follows them to the new table, with the same code.
+    const view = env.stage.view();
+    expect(view.session!.phase).toBe('lobby');
+    expect(view.session!.sessionId).not.toBe(env.session.sessionId);
+    expect(view.room!.code).toBe(env.session.joinCode);
+    expect(view.session!.seats.map((s) => [s.seat, s.nickname])).toEqual([[0, 'Ana'], [1, 'Bruno']]);
+    expect(env.session.phase).toBe('closed');
+    expect(phones.every((p) => p.resets().length === 0)).toBe(true);
+    expect(env.session.view().session.result).toEqual(result);
+  });
+
+  it('starts by itself when a full table of three comes back', () => {
+    const env = setup();
+    const phones = [env.phone('Ana'), env.phone('Bruno'), env.phone('Caio')];
+    winEyes(env, phones);
+    for (const p of phones) expectOk(p.send({ c: 'again' }));
+    expect(env.phase()).toBe('voting');
+    expect(env.room.current.seated().map((p) => p.seat)).toEqual([0, 1, 2]);
+  });
+
+  it('moves the screens on as soon as those who came back start, and thanks whoever stayed', () => {
+    const env = setup();
+    const phones = [env.phone('Ana'), env.phone('Bruno'), env.phone('Caio')];
+    winEyes(env, phones);
+    expectOk(phones[0]!.send({ c: 'again' }));
+    expectOk(phones[2]!.send({ c: 'again' }));
+    expect(env.stage.view().session!.phase).toBe('result');
+    expectOk(phones[2]!.send({ c: 'start' }));
+    expect(env.stage.view().session!.phase).toBe('voting');
+    expect(phones[1]!.resets()).toEqual(['session-ended']);
+    // Bruno can still come back by code at the following table, not this one.
+    expect(phones[1]!.view().join).toMatchObject({ code: env.room.code, status: 'closed' });
+  });
+
+  it('closes the result by itself; whoever did not choose may come back by the same code', () => {
     const env = setup();
     const phones = [env.phone('Ana'), env.phone('Bruno')];
     winEyes(env, phones);
     env.clock.advance(T.resultHold);
-    const ended = env.station.session!;
-    expect(ended.phase).toBe('closed');
-    env.clock.advance(T.nextRoundDelay - 1);
-    expect(env.station.session).toBe(ended);
-    env.clock.advance(1);
-    const next = env.station.session!;
-    expect(next).not.toBe(ended);
-    expect(next.phase).toBe('lobby');
-    expect(next.joinCode).not.toBe(ended.joinCode);
-    expect(env.stage.view().joinCode).toBe(next.joinCode);
+    expect(env.session.phase).toBe('closed');
+    expect(phones[0]!.resets()).toEqual(['session-ended']);
+    // The next table is open at once, before the screen moves to it.
+    expect(phones[0]!.view().join).toMatchObject({ code: env.room.code, status: 'open' });
+    expectOk(phones[0]!.send({ c: 'join', joinCode: env.room.code, nickname: 'Ana' }));
+    expect(env.stage.view().session!.phase).toBe('closed');
+    env.clock.advance(T.nextRoundDelay);
+    expect(env.stage.view().session!.seats.map((s) => s.nickname)).toEqual(['Ana']);
   });
 
-  it('opens by itself after a match someone abandoned', () => {
+  it('lets a phone leave after the result without ending it for the others', () => {
+    const env = setup();
+    const phones = [env.phone('Ana'), env.phone('Bruno')];
+    winEyes(env, phones);
+    expectOk(phones[1]!.send({ c: 'leave', from: 'result' }));
+    expect(phones[1]!.resets()).toEqual(['session-ended']);
+    expect(phones[1]!.inbox.find((m) => m.t === 'reset')).toMatchObject({ ended: 'closed' });
+    expect(env.stage.view().session!.phase).toBe('result');
+    expectOk(phones[0]!.send({ c: 'again' }));
+    // With everyone either back or gone, the screen shows the next table.
+    expect(env.stage.view().session!.phase).toBe('lobby');
+  });
+
+  it('opens the room\'s next table after a match someone abandoned', () => {
     const env = setup();
     const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
     env.startGame([a, b], 'eyes');
     expectOk(b.send({ c: 'leave' }));
-    const first = env.station.session;
-    expect(first!.phase).toBe('cancelled');
+    const first = env.room.current;
+    expect(first.phase).toBe('cancelled');
+    expect(a.view().join).toMatchObject({ code: env.room.code, status: 'open' });
     env.clock.advance(T.nextRoundDelay);
-    expect(env.station.session).not.toBe(first);
-    expect(env.station.session!.phase).toBe('lobby');
+    expect(env.room.current).not.toBe(first);
+    expect(env.room.current.phase).toBe('lobby');
+    expect(env.stage.view().room?.code).toBe(env.session.joinCode);
   });
 });
 
@@ -716,8 +867,8 @@ describe('nobody has to run the stand', () => {
     b.disconnect();
     expect(a.send({ c: 'start' }).code).toBe('not-connected');
     env.clock.advance(T.lobbyGrace - 1);
-    const back = new TestClient(env.station, 'play');
-    env.station.receive(back.conn, { t: 'hello', role: 'play', resume });
+    const back = new TestClient(env.hub, 'play');
+    env.hub.receive(back.conn, { t: 'hello', role: 'play', resume });
     expect(back.view().you?.nickname).toBe('Bruno');
     env.clock.advance(T.lobbyGrace);
     expect(env.stage.view().session!.seats).toHaveLength(2);
@@ -726,8 +877,8 @@ describe('nobody has to run the stand', () => {
     env.clock.advance(T.lobbyGrace);
     expect(env.stage.view().session!.seats.map((s) => s.nickname)).toEqual(['Ana']);
     const messages: string[] = [];
-    const late = env.station.connect((m) => messages.push(m.t === 'reset' ? `reset:${m.reason}` : m.t));
-    env.station.receive(late, { t: 'hello', role: 'play', resume });
+    const late = env.hub.connect((m) => messages.push(m.t === 'reset' ? `reset:${m.reason}` : m.t));
+    env.hub.receive(late, { t: 'hello', role: 'play', resume });
     expect(messages).toContain('reset:removed');
   });
 
@@ -760,22 +911,10 @@ describe('nobody has to run the stand', () => {
     expect(env.phase()).toBe('cancelled');
     expect(env.stage.view().session!.endedReason).toBe('gone');
     expect(a.resets()).toContain('session-ended');
-    const gone = env.station.session;
+    const gone = env.room.current;
     env.clock.advance(T.nextRoundDelay);
-    expect(env.station.session).not.toBe(gone);
-    expect(env.station.session!.phase).toBe('lobby');
-  });
-
-  it('gives up the same way when the stage itself does not come back', () => {
-    const env = setup();
-    const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
-    env.startGame([a, b], 'cards');
-    env.ackAll([a, b]);
-    env.clock.advance(T.leadIn);
-    env.stage.disconnect();
-    env.clock.advance(T.disconnectGrace + T.abandonAfter);
-    expect(env.phase()).toBe('cancelled');
-    expect(env.station.session!.view('stage').session.endedReason).toBe('gone');
+    expect(env.room.current).not.toBe(gone);
+    expect(env.room.current.phase).toBe('lobby');
   });
 
   it('resumes, and does not give up, when everyone is back in time', () => {
@@ -787,8 +926,8 @@ describe('nobody has to run the stand', () => {
     const resume = b.resume!;
     b.disconnect();
     env.clock.advance(T.disconnectGrace);
-    const back = new TestClient(env.station, 'play');
-    env.station.receive(back.conn, { t: 'hello', role: 'play', resume });
+    const back = new TestClient(env.hub, 'play');
+    env.hub.receive(back.conn, { t: 'hello', role: 'play', resume });
     env.clock.advance(T.resumeDelay);
     expect(env.phase()).toBe('preparing');
     env.clock.advance(T.abandonAfter);
@@ -826,7 +965,13 @@ describe('what stands when time runs out counts', () => {
     const right = CARDS_CATALOG.find((c) => c.cardId === (env.stage.view().session!.challenge!.data as CardsPublic).card.cardId)!.acceptedPt[0]!;
     expectOk(a.send({ c: 'draft', challengeId, payload: { guess: right } }));
     expectOk(b.send({ c: 'draft', challengeId, payload: { guess: right } }));
-    expect(b.send({ c: 'draft', challengeId, payload: { guess: '' } }).code).toBe('invalid-answer');
+    const clear = { c: 'draft', challengeId, payload: { guess: '' } } as const;
+    const receipt = expectOk(b.send(clear, 'clear'));
+    expect(receipt.draft).toEqual({ payload: { guess: '' }, receivedAt: env.clock.now(), challengeId });
+    expect(a.send({ c: 'draft', challengeId, payload: { position: 0 } }).code).toBe('invalid-answer');
+    expect(a.view().you?.pending).toEqual({ guess: right });
+    expect(b.send(clear, 'clear')).toEqual(receipt);
+    expect(env.stage.view().session?.challenge?.data).not.toHaveProperty('reveal');
     env.clock.advance(T.cardsGuess);
     expect(scores(env)).toEqual([1, 0]);
   });
@@ -838,5 +983,292 @@ describe('codes', () => {
       const code = setup({ seed: i }).session.joinCode;
       expect(code).toMatch(/^[A-HJKMNP-TV-Z]{5}$/);
     }
+  });
+});
+
+describe('final resolution', () => {
+  function table(size: number, options: Parameters<typeof setup>[0] = {}) {
+    const env = setup({ cardsCount: 1, ...options });
+    const phones = ['Ana', 'Bruno', 'Ceci'].slice(0, size).map(env.phone);
+    env.startGame(phones, 'cards');
+    return { env, phones };
+  }
+
+  function passRound(env: Env, phones: TestClient[]) {
+    const challengeId = env.ackAll(phones);
+    env.clock.advance(T.leadIn);
+    for (const phone of phones) expectOk(phone.send({ c: 'commit', challengeId, payload: { pass: true } }));
+    expect(env.phase()).toBe('reveal');
+    expect(env.stage.view().session!.result).toBeUndefined();
+    env.clock.advance(T.cardsFlip + T.revealHold);
+  }
+
+  it.each([[2,0], [2,1], [3,0], [3,1], [3,2]])('maps each index canonically (%i finalists, index %i) and never redraws', (size, index) => {
+    const choose = vi.fn(() => index);
+    const { env, phones } = table(size!, { finalDrawIndex: choose });
+    const timers = vi.spyOn(env.clock, 'setTimeout');
+    passRound(env, phones);
+    for (let n = 1; n <= 2; n++) {
+      expect(env.stage.view().session!.challenge).toMatchObject({ number: n, of: 2, tiebreak: true });
+      expect(choose).not.toHaveBeenCalled();
+      // Input enumeration order must have no effect on the index-to-seat mapping.
+      env.session['tiebreakGroup'].reverse();
+      passRound(env, phones);
+    }
+    const result = env.stage.view().session!.result!;
+    expect(result).toMatchObject({ winnerSeat: index, tiebreaksUsed: 2, technicalDraw: false,
+      resolution: { method: 'final-draw', selectedIndex: index, candidateSeats: size === 2 ? [0,1] : [0,1,2], drawReason: 'extra-limit-reached' } });
+    expect(Object.values(result.scores)).toEqual(phones.map(() => 0));
+    expect(Object.values(result.tiebreakScores)).toEqual(phones.map(() => 0));
+    for (const [callback, ms] of timers.mock.calls) if (ms === T.cardsFlip + T.revealHold) callback();
+    for (const phone of phones) {
+      const resume = phone.resume!;
+      phone.disconnect();
+      const back = new TestClient(env.hub, 'play').hello({ resume });
+      expect(back.view().session!.result).toEqual(result);
+    }
+    expect(env.stage.view().session!.result).toEqual(result);
+    expect(choose.mock.calls).toEqual([[size]]);
+  });
+
+  it.each(['throws', 'fraction', 'negative', 'out-of-range'])('ends without a winner when secure selection fails: %s', fault => {
+    const finalDrawIndex = () => {
+      if (fault === 'throws') throw new Error('entropy unavailable');
+      return fault === 'fraction' ? .5 : fault === 'negative' ? -1 : 2;
+    };
+    const { env, phones } = table(2, { finalDrawIndex });
+    for (let i = 0; i < 3; i++) passRound(env, phones);
+    expect(env.stage.view().session).toMatchObject({ phase: 'cancelled', endedReason: 'resolution-failed' });
+    expect(env.stage.view().session!.result).toBeUndefined();
+  });
+
+  it.each(['unknown', 'duplicate', 'changed-seat'])('rejects corrupt finalists: %s', fault => {
+    const finalDrawIndex = vi.fn(() => 0);
+    const { env, phones } = table(2, { finalDrawIndex });
+    passRound(env, phones);
+    const ids = phones.map(phone => phone.view().you!.participantId);
+    const challengeId = env.ackAll(phones);
+    env.clock.advance(T.leadIn);
+    for (const p of phones) expectOk(p.send({ c: 'commit', challengeId, payload: { pass: true } }));
+    // Fault injection after the challenge closes, before the next decision.
+    if (fault === 'changed-seat') env.session.participant(ids[1]!)!.seat = 0;
+    else env.session['tiebreakGroup'] = [ids[0]!, fault === 'unknown' ? 'foreign' : ids[0]!];
+    env.clock.advance(T.cardsFlip + T.revealHold);
+    expect(env.stage.view().session).toMatchObject({ phase: 'cancelled', endedReason: 'resolution-failed' });
+    expect(env.stage.view().session!.result).toBeUndefined();
+    expect(finalDrawIndex).not.toHaveBeenCalled();
+  });
+
+  it.each([false, true])('never readmits a finalist eliminated on the first extra (last extra separates: %s)', separates => {
+    const choose = vi.fn(() => 1);
+    const env = setup({ finalDrawIndex: choose });
+    const phones = ['Ana','Bruno','Ceci'].map(env.phone);
+    env.startGame(phones, 'eyes');
+    for (let i = 0; i < 6; i++) playEyesRound(env, phones, [true,true,true]);
+    playEyesRound(env, phones, [true,false,true]);
+    const finalists = [phones[0]!, phones[2]!];
+    const challengeId = env.stage.view().session!.challenge!.challengeId;
+    expect(phones[1]!.send({ c: 'commit', challengeId, payload: { position: 0 } }).code).toBe('not-in-play');
+    playEyesRound(env, finalists, [true,true]);
+    playEyesRound(env, finalists, [true,!separates]);
+    const result = env.stage.view().session!.result!;
+    expect(result.scores).toEqual({ 0: 6, 1: 6, 2: 6 });
+    expect(result.tiebreakScores).toEqual({ 0: 3, 1: 0, 2: separates ? 2 : 3 });
+    expect(result).toMatchObject(separates ? { winnerSeat: 0, resolution: { method: 'extra-score' } }
+      : { winnerSeat: 2, resolution: { candidateSeats: [0,2], selectedIndex: 1 } });
+    expect(choose).toHaveBeenCalledTimes(separates ? 0 : 1);
+  });
+
+  it('ends bancada after one extra, treating identical partial drafts like identical commitments', () => {
+    const env = setup({ finalDrawIndex: () => 0 });
+    const phones = [env.phone('Ana'), env.phone('Bruno')];
+    env.startGame(phones, 'bancada');
+    for (let n = 0; n < 3; n++) {
+      const challengeId = env.ackAll(phones);
+      if (n === 2) expect(env.stage.view().session!.challenge).toMatchObject({ tiebreak: true, number: 1, of: 1 });
+      env.clock.advance(T.leadIn);
+      const reference = (env.stage.view().session!.challenge!.data as BancadaPublic).reference!;
+      const placements = Object.fromEntries(Object.entries(reference).slice(0,2));
+      expectOk(phones[0]!.send({ c: 'commit', challengeId, payload: { placements } }));
+      env.clock.advance(T.bancadaAssemble - 1);
+      expectOk(phones[1]!.send({ c: 'draft', challengeId, placements }));
+      env.clock.advance(1 + T.revealHold);
+    }
+    expect(env.stage.view().session!.result).toMatchObject({ tiebreaksUsed: 1, scores: {0:4,1:4}, tiebreakScores: {0:2,1:2},
+      resolution: { method: 'final-draw', drawReason: 'extra-limit-reached' } });
+  });
+
+  it('uses an approved extra once and draws when only development content remains', () => {
+    const cards = CARDS_CATALOG.slice(0,3).map((c,i) => ({ ...c, status: i === 2 ? 'development' as const : 'approved' as const }));
+    const { env, phones } = table(2, { approvedOnly: true, catalog: { eyes: [], bancada: [], cards } });
+    passRound(env, phones);
+    const extra = env.stage.view().session!.challenge!.data as CardsPublic;
+    expect(extra.card.cardId).not.toBe(cards[2]!.cardId);
+    passRound(env, phones);
+    expect(env.stage.view().session!.result).toMatchObject({ tiebreaksUsed: 1, resolution: { drawReason: 'extra-content-exhausted' } });
+  });
+
+  it.each([false, true])('does not draw when an interrupted round has no replacement (extra: %s)', extra => {
+    const choose = vi.fn(() => 1);
+    const { env, phones } = table(2, { finalDrawIndex: choose, catalog: { eyes: [], bancada: [], cards: CARDS_CATALOG.slice(0, extra ? 2 : 1) } });
+    if (extra) passRound(env, phones);
+    env.ackAll(phones);
+    const resume = phones[0]!.resume!;
+    phones[0]!.disconnect();
+    env.clock.advance(T.disconnectGrace);
+    new TestClient(env.hub, 'play').hello({ resume });
+    env.clock.advance(T.resumeDelay);
+    expect(env.stage.view().session).toMatchObject({ phase: 'cancelled', endedReason: 'no-content' });
+    expect(env.stage.view().session!.result).toBeUndefined();
+    expect(choose).not.toHaveBeenCalled();
+  });
+
+  it('keeps three-seat regular merit independent of the final draw', () => {
+    const choose = vi.fn(() => 0);
+    const { env, phones } = table(3, { finalDrawIndex: choose });
+    const id = env.ackAll(phones);
+    env.clock.advance(T.leadIn);
+    const card = (env.stage.view().session!.challenge!.data as CardsPublic).card;
+    const answer = CARDS_CATALOG.find(c => c.cardId === card.cardId)!.canonicalPt;
+    for (const [i,p] of phones.entries()) {
+      expectOk(p.send({ c: 'commit', challengeId: id, payload: i === 2 ? { guess: answer } : { pass: true } }));
+    }
+    env.clock.advance(T.cardsFlip + T.revealHold);
+    expect(env.stage.view().session!.result).toMatchObject({ winnerSeat: 2, resolution: { method: 'regular-score' }, tiebreaksUsed: 0 });
+    expect(choose).not.toHaveBeenCalled();
+  });
+
+  it('accepts two synonyms at different times including the exact deadline; the secure draw ignores arrival order', () => {
+    const card = CARDS_CATALOG.find(c => c.acceptedPt.length > 1)!;
+    const { env, phones } = table(2, { catalog: { cards: [card], bancada: [], eyes: [] } });
+    const challengeId = env.stage.view().session!.challenge!.challengeId;
+    // Queue this arrival before the timer registered by the asset acknowledgments.
+    env.clock.setTimeout(() => {
+      expectOk(phones[1]!.send({ c: 'commit', challengeId, payload: { guess: card.acceptedPt[1]! } }));
+    }, T.leadIn + T.cardsGuess);
+    env.ackAll(phones);
+    env.clock.advance(T.leadIn);
+    expectOk(phones[0]!.send({ c: 'commit', challengeId, payload: { guess: card.acceptedPt[0]! } }));
+    env.clock.advance(T.cardsGuess);
+    expect(scores(env)).toEqual([1,1]);
+    const insecure = vi.spyOn(Math, 'random').mockImplementation(() => { throw new Error('unexpected insecure source'); });
+    try {
+      env.clock.advance(T.cardsFlip + T.revealHold);
+      expect(env.stage.view().session!.result).toMatchObject({ resolution: { method: 'final-draw', candidateSeats: [0,1] } });
+      expect(insecure).not.toHaveBeenCalled();
+    } finally {
+      insecure.mockRestore();
+    }
+  });
+
+  it('cancels on regular content exhaustion before the final regular score exists', () => {
+    const eyes = EYES_CATALOG.slice();
+    const choose = vi.fn(() => 0);
+    const env = setup({ catalog: { eyes, cards: [], bancada: [] }, finalDrawIndex: choose });
+    const phones = [env.phone('Ana'), env.phone('Bruno')];
+    env.startGame(phones, 'eyes');
+    eyes.splice(0); // Catalog no longer supplies another regular challenge.
+    playEyesRound(env, phones, [true,true]);
+    expect(env.stage.view().session).toMatchObject({ phase: 'cancelled', endedReason: 'no-content' });
+    expect(env.stage.view().session!.result).toBeUndefined();
+    expect(choose).not.toHaveBeenCalled();
+  });
+
+  it('a replacement referee cannot reconstruct a winner or resume a lost session', () => {
+    const { env, phones } = table(2);
+    passRound(env, phones);
+    const fresh = setup();
+    const back = new TestClient(fresh.hub, 'play').hello({ resume: phones[0]!.resume });
+    expect(back.resets()).toContain('unknown');
+    expect(fresh.session.sessionId).not.toBe(env.session.sessionId);
+    expect(fresh.stage.view().session!.result).toBeUndefined();
+  });
+
+  it('keeps an old terminal tie recognizable without claiming a winner or running the new policy', () => {
+    const { env, phones } = table(2);
+    for (let n = 0; n < 3; n++) passRound(env, phones);
+    const session = env.stage.view().session!;
+    const legacy = { ...session, extraLimit: undefined, result: {
+      ...session.result!, resolution: undefined, technicalDraw: true, winnerSeat: null, tiebreaksUsed: 3,
+    } };
+    for (const lang of ['pt','es','en','fr'] as const) {
+      expect(ramiroScene(lang, legacy, 'result')?.id).toContain('/draw/');
+      expect(ramiroScene(lang, legacy, 'result', phones[0]!.view().you)?.id).toContain('/draw/');
+    }
+  });
+
+  it('treats a missing deck as a fault even when the regular phase ends in a tie', () => {
+    const choose = vi.fn(() => 0);
+    const { env, phones } = table(2, { finalDrawIndex: choose });
+    env.session['drawCard'] = undefined;
+    passRound(env, phones);
+    expect(env.stage.view().session).toMatchObject({ phase: 'cancelled', endedReason: 'resolution-failed' });
+    expect(env.stage.view().session!.result).toBeUndefined();
+    expect(choose).not.toHaveBeenCalled();
+  });
+
+  it('a refreshed stage reads the decided result; late and repeated commands leave it alone', () => {
+    const choose = vi.fn(() => 1);
+    const { env, phones } = table(2, { finalDrawIndex: choose });
+    passRound(env, phones);
+    passRound(env, phones);
+    // Last extra: both phones lock a pass, one retransmits the same event after the decision.
+    const challengeId = env.ackAll(phones);
+    env.clock.advance(T.leadIn);
+    const eventId = 'retransmitted-pass';
+    expectOk(phones[0]!.send({ c: 'commit', challengeId, payload: { pass: true } }, eventId));
+    expectOk(phones[1]!.send({ c: 'commit', challengeId, payload: { pass: true } }));
+    env.clock.advance(T.cardsFlip + T.revealHold);
+    const result = env.stage.view().session!.result!;
+    expect(result).toMatchObject({ winnerSeat: 1, technicalDraw: false, resolution: { method: 'final-draw', selectedIndex: 1 } });
+
+    phones[0]!.send({ c: 'commit', challengeId, payload: { pass: true } }, eventId);
+    phones[1]!.send({ c: 'commit', challengeId, payload: { guess: 'amassar' } });
+    phones[0]!.send({ c: 'start' });
+    env.clock.advance(1);
+    const refreshed = new TestClient(env.hub, 'stage').hello({ joinCode: env.room.code });
+    expect(refreshed.view().session!.result).toEqual(result);
+    expect(env.stage.view().session!.result).toEqual(result);
+    for (const phone of phones) expect(phone.view().session!.result).toEqual(result);
+    expect(choose).toHaveBeenCalledTimes(1);
+  });
+
+  it('the real draw gives each remaining finalist an equal chance', () => {
+    // No injected index: the referee's own cryptographic draw. Bounds sit about five standard
+    // deviations from the expected count, so a fair draw practically never fails them.
+    for (const [size, trials, low, high] of [[2, 400, 150, 250], [3, 600, 140, 260]] as const) {
+      const wins = new Array<number>(size).fill(0);
+      for (let n = 0; n < trials; n++) {
+        const { env, phones } = table(size);
+        for (let round = 0; round < 3; round++) passRound(env, phones);
+        const result = env.stage.view().session!.result!;
+        expect(result.resolution).toMatchObject({ method: 'final-draw', drawReason: 'extra-limit-reached' });
+        wins[result.winnerSeat!]!++;
+      }
+      for (const count of wins) {
+        expect(count).toBeGreaterThanOrEqual(low);
+        expect(count).toBeLessThanOrEqual(high);
+      }
+    }
+  });
+
+  it('the distributed result carries no credential and no private guess', () => {
+    const { env, phones } = table(2, { finalDrawIndex: () => 0 });
+    const secret = ['pistache-roxo', 'merengue-azul'];
+    for (let round = 0; round < 3; round++) {
+      const challengeId = env.ackAll(phones);
+      env.clock.advance(T.leadIn);
+      phones.forEach((phone, i) => expectOk(phone.send({ c: 'commit', challengeId, payload: { guess: secret[i]! } })));
+      env.clock.advance(T.cardsFlip + T.revealHold);
+    }
+    expect(env.stage.view().session!.result).toMatchObject({ resolution: { method: 'final-draw' } });
+    const tokens = phones.map(phone => phone.resume!.token);
+    const stage = JSON.stringify(env.stage.view());
+    for (const value of [...tokens, ...secret]) expect(stage).not.toContain(value);
+    phones.forEach((phone, i) => {
+      const own = JSON.stringify(phone.view());
+      expect(own).not.toContain(tokens[1 - i]!);
+      expect(own).not.toContain(secret[1 - i]!);
+    });
   });
 });

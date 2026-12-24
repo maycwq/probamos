@@ -1,124 +1,140 @@
+import { verdictVisible } from '../shared/reveal.ts';
+import { SWEETS } from '../shared/sweets.ts';
 import type { Lang } from './lang.tsx';
+import type { SessionView, YouView } from '../shared/protocol.ts';
+import type { RamiroAct } from '../art/Ramiro.tsx';
+import { pickOption, surfaceTurn, type Recall } from './ramiro-mind.ts';
 
-// Ramiro's optional lines (05 · verbal identity, "fala opcional"): one short
-// intervention per real moment, never carrying an instruction, never mocking a
-// miss, silent during the challenge and during technical problems. Spanish has
-// no mixing; Portuguese, English and French mix in Spanish only when the word
-// adds a reaction or a discovery, and the meaning stays clear from context.
-// Spanish inserts are marked *like this*: they are set apart typographically and
-// tagged lang="es". French follows the same rules and needs native review.
+import { VOICE } from './ramiro-voice.ts';
 
-export type Moment =
-  | 'reception'
-  | 'chosen-eyes'
-  | 'chosen-bancada'
-  | 'chosen-cards'
-  | 'preparing'
-  | 'start-bancada'
-  | 'waiting'
-  | 'reveal-someone'
-  | 'reveal-nobody'
-  | 'you-right'
-  | 'you-miss'
-  | 'victory'
-  | 'draw'
-  | 'you-won'
-  | 'you-lost'
-  | 'closing-group'
-  | 'closing-you';
+// The lines for game events live in ramiro-voice.ts, his own asides in ramiro-talk.ts,
+// and how he chooses among them in ramiro-mind.ts. This file decides which event a
+// surface is reacting to, and which of its lines to use.
+export { VOICE };
 
-type Lines = Record<Moment, string[]>;
+type Cue = keyof typeof VOICE.pt;
+type Scene = 'lobby' | 'voting' | 'choice' | 'locked' | 'reveal' | 'result' | 'farewell';
+export interface Performance { id: string; line: string; act: RamiroAct; intensity: 1 | 2 | 3; cue?: string }
 
-const es: Lines = {
-  reception: ['Pasad, pasad. Tengo una curiosidad que no me deja en paz.'],
-  'chosen-eyes': ['Ojos de confitero. Aquí los detalles cambian sin avisar.'],
-  'chosen-bancada': ['La bancada. Cada dulce tiene su sitio, y yo tengo opiniones.'],
-  'chosen-cards': ['Cada carta es un verbo de cocina. Mi favorito, por supuesto, es probar.'],
-  preparing: ['Un momento. La buena masa no tiene prisa.'],
-  'start-bancada': ['Cada dulce en su sitio. Así se monta un escaparate.'],
-  waiting: ['Apuntado. Ahora toca esperar al horno… digo, al escenario.'],
-  'reveal-someone': ['¡Ahí está! Alguien tenía los ojos bien abiertos.', 'Exacto. Todo en su sitio.'],
-  'reveal-nobody': ['Nadie esta vez. La siguiente ya está en el horno.'],
-  'you-right': ['Exacto. Todo en su sitio.', '¡Anda! Lo has visto a la primera.'],
-  'you-miss': ['Uy, casi. En la próxima, el ojo ya viene entrenado.'],
-  victory: ['¡Pero bueno! Que alguien traiga la bandeja de plata para {name}.'],
-  draw: ['Empatados hasta el final. Esto pide revancha.'],
-  'you-won': ['¡Pero bueno! Una victoria con cobertura y todo.'],
-  'you-lost': ['Hoy no, pero ese ojo ya está más afinado.'],
-  'closing-group': ['Si os lleváis una palabra nueva, me doy por satisfecho.'],
-  'closing-you': ['Gracias por pasarte. Si te llevas una palabra nueva, me doy por satisfecho.'],
-};
+/** The memory this browser keeps of what Ramiro said (ramiroMemory.ts); none on the server or in tests. */
+let deviceRecall: Recall | undefined;
+export function setDeviceRecall(recall: Recall | undefined) { deviceRecall = recall; }
 
-const pt: Lines = {
-  reception: ['Tenho uma curiosidade que eu me recuso a guardar só pra mim.'],
-  'chosen-eyes': ['Ojos de confitero: olho de confeiteiro. Aqui os detalhes mudam sem avisar.'],
-  'chosen-bancada': ['La bancada, a bancada. Cada doce tem seu lugar, e eu tenho opiniões.'],
-  'chosen-cards': ['Cada carta é um verbo de cozinha em espanhol. O meu favorito é *probar*: provar.'],
-  preparing: ['Um instante. Massa boa não se apressa.'],
-  'start-bancada': ['Cada doce no seu lugar. É assim que se monta uma vitrine.'],
-  waiting: ['Anotado. Agora é esperar o forno… digo, o palco.'],
-  'reveal-someone': ['*¡Ahí está!* Tinha gente de olho bem aberto.', '*¡Exacto!* Tudo no seu lugar.'],
-  'reveal-nobody': ['Ninguém desta vez. A próxima já está no forno.'],
-  'you-right': ['*¡Exacto!* Tudo no seu lugar.', 'Achou de primeira. E eu aqui quase mandando buscar a bandeja de prata.'],
-  'you-miss': ['Quase. Na próxima, o olho já vem treinado.'],
-  victory: ['*¡Pero bueno!* Alguém traga a bandeja de prata para {name}.'],
-  draw: ['Empatados até o fim. Isso pede revanche.'],
-  'you-won': ['*¡Pero bueno!* Vitória com cobertura e tudo.'],
-  'you-lost': ['Hoje não, mas esse olho já está mais afiado.'],
-  'closing-group': ['Se uma palavra nova ficou com vocês, eu já tô satisfeito.'],
-  'closing-you': ['Obrigado por passar. Se uma palavra nova ficar com você, eu já tô satisfeito.'],
-};
-
-const en: Lines = {
-  reception: ["I have a tiny discovery I'm being terribly dramatic about."],
-  'chosen-eyes': ["Ojos de confitero: a pastry chef's eye. Details here change without warning."],
-  'chosen-bancada': ['La bancada, the counter. Every sweet has its place, and I have opinions.'],
-  'chosen-cards': ['Each card is a Spanish kitchen verb. My favourite is *probar*: to taste.'],
-  preparing: ["One moment. Good dough isn't rushed."],
-  'start-bancada': ["Every sweet in its place. That's how a display gets built."],
-  waiting: ['Noted. Now we wait for the oven… I mean, the stage.'],
-  'reveal-someone': ['*¡Ahí está!* Someone had their eyes open.', '*¡Exacto!* Everything in its place.'],
-  'reveal-nobody': ['Nobody this time. The next one is already in the oven.'],
-  'you-right': ['*¡Exacto!* Everything in its place.', 'First look, and there it was. I nearly sent for the silver tray.'],
-  'you-miss': ['Nearly. Next time, the eye comes trained.'],
-  victory: ['*¡Pero bueno!* Someone fetch the silver tray for {name}.'],
-  draw: ['Tied to the very end. That calls for a rematch.'],
-  'you-won': ['*¡Pero bueno!* A win with frosting on top.'],
-  'you-lost': ['Not today, but that eye is sharper already.'],
-  'closing-group': ["If one new word stays with you, I'll call that a lovely afternoon."],
-  'closing-you': ["Thanks for stopping by. If one new word stays with you, I'll call that a lovely afternoon."],
-};
-
-const fr: Lines = {
-  reception: ['J’ai une petite découverte dont je fais tout un plat.'],
-  'chosen-eyes': ["Ojos de confitero, l'œil du pâtissier. Ici, les détails changent sans prévenir."],
-  'chosen-bancada': ["La bancada, le comptoir. Chaque douceur a sa place, et moi, j'ai des avis."],
-  'chosen-cards': ['Chaque carte est un verbe de cuisine espagnol. Mon préféré : *probar*, goûter.'],
-  preparing: ['Un instant. Une bonne pâte ne se presse pas.'],
-  'start-bancada': ["Chaque douceur à sa place. C'est comme ça qu'on monte une vitrine."],
-  waiting: ['Noté. Maintenant, on attend le four… enfin, la scène.'],
-  'reveal-someone': ["*¡Ahí está!* Quelqu'un avait l'œil.", '*¡Exacto!* Tout est à sa place.'],
-  'reveal-nobody': ['Personne cette fois. La suivante est déjà au four.'],
-  'you-right': ['*¡Exacto!* Tout est à sa place.', "Du premier coup d'œil. J'allais presque chercher le plateau d'argent."],
-  'you-miss': ["Presque. La prochaine fois, l'œil sera entraîné."],
-  victory: ["*¡Pero bueno!* Qu'on apporte le plateau d'argent pour {name}."],
-  draw: ["À égalité jusqu'au bout. Ça mérite une revanche."],
-  'you-won': ['*¡Pero bueno!* Une victoire avec le glaçage.'],
-  'you-lost': ["Pas aujourd'hui, mais l'œil est déjà plus affûté."],
-  'closing-group': ['Si un mot nouveau reste avec vous, je suis *satisfecho*. Satisfait, pardon.'],
-  'closing-you': ["Merci d'être passé. Si un mot nouveau reste avec toi, je suis *satisfecho*. Satisfait, pardon."],
-};
-
-const LINES: Record<Lang, Lines> = { pt, es, en, fr };
-
-/** One line for a moment; the seed (a round or challenge number) varies it without flicker. */
-export function ramiroLine(lang: Lang, moment: Moment, seed = 0, vars: { name?: string } = {}): string {
-  const options = LINES[lang][moment];
-  const line = options[Math.abs(seed) % options.length] ?? '';
-  return line.replace('{name}', vars.name ?? '');
+// One performance per surface. Technical and concentration phases have no cue.
+export function ramiroScene(lang: Lang, session: SessionView, scene: Scene, you?: YouView, now = -Infinity, recall: Recall | undefined = deviceRecall): Performance | null {
+  const game = session.game ?? session.result?.game;
+  const c = session.challenge;
+  let sweet: string | undefined;
+  let specificLine: string | undefined;
+  let cue: Cue;
+  let act: RamiroAct = 'explain';
+  if (session.phase === 'paused' || session.phase === 'cancelled') return null;
+  if (you?.committed && 'pass' in you.committed && (scene === 'locked' || scene === 'reveal')) return null;
+  if (scene === 'lobby') {
+    if (session.phase !== 'lobby' || !session.eligibleGames.length || session.seats.length >= 3) return null;
+    cue = session.seats.length === 2 ? 'lobby-pair' : session.seats.length === 1 ? 'lobby-one' : 'reception';
+    act = cue === 'lobby-pair' ? 'approve' : 'welcome';
+  } else if (scene === 'voting') {
+    // He sees who has voted, as everyone does, and never what: no vote reaches this line.
+    if (session.phase !== 'voting') return null;
+    const missing = session.seats.filter(s => !s.voted).length;
+    cue = missing === 1 && session.seats.length > 1 ? 'voting-last' : 'voting';
+    act = cue === 'voting-last' ? 'wait' : 'welcome';
+  } else if (!game) return null;
+  else if (scene === 'choice') {
+    const vote = session.vote;
+    if (session.phase !== 'ready' || !vote?.closed || vote.selected !== game) return null;
+    cue = vote.eligible.length === 1 ? 'vote-only' : vote.drawn && vote.tally?.[game] ? 'vote-tie' : `chosen-${game}`;
+    act = cue === 'vote-tie' ? 'surprise' : game === 'cards' ? 'idea' : game === 'eyes' ? 'hint' : 'focus';
+  } else if (scene === 'locked') {
+    if (!you?.committed || session.phase !== 'active') return null;
+    cue = `locked-${game}`;
+    act = 'wait';
+  } else if (scene === 'reveal') {
+    if (session.phase !== 'reveal' || !c?.data.reveal) return null;
+    const d = c.data;
+    if (d.game !== game || !verdictVisible(session, now) || (you && !session.seats.some(s => s.seat === you.seat && s.inPlay))) return null;
+    const players = session.seats.filter(s => s.inPlay);
+    if (!players.length || now >= session.revealUntil!) return null;
+    if (you) {
+      if (you.lastPoints === undefined) return null;
+      let empty = !you.committed;
+      if (d.game === 'bancada') empty = !Object.keys(d.reveal?.placements[you.seat] ?? {}).length;
+      const full = d.game === 'bancada' ? you.lastPoints === d.board.slots.length : you.lastPoints > 0;
+      cue = empty ? `${game}-empty` : full ? `${game}-right` : game === 'bancada' && (you.lastPoints ?? 0) > 0 ? 'bancada-part' : `${game}-miss`;
+      act = full || cue === 'bancada-part' ? 'approve' : empty ? 'explain' : 'encourage';
+    } else if (d.game === 'eyes' && d.reveal) {
+      if (!Object.values(d.reveal.answers).some(answer => answer != null)) return null;
+      sweet = SWEETS[d.sweets[d.reveal.correct]].name;
+      const hits = players.filter(s => d.reveal!.answers[s.seat] === d.reveal!.correct).length;
+      cue = hits === players.length ? 'eyes-all' : hits === 1 ? 'eyes-one' : hits > 0 ? 'eyes-found' : 'eyes-missed';
+      act = 'surprise';
+    } else if (d.game === 'bancada' && d.reveal) {
+      if (!Object.values(d.reveal.placements).some(plate => plate && Object.keys(plate).length)) return null;
+      const counts = players.map(s => d.reveal!.correctSlots[s.seat]?.length ?? 0);
+      cue = counts.every(n => n === d.board.slots.length) ? 'bancada-all' : counts.some(n => n === d.board.slots.length) ? 'bancada-perfect' : counts.some(n => n > 0) ? 'bancada-partial' : 'bancada-none';
+      act = cue === 'bancada-perfect' || cue === 'bancada-all' ? 'reveal' : cue === 'bancada-partial' ? 'approve' : 'explain';
+    } else {
+      cue = 'cards-reveal'; act = 'idea';
+      if (d.game === 'cards') {
+        const line = d.reveal?.stageLine?.[lang];
+        if (players.length && players.every(s => d.reveal!.accepted[s.seat]) && c.number % 2 === 0) cue = 'cards-all';
+        else specificLine = line;
+      }
+    }
+  } else if (scene === 'result') {
+    if (!session.result || session.phase !== 'result') return null;
+    if (now >= session.result.finalizedAt + 12_000) return null;
+    const won = !you || session.result.winnerSeat === you.seat;
+    cue = session.result.resolution?.method === 'final-draw' ? 'final-draw' : session.result.technicalDraw ? 'draw' : won && session.result.tiebreaksUsed ? 'win-extra' : won ? `win-${game}` : `lost-${game}`;
+    act = cue === 'draw' || cue === 'final-draw' ? 'doubt' : won ? 'victory' : 'encourage';
+  } else {
+    if (session.phase !== 'closed' && session.phase !== 'result') return null;
+    cue = `farewell-${game}`; act = 'approve';
+  }
+  const options = VOICE[lang][cue];
+  // Rounds turn the order (no repeat inside a match); each surface starts elsewhere in it
+  // (the stage and every phone never say the same line at the same moment).
+  const perRound = scene === 'reveal' || scene === 'locked';
+  const round = perRound ? (c?.number ?? 1) - 1 + (c?.tiebreak ? 1 : 0) : 0;
+  const event = [session.sessionId, scene, perRound ? c?.challengeId : '', you?.seat ?? 'stage', cue].join('/');
+  const index = pickOption(session.sessionId + cue, options.length, round + surfaceTurn(options.length, you?.seat), event, i => `${lang}:${cue}:${i}`, recall, {
+    // The big screen and the phones split what they both say between matches.
+    side: perRound || scene === 'farewell' || cue.startsWith('lost-') ? undefined : you ? 'phone' : 'stage',
+    // A phone that has used up its reactions to one kind of moment just looks, until the next match.
+    used: you && perRound && !specificLine ? recall?.used?.(session.sessionId, cue) : undefined,
+  });
+  if (index === null) return { id: `${event}/quiet`, cue, intensity: 1, line: '', act };
+  const line = specificLine ?? options[index]!;
+  const intensity = scene === 'result' && (act === 'victory' || act === 'doubt') ? 3 : scene === 'reveal' || scene === 'choice' ? 2 : 1;
+  return { id: `${event}/${index}`, cue, intensity, line: sweet ? line.replace('{sweet}', sweet) : line, act };
 }
 
-/** Splits a line into plain text and Spanish inserts (marked *like this*). */
-export function lineParts(line: string): { text: string; es: boolean }[] {
-  return line.split(/(\*[^*]+\*)/).filter(Boolean).map((part) => (part.startsWith('*') ? { text: part.slice(1, -1), es: true } : { text: part, es: false }));
+/** An event id, back into what memory needs: the event, the cue and which option was said. */
+export function parseEvent(id: string): { event: string; cue: string; index: number } | null {
+  const parts = id.split('/');
+  if (parts.length !== 6 || id.startsWith('talk')) return null;
+  const index = Number(parts[5]);
+  return Number.isInteger(index) ? { event: parts.slice(0, 5).join('/'), cue: parts[4]!, index } : null;
+}
+
+export interface LinePart { text: string; es: boolean; lang?: 'es' | 'pt'; beat: number; term?: true }
+
+/**
+ * A line, as said: *…* is Spanish and ~…~ Portuguese (both in rose, with their
+ * language), _…_ a Spanish name or studied word (in ink, tagged Spanish), and
+ * each | is a beat, so what follows lands after a breath.
+ */
+export function lineParts(line: string): LinePart[] {
+  const parts: LinePart[] = [];
+  let beat = 0;
+  for (const piece of line.split(/(\*[^*]+\*|~[^~]+~|_[^_]+_|\s*\|\s*)/)) {
+    if (!piece) continue;
+    if (/^\s*\|\s*$/.test(piece)) { beat++; parts.push({ text: ' ', es: false, beat }); }
+    else if (piece.startsWith('*')) parts.push({ text: piece.slice(1, -1), es: true, lang: 'es', beat });
+    else if (piece.startsWith('~')) parts.push({ text: piece.slice(1, -1), es: false, lang: 'pt', beat });
+    else if (/^_[^_]+_$/.test(piece)) parts.push({ text: piece.slice(1, -1), es: true, lang: 'es', beat, term: true });
+    else parts.push({ text: piece, es: false, beat });
+  }
+  return parts;
 }

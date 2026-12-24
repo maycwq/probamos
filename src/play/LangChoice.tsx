@@ -1,3 +1,4 @@
+import { RadioGroup, radioTab } from '../ui/RadioGroup.tsx';
 import { LANG_HELLO, LANG_NAME, LANG_TAG, LANGS, useT, type Lang } from '../i18n/lang.tsx';
 import styles from './LangChoice.module.css';
 
@@ -9,13 +10,14 @@ import styles from './LangChoice.module.css';
 export function LangChoice({ lang, onLang }: { lang: Lang; onLang: (lang: Lang) => void }) {
   const t = useT();
   return (
-    <div className={styles.choice} role="radiogroup" aria-label={t.language.label}>
+    <RadioGroup className={styles.choice} aria-label={t.language.label}>
       {LANGS.map((l) => (
         <button
           key={l}
           type="button"
           role="radio"
           aria-checked={l === lang}
+          tabIndex={radioTab(l === lang, true, false)}
           lang={LANG_TAG[l]}
           className={styles.option}
           onClick={() => onLang(l)}
@@ -27,6 +29,6 @@ export function LangChoice({ lang, onLang }: { lang: Lang; onLang: (lang: Lang) 
           </span>
         </button>
       ))}
-    </div>
+    </RadioGroup>
   );
 }

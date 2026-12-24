@@ -70,10 +70,14 @@ export function createBancadaEngine(catalog: BancadaContent[]): GameEngine {
 
     revealLead: () => 0,
 
-    publicData(run, audience, seatOf): BancadaPublic {
+    disclosures: (run) => (run.startAt === undefined ? [] : [run.startAt]),
+
+    publicData(run, now, seatOf): BancadaPublic {
       const c = content(run.contentId);
       const data: BancadaPublic = { game: 'bancada', board: c.board, pieces: c.pieces };
-      if (audience === 'stage' || run.closed) data.reference = c.answerMap;
+      // The order is the same for everyone and appears with the clock: on the big screen,
+      // on every phone (which alternates it with its own bench), never before.
+      if ((run.startAt !== undefined && now >= run.startAt) || run.closed) data.reference = c.answerMap;
       if (run.closed) {
         const placements: Partial<Record<SeatIndex, Record<string, string>>> = {};
         const correctSlots: Partial<Record<SeatIndex, string[]>> = {};

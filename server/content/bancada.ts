@@ -1,7 +1,7 @@
 import type { BancadaContent } from './types.ts';
 import type { BancadaSlot } from '../../src/shared/protocol.ts';
 
-// Development assemblies. Pieces are whole official masters, which the spec allows
+// Fair assemblies. Pieces are whole official masters, which the spec allows
 // for the MVP; compositions, slot areas and difficulty still need validation on
 // real phones. The difficulty comes from look-alike pairs (chocolate / clásico
 // negro, santafesino / príncipe) and one extra piece that belongs nowhere.
@@ -21,11 +21,11 @@ const SHELF: BancadaSlot[] = [
   { slotId: 'baixo-direita', x: 0.83, y: 0.72, w: 0.3, h: 0.44 },
 ];
 
-const dev = { status: 'development', assetRevision: 'figma-2026-11-28' } as const;
+const fair = { status: 'approved', assetRevision: 'figma-2026-11-28' } as const;
 
 export const BANCADA_CATALOG: BancadaContent[] = [
   {
-    ...dev, id: 'bancada-dev-01', pool: 'regular', difficulty: 2,
+    ...fair, id: 'bancada-dev-01', pool: 'regular', difficulty: 2,
     board: { aspect: 1.5, slots: PLATE },
     pieces: [
       { pieceId: 'p-maicena', sweet: 'maicena' },
@@ -37,7 +37,7 @@ export const BANCADA_CATALOG: BancadaContent[] = [
     answerMap: { centro: 'p-maicena', 'alto-esquerda': 'p-clasico-negro', 'baixo-esquerda': 'p-santafesino', direita: 'p-chocolate' },
   },
   {
-    ...dev, id: 'bancada-dev-02', pool: 'regular', difficulty: 2,
+    ...fair, id: 'bancada-dev-02', pool: 'regular', difficulty: 2,
     board: { aspect: 1.5, slots: SHELF },
     pieces: [
       { pieceId: 'p-churin', sweet: 'churin' },
@@ -49,7 +49,7 @@ export const BANCADA_CATALOG: BancadaContent[] = [
     answerMap: { alto: 'p-king-kong', 'baixo-esquerda': 'p-churin', 'baixo-centro': 'p-frutas', 'baixo-direita': 'p-cordobes' },
   },
   {
-    ...dev, id: 'bancada-dev-03', pool: 'tiebreak', difficulty: 2,
+    ...fair, id: 'bancada-dev-03', pool: 'tiebreak', difficulty: 2,
     board: { aspect: 1.5, slots: PLATE },
     pieces: [
       { pieceId: 'p-clasico-blanco', sweet: 'clasico-blanco' },
@@ -61,7 +61,7 @@ export const BANCADA_CATALOG: BancadaContent[] = [
     answerMap: { centro: 'p-marmolado', 'alto-esquerda': 'p-principe', 'baixo-esquerda': 'p-cordobes', direita: 'p-clasico-blanco' },
   },
   {
-    ...dev, id: 'bancada-dev-04', pool: 'tiebreak', difficulty: 2,
+    ...fair, id: 'bancada-dev-04', pool: 'tiebreak', difficulty: 2,
     board: { aspect: 1.5, slots: SHELF },
     pieces: [
       { pieceId: 'p-hojarasca', sweet: 'hojarasca' },
@@ -73,7 +73,7 @@ export const BANCADA_CATALOG: BancadaContent[] = [
     answerMap: { alto: 'p-hojarasca', 'baixo-esquerda': 'p-chocolate', 'baixo-centro': 'p-maicena', 'baixo-direita': 'p-clasico-negro' },
   },
   {
-    ...dev, id: 'bancada-dev-05', pool: 'tiebreak', difficulty: 3,
+    ...fair, id: 'bancada-dev-05', pool: 'tiebreak', difficulty: 3,
     board: { aspect: 1.5, slots: PLATE },
     pieces: [
       { pieceId: 'p-king-kong', sweet: 'king-kong' },
@@ -85,7 +85,7 @@ export const BANCADA_CATALOG: BancadaContent[] = [
     answerMap: { centro: 'p-king-kong', 'alto-esquerda': 'p-santafesino', 'baixo-esquerda': 'p-churin', direita: 'p-principe' },
   },
   {
-    ...dev, id: 'bancada-dev-06', pool: 'reserve', difficulty: 2,
+    ...fair, id: 'bancada-dev-06', pool: 'reserve', difficulty: 2,
     board: { aspect: 1.5, slots: SHELF },
     pieces: [
       { pieceId: 'p-marmolado', sweet: 'marmolado' },
@@ -97,7 +97,7 @@ export const BANCADA_CATALOG: BancadaContent[] = [
     answerMap: { alto: 'p-king-kong', 'baixo-esquerda': 'p-marmolado', 'baixo-centro': 'p-cordobes', 'baixo-direita': 'p-maicena' },
   },
   {
-    ...dev, id: 'bancada-dev-07', pool: 'reserve', difficulty: 2,
+    ...fair, id: 'bancada-dev-07', pool: 'reserve', difficulty: 2,
     board: { aspect: 1.5, slots: PLATE },
     pieces: [
       { pieceId: 'p-frutas', sweet: 'frutas-del-bosque' },

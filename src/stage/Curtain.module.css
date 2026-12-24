@@ -1,0 +1,56 @@
+/* Cloth, not a wipe: every stripe has its own scallop and its own moment. The middle
+   leads on the way down and the sides lead on the way up, as a hand would pull it. */
+.cloth {
+  --a: var(--guava);
+  --a-shade: var(--scene-guava-shade);
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  pointer-events: none;
+}
+.cloth[data-tone='eyes'] { --a: var(--lilac); --a-shade: var(--scene-lilac-shade); }
+.cloth[data-tone='bancada'] { --a: var(--moss); --a-shade: var(--scene-moss-shade); }
+.cloth[data-tone='cards'] { --a: var(--butter); --a-shade: var(--scene-butter-shade); }
+
+.cloth span {
+  --s: var(--a);
+  --s-shade: var(--a-shade);
+  position: relative;
+  flex: 1;
+  height: calc(100% + 9vw);
+  /* A hair of overlap, so no scene shows between two stripes. */
+  margin-inline: -.5px;
+  border-radius: 0 0 50% 50% / 0 0 4.6vw 4.6vw;
+  background: var(--s);
+  overflow: hidden;
+  will-change: transform;
+}
+.cloth span:nth-child(even) { --s: var(--cream); --s-shade: var(--scene-cream-3); }
+/* The fold: a flat pass on the side away from the light. */
+.cloth span::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 78%;
+  background: var(--s-shade);
+}
+
+.cloth[data-stage='fall'] span { animation: fall 330ms cubic-bezier(.5, .05, .75, .6) calc(var(--i) * 14ms) both; }
+.cloth[data-stage='rise'] span { animation: rise 520ms cubic-bezier(.65, 0, .25, 1) calc((5 - var(--i)) * 22ms) both; }
+
+/* On a phone the same cloth, held closer: fewer stripes, over the page and under the masthead. */
+@media (max-width: 780px) and (orientation: portrait) {
+  .cloth { position: fixed; z-index: 4; }
+  .cloth span { height: calc(100% + 16vw); border-radius: 0 0 50% 50% / 0 0 7vw 7vw; }
+  .cloth span:nth-child(n + 8) { display: none; }
+}
+
+@keyframes fall { from { transform: translateY(-104%); } }
+@keyframes rise {
+  0% { transform: none; }
+  /* It gives a little before it goes. */
+  14% { transform: translateY(1.2%); }
+  100% { transform: translateY(-104%); }
+}
+
+@media (prefers-reduced-motion: reduce) { .cloth { display: none; } }

@@ -1,8 +1,8 @@
-import { SpeechText } from '../ui/Speech.tsx';
-import { Ramiro } from '../art/Ramiro.tsx';
-import { Wordmark } from '../art/Wordmark.tsx';
+import { RamiroRig } from '../art/ramiro/RamiroRig.tsx';
+import posterStyles from '../art/FarewellPoster.module.css';
+import { FarewellPoster } from '../art/FarewellPoster.tsx';
 import { useLang, useT } from '../i18n/lang.tsx';
-import { ramiroLine } from '../i18n/ramiro.ts';
+import { ramiroScene } from '../i18n/ramiro.ts';
 import type { SessionView } from '../shared/protocol.ts';
 import styles from './End.module.css';
 
@@ -10,6 +10,7 @@ export function End({ session }: { session: SessionView }) {
   const t = useT();
   const lang = useLang();
   const e = t.stage.end;
+  const line = ramiroScene(lang, session, 'farewell')?.line;
   if (session.phase === 'cancelled') {
     return (
       <section className={styles.end} data-tone="calm" aria-label={e.cancelledAria}>
@@ -18,19 +19,13 @@ export function End({ session }: { session: SessionView }) {
           <p className={styles.text}>{t.ended[session.endedReason ?? 'gone']}</p>
           <p className={styles.next}>{e.nextSoon}</p>
         </div>
-        <Ramiro act="wait" className={styles.ramiro} />
+        <RamiroRig act="wait" temper="calm" className={styles.ramiro} />
       </section>
     );
   }
   return (
-    <section className={styles.end} aria-label={e.endedAria}>
-      <Wordmark className={styles.mark} />
-      <div className={styles.copy} role="status">
-        <h1 className={styles.title}>{e.thanks}</h1>
-        <p className={styles.line} aria-hidden="true"><SpeechText line={ramiroLine(lang, 'closing-group')} /></p>
-        <p className={styles.next}>{e.next}</p>
-      </div>
-      <Ramiro act="approve" className={styles.ramiro} />
+    <section className={styles.farewell} role="status" aria-label={e.endedAria}>
+      <FarewellPoster showMark title={e.thanks} line={line} next={e.next} ramiro={<RamiroRig act="approve" temper="lively" talk={line ? { line, delay: 300 } : null} className={posterStyles.ramiro} />} />
     </section>
   );
 }

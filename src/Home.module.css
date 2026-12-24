@@ -1,46 +1,276 @@
 .home {
-  min-height: 100dvh;
+  position: relative;
+  /* Both the cream arch and the open hand are part of the same drawing. */
+  --paper: max(100vw, 177.78svh);
+  --draw-h: calc(var(--paper) * 9 / 16);
+  --crop-position: .42;
+  --crop: calc((100svh - var(--draw-h)) * var(--crop-position));
+  /* Inside the cream arch: below the curved moulding and above the counter lip. */
+  --arch-top: max(0px, calc(var(--crop) + var(--draw-h) * .15));
+  --counter-top: clamp(var(--arch-top), calc(var(--crop) + var(--draw-h) * .71), 100svh);
+  min-height: 100svh;
+  overflow: clip;
   display: grid;
-  align-content: center;
-  gap: var(--space-24);
-  padding: var(--space-32) var(--space-16);
-  max-width: 560px;
-  margin: 0 auto;
-}
-
-.mark {
-  width: min(100%, 420px);
-}
-
-.lead {
-  font: var(--type-body);
-  color: var(--text-quiet);
-}
-
-/* The ways in, typeset as a list under a rule, like the identity's pages. */
-.links {
-  display: grid;
-  border-top: 2px solid var(--ink);
-}
-
-.links a {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 64px;
-  padding: 0 var(--space-4);
-  border-bottom: 1px solid color-mix(in srgb, var(--ink) 30%, transparent);
+  grid-template-rows: var(--arch-top) minmax(min-content,1fr) minmax(max-content,calc(100svh - var(--counter-top)));
   color: var(--ink);
-  font: 900 24px/1.1 var(--font);
-  letter-spacing: -0.015em;
+  background: var(--cream) url('/art/scene/casa.svg') center calc(var(--crop-position) * 100%) / cover no-repeat;
+}
+/*
+ * Ramiro's bubble, anchored to the Ramiro of the drawing. This layer has the box of
+ * the background, so the drawing's own coordinates (1920 × 1080) can be mapped with
+ * the same cover math: its size, then its offset (the background position).
+ */
+.home { position: relative; }
+.art {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  container-type: size;
+  z-index: 1;
+  /* What the drawing has below its own box (his legs, under the counter) never shows past it. */
+  clip-path: inset(-100vh -100vw 0 -100vw);
+  --img-w: max(100cqw, 177.78cqh);
+  --img-h: calc(var(--img-w) * 9 / 16);
+  --ox: calc((100cqw - var(--img-w)) * .5);
+  --oy: calc((100cqh - var(--img-h)) * var(--crop-position));
+}
+/*
+ * Ramiro himself, in the butter arch of the scene (1920 × 1080): his box is the drawing's
+ * FRAME (1380 × 1900, src/art/ramiro/draw/figure.ts) at .53, his open hands reach out of it.
+ */
+.ramiro {
+  position: absolute;
+  left: calc(var(--ox) + var(--img-w) * 1022 / 1920);
+  top: calc(var(--oy) + var(--img-h) * 150 / 1080);
+  width: calc(var(--img-w) * 731.4 / 1920);
+  height: auto;
+  aspect-ratio: 1380 / 1900;
+}
+/* He stands behind the counter: the same scene, from the counter top (y 781) down,
+   drawn again over him, so whatever he does below it stays behind it. */
+.counter {
+  position: absolute;
+  inset: 0;
+  background: url('/art/scene/casa.svg') var(--ox) var(--oy) / var(--img-w) var(--img-h) no-repeat;
+  clip-path: inset(calc(var(--oy) + var(--img-h) * 781 / 1080) 0 0 0);
+}
+/* Up and to the left of his face, over the raised hand: the tail lands at his mouth. */
+.bubble {
+  position: absolute;
+  right: calc(100cqw - var(--ox) - var(--img-w) * 1296 / 1920);
+  bottom: calc(100cqh - var(--oy) - var(--img-h) * 262 / 1080);
+  width: max-content;
+  max-width: calc(var(--img-w) * .205);
+  font-size: clamp(15px, calc(var(--img-w) * .0118), 28px);
+}
+/* The cover stands on the counter, between the invitation and his apron. */
+.cloche {
+  position: absolute;
+  pointer-events: auto;
+  width: calc(var(--img-w) * var(--cloche-w, 176) / 1920);
+  left: calc(var(--ox) + var(--img-w) * (var(--cloche-x, 1000) - var(--cloche-w, 176) / 2) / 1920);
+  bottom: calc(100cqh - var(--oy) - var(--img-h) * 800 / 1080);
+}
+/* On a phone the set is drawn at the scale of Ramiro, not of the page. */
+.set { display: none; }
+
+.languages {
+  position: absolute;
+  z-index: 3;
+  top: clamp(10px, 1.6vw, 28px);
+  right: clamp(10px, 1.6vw, 28px);
+  display: flex;
+  padding: 0 .3em;
+  background: var(--cream);
+  border-radius: var(--radius-16);
+  border-bottom: 4px solid var(--scene-cream-3);
+  font-size: clamp(15px, 1.05vw, 24px);
+}
+.languages button {
+  min-width: max(var(--touch), 2.4em);
+  min-height: max(var(--touch), 2.4em);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--plum);
+  font: 400 1em/1 var(--font);
+  cursor: pointer;
+}
+.languages button[aria-checked='true'] { color: var(--ink); font-weight: 900; text-decoration: underline 3px; text-underline-offset: 6px; }
+.languages button:focus-visible { outline: 3px solid var(--ink); outline-offset: -4px; border-radius: 12px; }
+@media (hover: hover) { .languages button:hover { color: var(--ink); font-weight: 700; } }
+.hero {
+  grid-area: 2 / 1;
+  align-self: center;
+  width: calc(var(--paper) * .317);
+  margin-left: calc((100% - var(--paper)) / 2 + var(--paper) * .175);
+}
+.mark { width: min(78%, 44svh); }
+.hero h1 {
+  margin: 3.6svh 0 1.5svh;
+  max-width: 16ch;
+  font: 900 clamp(30px, min(3.55vw, 6.1svh), 98px)/1.04 var(--font);
+  letter-spacing: -.024em;
+}
+.hero p {
+  max-width: 42ch;
+  font: 400 clamp(16px, min(1.45vw, 2.6svh), 38px)/1.28 var(--font);
+  color: var(--plum);
+}
+.links {
+  grid-area: 3 / 1;
+  position: relative;
+  z-index: 2;
+  align-self: center;
+  width: min(87%, 190svh);
+  margin-inline: auto;
+  margin-block: clamp(8px, 1.8svh, 24px);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2.5%;
+}
+.links a {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: 31% minmax(0,1fr) 6%;
+  align-items: center;
+  gap: 3%;
+  min-height: calc(min(12.3vw, 22svh) - var(--edge));
+  margin-bottom: var(--edge);
+  padding: 1.25em 4%;
+  --edge: clamp(5px,.65vw,14px);
+  --edge-color: var(--biscuit);
+  --lift: clamp(5px, .6vw, 12px);
+  --surface: var(--butter);
+  --surface-up: var(--scene-butter-light);
+  background: var(--surface);
+  /* The edge is drawn, not a border: the card is a block on the counter that can rise and land. */
+  box-shadow: 0 var(--edge) 0 var(--edge-color);
+  border-radius: clamp(19px,2.2vw,48px);
+  color: var(--ink);
   text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transform-origin: 50% 100%;
+  /* Back down with a little spring, as a pop button does after release. */
+  transition: transform 320ms var(--ease-spring), box-shadow 320ms var(--ease-spring), background-color 200ms linear;
+}
+.links a + a { --edge-color: var(--rose); --surface: var(--guava); --surface-up: var(--scene-guava-light); --tip: .8deg; }
+.links a:nth-child(3) { --edge-color: var(--scene-lilac-deep); --surface: var(--lilac); --surface-up: var(--scene-lilac-light); --tip: -.6deg; }
+/* Each card has its own drawing on a disc of its lighter tint; no box behind it. */
+.device { width: 100%; height: auto; }
+/*
+ * The whole card answers like a piece on the counter (the tactile "pop button" of game
+ * interfaces, the same gesture as the phone's main button): pointed at, it rises on its
+ * own edge, its foot staying on the counter, tips a hair as if picked up by a corner and
+ * its surface lightens toward its tint; pressed, it lands flat; released, it springs
+ * back. Keyboard focus rises the same way. Touch has no hover, only the press.
+ */
+@media (hover: hover) {
+  .links a:hover {
+    background: color-mix(in srgb, var(--surface) 55%, var(--surface-up));
+    box-shadow: 0 calc(var(--edge) + var(--lift)) 0 var(--edge-color);
+    transform: translateY(calc(var(--lift) * -1)) rotate(var(--tip, -.8deg));
+  }
+}
+.links a:focus-visible {
+  outline-offset: 5px;
+  background: color-mix(in srgb, var(--surface) 55%, var(--surface-up));
+  box-shadow: 0 calc(var(--edge) + var(--lift)) 0 var(--edge-color);
+  transform: translateY(calc(var(--lift) * -1));
+}
+.links a:active,
+.links a:active:hover {
+  background: var(--surface);
+  box-shadow: 0 2px 0 var(--edge-color);
+  transform: translateY(calc(var(--edge) - 2px));
+  transition-duration: 80ms, 80ms, 80ms;
+  transition-timing-function: var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  /* No rising or tipping: the surface lightens and the press is instant. */
+  .links a { transition: none; }
+  .links a:hover, .links a:focus-visible { transform: none; box-shadow: 0 var(--edge) 0 var(--edge-color); }
+}
+.links span { display: grid; gap: .4em; font: 400 clamp(15px,3.7cqw,40px)/1.26 var(--font); text-wrap: pretty; }
+.links strong { font: 900 clamp(20px,6cqw,62px)/1.08 var(--font); text-wrap: balance; }
+.arrow { width: 100%; }
+@media (max-aspect-ratio: 4/3), (max-width: 780px), (max-height: 520px) {
+  /* Upright: the invitation, then the counter with its host whole from the hand to the hair,
+     then the three ways in on the front of the same counter. */
+  .home {
+    background: var(--cream);
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+  .hero {
+    grid-area: 1 / 1;
+    width: min(100%, 47rem);
+    margin: 0;
+    padding: clamp(18px,4.6vw,44px) clamp(20px,5.4vw,50px) clamp(12px, 3vw, 28px);
+  }
+  .mark { width: clamp(140px,45vw,335px); }
+  .hero h1 { margin: .5em 0 .25em; font-size: clamp(31px,8.9vw,60px); max-width: 17ch; }
+  .hero p { max-width: 38ch; font-size: clamp(16px,3.9vw,23px); }
+  .art {
+    position: relative;
+    inset: auto;
+    grid-area: 2 / 1;
+    --img-w: min(204vw, 1240px);
+    --img-h: calc(var(--img-w) * 9 / 16);
+    --ox: max(100cqw - var(--img-w), 50cqw - var(--img-w) * 1372 / 1920);
+    --oy: calc(var(--img-h) * -.035);
+    height: calc(min(204vw, 1240px) * 9 / 16 * .735);
+    /* His bubble may rise a little into the page above; nothing falls below the counter. */
+    clip-path: inset(-3rem 0 0 0);
+    --cloche-w: 232;
+    --cloche-x: 1036;
+    --gutter: clamp(16px, 5vw, 40px);
+    --face-x: calc(var(--ox) + var(--img-w) * 1392 / 1920);
+    --r: max(var(--gutter), calc(100cqw - var(--face-x) - 11em));
+  }
+  .set {
+    display: block;
+    position: absolute;
+    inset: 0;
+    background: url('/art/scene/casa.svg') var(--ox) var(--oy) / var(--img-w) var(--img-h) no-repeat;
+  }
+  .bubble {
+    right: var(--r);
+    max-width: min(30rem, calc(100cqw - var(--r) - var(--gutter)));
+    bottom: calc(100cqh - var(--oy) - var(--img-h) * 196 / 1080);
+    font-size: clamp(14px, 3.7vw, 18px);
+  }
+  .home .bubble[data-tail]::after {
+    left: auto;
+    right: clamp(1em, calc(100cqw - var(--r) - var(--face-x) - .45em), calc(100% - 2em));
+  }
+  .home::after { content: ''; grid-area: 3 / 1; background: var(--scene-plum-1); }
+  .links { position: relative; z-index: 1; align-self: start; }
+  .languages { top: clamp(16px,4.2vw,40px); right: clamp(8px, 2.4vw, 30px); background: none; border: 0; padding: 0; font-size: clamp(15px, 2.2vw, 20px); }
+  .languages button { min-width: clamp(34px, 10.4vw, 48px); }
+  /* Three cards of one size: the drawing on top, the words under it, type in fixed sizes. */
+  .links { grid-area: 3 / 1; width: min(94%, 62rem); margin: clamp(12px,3vw,28px) auto clamp(20px,5vw,44px); gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .links a { grid-template-columns: minmax(0, 1fr) 28px; grid-template-rows: auto 1fr; align-items: start; gap: 10px 8px; min-height: 0; padding: 14px 18px 20px; border-radius: 26px; --edge: 8px; }
+  .device { grid-column: 1 / -1; width: min(72%, 170px); }
+  .links span { font-size: 16px; }
+  .links strong { font-size: 22px; }
+  .arrow { width: 28px; align-self: end; }
+}
+@media (max-width: 780px) {
+  .links { width: min(92%, 34rem); grid-template-columns: 1fr; }
+  .links a { grid-template-columns: 30% minmax(0, 1fr) 6%; grid-template-rows: none; align-items: center; gap: 4%; min-height: calc(124px - var(--edge)); padding: 12px 5%; }
+  .device { grid-column: auto; width: 100%; }
+  .arrow { align-self: center; }
+  .links strong { font-size: 23px; }
+  .arrow { width: 100%; }
+}
+@media (max-width: 590px) {
+  .links { width: 89%; }
+  .links a { min-height: calc(clamp(112px,32vw,152px) - var(--edge)); grid-template-columns: 28% 1fr 6%; }
+  .links span { font-size: max(15px,4.25cqw); }
+  .links strong { font-size: max(21px,6.7cqw); }
 }
 
-.links a::after {
-  content: '→';
-  font-weight: 400;
-}
-
-.links a:hover {
-  background: color-mix(in srgb, var(--butter) 55%, transparent);
+/* A phone on its side: the same block, at the width of the page, so the counter fits one screen. */
+@media (max-height: 520px) and (min-aspect-ratio: 4/3) {
+  .art { --img-w: 100vw; --ox: 0px; height: calc(100vw * 9 / 16 * .735); }
 }

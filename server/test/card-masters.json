@@ -1,0 +1,130 @@
+{
+  "aderezar": {
+    "node": "710:5813",
+    "sha256": "ce5372d1fdac82b576452e5c621e20e572aafaad0385506b15ce7d7c562e1991"
+  },
+  "añadir": {
+    "node": "710:5814",
+    "sha256": "236be620458668cbb288d34111af036db7dd215b742085a10d96fccc8eb43506"
+  },
+  "mezclar": {
+    "node": "710:5815",
+    "sha256": "63cc106ba26326253dafb8a7045a630b1bb128087ec65327d8fdcbcf7cf6c854"
+  },
+  "rebozar": {
+    "node": "710:5816",
+    "sha256": "67d3dfee34883f103191847dfb67d038260b85a34d1a53fbd413e88271daf165"
+  },
+  "rellenar": {
+    "node": "710:5817",
+    "sha256": "19ac5ad37424138f4d7955ccb6af153b82855057d7661ed1f9084c94e94f7735"
+  },
+  "trocear": {
+    "node": "710:5818",
+    "sha256": "ec7e7bdf1a18fdd2aeef2e3a89d354c6bae30414e3a8303b336619a74d4dda2c"
+  },
+  "flambear": {
+    "node": "710:5819",
+    "sha256": "7ff15bffad11cc96d120651d6c0a1548eb6b4a82ab598835d16949a4a53facd1"
+  },
+  "marinar": {
+    "node": "710:5820",
+    "sha256": "95256b10874bbe5fad4341d371a0de7ac501639967e7a8d108787c385192d724"
+  },
+  "sofreír": {
+    "node": "710:5821",
+    "sha256": "f6e97403d8ce31bdceb97f88abb43fbb6767f3c34d432ee8a828cc6767021eda"
+  },
+  "espolvorear": {
+    "node": "710:5822",
+    "sha256": "96401eef6ce5c71f03967e99e07e54c32c6932e31bcb5721fb956af0b34da96c"
+  },
+  "rallar": {
+    "node": "710:5823",
+    "sha256": "0913565e222037b7ed7a25a7cbe20726bec3656ab59245ad383f57f1fd7255c4"
+  },
+  "pelar": {
+    "node": "710:5824",
+    "sha256": "76a4be7796abb608f006854ac3b30b4c3c8957d37819b4ddbd9fbcf796f82f31"
+  },
+  "revolver": {
+    "node": "710:5825",
+    "sha256": "a31086ab26fe156a17a65c06522e98519968f6a31c50c2c0c4f8651072866a6a"
+  },
+  "rebanar": {
+    "node": "710:5826",
+    "sha256": "08603ad38e845aa46f5321fb25e710b2b33c22ca7eda04ac7cad2f5621ff9f05"
+  },
+  "verter": {
+    "node": "710:5827",
+    "sha256": "8c3693baf87fbc67ebd4ce9829e90c41d3ab00f36123fb524327a6743c0a631e"
+  },
+  "cocer": {
+    "node": "710:5828",
+    "sha256": "38c0eba4bf9d7899969f46fb153b66cff1b7406578eded75387e77c6a52f01e6"
+  },
+  "hornear": {
+    "node": "710:5829",
+    "sha256": "047c5b160e78d3413192891faad5add1c36bc6dff164a7a7025cc6f26cd21696"
+  },
+  "untar": {
+    "node": "710:5830",
+    "sha256": "4f4810b58e88ec9abc7b3a549c36b41187195c6f94a3c6842f45655b51e46628"
+  },
+  "cascar": {
+    "node": "710:5831",
+    "sha256": "00868149144bd692d95ce2cecf066a4ebdda26e682808b079562c9a828d22261"
+  },
+  "guisar": {
+    "node": "710:5832",
+    "sha256": "3e3a42bb5cf4d59a8d3b7829abd6bae4a4d3e2549079b903b99040c34df5ce15"
+  },
+  "escurrir": {
+    "node": "710:5833",
+    "sha256": "d45db949352f9c9859ff8cc954edf5e3f4e95eb4cca3097688531a236f1c88cf"
+  },
+  "tamizar": {
+    "node": "710:5834",
+    "sha256": "9e0aecf009d8147d8f9125a460b517408acc3a4f1057214f48455e50a27f70bd"
+  },
+  "machacar": {
+    "node": "710:5835",
+    "sha256": "7891e6679eee5e06b4b6099f9d04dfcc3240fd5457da3b10bca4112721f7e11c"
+  },
+  "licuar": {
+    "node": "710:5836",
+    "sha256": "98986bdc77f8d30f2e836c55d6d199a295ac9ea157e2528e4581ae1014db08a0"
+  },
+  "exprimir": {
+    "node": "710:5837",
+    "sha256": "bb6bd2a5931051dfcc589ae6d3ea628b4310624bed2a9212bf92d138e5a01650"
+  },
+  "amasar": {
+    "node": "710:5838",
+    "sha256": "1f1f6a73a5799d9fac31d8d7dfa72cb95afc9818f82f3ea191093c84040295bb"
+  },
+  "saltear": {
+    "node": "710:5839",
+    "sha256": "eec24c8ae039228825e3937f219cbd096997fa62036cdf04b8b178f14581e09b"
+  },
+  "destapar": {
+    "node": "710:5840",
+    "sha256": "0a2051d18c00a13f31d21f12ab8615cebef9bf86dbab5e6623791fd92b60ca35"
+  },
+  "desmenuzar": {
+    "node": "710:5841",
+    "sha256": "5836ac8c0fac25b0a7b4a5a9cf78ebfc5f84b98e6034b52de38f56b041b3d5be"
+  },
+  "sellar": {
+    "node": "710:5842",
+    "sha256": "0a09a9be1edb2003b6ae5d35a6984068fae9fd0f2a7f4be384ad0ee54b4838b7"
+  },
+  "glasear": {
+    "node": "710:5843",
+    "sha256": "158557c9dbcf87cbefa33085fb49509e2c1d1202771ef529db2fbd49bd51503c"
+  },
+  "desmoldar": {
+    "node": "710:5844",
+    "sha256": "2b30633e395b28cbe7d25b52630c1d806ac521dd235b5b99974f3a60e247d97c"
+  }
+}

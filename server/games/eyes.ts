@@ -40,7 +40,9 @@ export function createEyesEngine(catalog: EyesContent[]): GameEngine {
 
     revealLead: () => 0,
 
-    publicData(run, audience, seatOf): EyesPublic {
+    disclosures: (run) => [run.marks.observeEndsAt, run.marks.changeEndsAt].filter((at): at is number => at !== undefined),
+
+    publicData(run, now, seatOf): EyesPublic {
       const c = content(run.contentId);
       const data: EyesPublic = {
         game: 'eyes',
@@ -48,9 +50,10 @@ export function createEyesEngine(catalog: EyesContent[]): GameEngine {
         observeEndsAt: run.marks.observeEndsAt ?? 0,
         changeEndsAt: run.marks.changeEndsAt ?? 0,
       };
-      // The stage is the only screen anyone observes. It gets the change from
-      // preparation so the swap happens on the shared clock, not on message arrival.
-      if (audience === 'stage' || run.closed) data.change = { position: c.target, variant: c.variant };
+      // Every surface draws the vitrine, so nobody learns the change before the covers drop:
+      // it arrives when the change starts, and the swap lands halfway through it.
+      const changing = run.marks.observeEndsAt !== undefined && now >= run.marks.observeEndsAt;
+      if (changing || run.closed) data.change = { position: c.target, variant: c.variant };
       if (run.closed) {
         const answers: Partial<Record<SeatIndex, 0 | 1 | 2 | null>> = {};
         for (const pid of run.inPlay) {

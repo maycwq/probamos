@@ -43,26 +43,26 @@ describe('public address', () => {
     expect(loadConfig({ NODE_ENV: 'development', PUBLIC_URL: 'http://192.168.0.12:5173' } as NodeJS.ProcessEnv).publicUrl).toBe('http://192.168.0.12:5173');
   });
 
-  it('gives the stage one join link from the public address, whatever page the stage was opened from', () => {
+  it('gives every surface of a room one join link from the public address, whatever page it was opened from', () => {
     const env = setup({ publicUrl: 'https://probamos.example.org', stageOrigin: 'http://localhost:3100' });
     const view = env.stage.view();
-    expect(view.publicOrigin).toBe('https://probamos.example.org');
-    expect(view.joinUrl).toBe(joinUrl('https://probamos.example.org', view.joinCode!));
-    expect(view.joinUrl).toMatch(/^https:\/\/probamos\.example\.org\/play\?c=[A-Z0-9]{5}$/);
+    expect(view.room!.joinUrl).toBe(joinUrl('https://probamos.example.org', view.room!.code));
+    expect(view.room!.joinUrl).toMatch(/^https:\/\/probamos\.example\.org\/play\?c=[A-Z]{5}$/);
     expect(JSON.stringify(view)).not.toContain('localhost');
+    expect(env.phone('Ana').view().room!.joinUrl).toBe(view.room!.joinUrl);
   });
 
-  it('falls back to the stage page in development only when no public address is set', () => {
+  it('falls back to the page\'s own address in development only when no public address is set', () => {
     const env = setup({ publicUrl: null, stageOrigin: 'http://localhost:5173' });
-    expect(env.stage.view().joinUrl).toBe(`http://localhost:5173/play?c=${env.session.joinCode}`);
+    expect(env.stage.view().room!.joinUrl).toBe(`http://localhost:5173/play?c=${env.session.joinCode}`);
   });
 
-  it('stops offering the link once the group is closed', () => {
+  it('says the room is closed to new seats once the group is formed', () => {
     const env = setup({ publicUrl: 'https://probamos.example.org' });
     env.phone('Ana');
     env.phone('Bia');
     env.lock();
-    expect(env.stage.view().joinUrl).toBeUndefined();
+    expect(env.stage.view().room!.open).toBe(false);
   });
 });
 

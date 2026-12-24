@@ -1,6 +1,6 @@
 # motion direction
 
-How things move in ¿probamos?, what that was based on, and what was actually examined. Motion follows the same rule as the illustration: it comes from the official drawing and never invents anatomy.
+How things move in ¿probamos?, what that was based on, and what was actually examined. Motion and illustration are the same drawing: a pose is a set of numbers, and moving is going from one set to another.
 
 ## what was examined
 
@@ -36,12 +36,17 @@ The official site, [allo.joshpuckett.me](https://allo.joshpuckett.me/), was reco
 
 ## what Ramiro can and cannot do
 
-The Figma sheet of his 21 performances says it plainly: the layers can be located, but **there is no functional rig**, and joint and continuity tests are still needed. So:
+He is one drawing with parameters (`draw/figure.ts`): line of action, hip, shoulders, head, lids, brows, mouth, moustache tips, elbows, wrists, hands, feet. A performance is a set of those numbers (`draw/performances.ts`), and `figure()` turns any set into paths. `actor.ts` moves the numbers, `paint.ts` writes the paths that changed.
 
-- **Never:** in-betweens drawn by us, bending limbs, non-uniform scaling of the body, morphing one pose into another, cross-fading two poses (it shows two Ramiros at once).
-- **Yes:** pose-to-pose with the official poses, as limited animation does. The swap happens inside fast motion (anticipation down, swap at the lowest point, overshoot up, settle), where the eye accepts a cut. The whole figure moves rigidly: translate, and a rotation of a degree or two around his feet. A single frame of flat motion arcs in his own gold, like the effect lines drawn in his celebration poses, can cover a big change.
-- **Idle:** a slow weight shift around the feet (under 1°, about 3.4 s per cycle). It stops whenever he speaks or reacts, and is removed with reduced motion.
-- **Amplitude follows meaning:** celebration is the biggest move and the rarest; approval is medium; encouragement after a miss is small and comes after the result is already readable.
+- **How:** authored beats write into channels (crouch, lean, head, arms, eyes, mouth, hop) that are added to the performance he is in. Each part travels on its own spring: eyes first, head after, hands last.
+- **What hangs follows, late:** hair, moustache tips, earring, apron bow and towel are never authored. Each is a spring that trails what it hangs from, so a head turn reads through the whole figure.
+- **Eyes:** pupils glance inside the white, never out of it. A lid is skin coming down over the eye, and **the lash is its edge**: the same curve, thickening away from the nose and ending in one flick, so it goes from an arch to a ‿ as the eye shuts. A raised lower lid turns the shut eye into a smile. Nothing of the eye is a stroke laid beside it. Blinks act: a quick involuntary one, a lingering one, a suspicious squint that holds, a knowing slow one, a double one, chosen by the performance.
+- **Beats, not loops:** nod, flourish, hop, celebrate, toss (the hair), puff, twitch (the eyes slide sideways under heavy lids while the head cocks: the lorota forming), glance, double-take, shake, lean-in, hum, gasp, sigh, shrug, and talk, which strings accents to the length of his line and follows its phrasing: at each `|` the bubble holds the rest of the line for a breath, and his body holds too, then comes back with the punchline as its words land. Each is keyframed with anticipation, a hold and follow-through, and added on top of the idle (breath, a weight that never quite settles, eyes that wander), which is value noise, never a period.
+- **Temper per scene:** `show` (lobby, result), `lively` (ready, reveals), `watch` (while people play: little, eyes on the island), `calm` (the home, the phones, waiting, pause, cancellation). The temper sets how often he does something on his own; each pose has its own repertoire (crossed arms don't flourish, a celebration doesn't sigh).
+- **Changing performance is a movement:** the body gathers, then every part goes to its new place at its own speed. A hand changes shape halfway, at top speed, never at rest. There is no cross-fade.
+- **Framing:** every performance stands on its feet, in one frame (`FRAME` in `figure.ts`), so scenes place him by his floor. No screen edge or band of interface cuts his hands or hair; he gets smaller rather than slide under the copy. Where he works behind a counter, the counter hides the rest.
+- **The face is one piece:** an expression is the whole face reading one thing (eyes, lids, brows, mouth, the tilt of the head), not each part twitching on its own.
+- **Amplitude follows meaning:** celebration is the biggest move and the rarest; approval is medium; encouragement after a miss is small and comes after the result is already readable. Silence is a choice: while people build or guess, he mostly watches.
 
 ## timing
 
@@ -58,21 +63,30 @@ The Figma sheet of his 21 performances says it plainly: the layers can be locate
 
 ## reduced motion
 
-Every move above has a still equivalent on the same schedule: poses swap without travel, lines appear without movement, signs change without turning, nothing idles. No information exists only in motion.
+Every move above has a still equivalent on the same schedule: Ramiro holds the pose and changes it without travel, lines appear without movement, signs change without turning, nothing idles. No information exists only in motion.
 
 ## what is implemented
 
 | moment | motion | where |
 | --- | --- | --- |
-| Ramiro changes pose | dip 170 ms (ease-in), swap at the lowest point, rise past rest and settle 520–620 ms; bigger for celebration poses | `useRamiroMotion` in `src/art/Ramiro.tsx`, for every stage Ramiro (HTML and inside scene drawings) |
-| Ramiro at rest | weight shift around his feet, ±0.55°, on a period of 3.1–4.2 s that depends on the pose, so two Ramiros never sync | same |
+| Ramiro, everywhere on the stage | the rig: idle, beats, springs, blinks; one `requestAnimationFrame` loop per Ramiro writing only the paths that changed (about 1 ms a frame on a laptop) | `RamiroRig` in `src/art/ramiro/`; the phone keeps the light `Ramiro` image |
+| Ramiro changes pose | the beat gathers, then each part travels to the new pose on its own spring; a jump for celebration poses | `RamiroActor.swap` |
+| lobby | his talk (ramiro.md) chooses what he says and the pose he says it in; the body adds how the room lands on him: a double-take for the first arrival, a hop or a flourish after, surprise when the table is full, a sigh when someone leaves | `LobbyHost` in `src/stage/Lobby.tsx` |
+| verdicts | la bancada: crossed arms for 1.3 s before the verdict pose, the line after; cards: up from behind the counter already hopping or nodding; result: a celebration, or a shrug for a draw | the boards and `Result.tsx` |
+| ojos, the whole round | Ramiro stands in the shop at full height beside the vitrine (it stands left of center to give him the room; a wide pose grows toward it, never past the picture's right edge). He studies the sweets with everyone; with the covers down he shuts his eyes and hums a little tango, arms open (2.9 s from the drop): he saw nothing, and plays it the same whichever sweet changed; while they answer, and until the reveal speaks, arms crossed; then the event's pose, his line in a bubble above his head. He never looks at one niche before the reveal | `hostMoment` in `src/stage/EyesBoard.tsx` |
+| scenes at rest | each leaf of the potted plants sways around its stem (1.6–3°, 4.6–7.5 s, no two in phase), the trailing vine swings from its pot, one flat cloud in the glass tone crosses each window's sky in about a minute; CSS only, no cost measured on the boards at 1× or 4× CPU | `src/art/scene/ambient.module.css`, used by `Plant`, `TrailingPlant` and `ArchedWindow` |
+| between challenges | the scene stays while the server prepares the next one; the waiting room appears only if that takes longer than 0.9 s | `useWaiting` in `src/stage/Match.tsx` |
 | Ramiro speaks | the bubble rises from his side 300 ms after he settles; words land one by one (45 ms apart) from Light to the line's weight; Spanish words land last in Black and soften to full roundness | `src/ui/Speech.tsx` |
 | order ticket (la bancada) | swings in on its clip when a new assembly starts and settles at a slight angle | `OrderTicket` in `src/stage/BancadaBoard.tsx` |
 | covers (ojos) | a small lift before dropping, a short settle on the stand; a small press before lifting; all three on the same frames | `src/stage/EyesBoard.module.css` (the pixel test still finds no leak at four screen sizes) |
 | reveal (ojos) | the niche lights first, the tag turns to "changed" 380 ms later, the players' markers arrive from 820 ms, 140 ms apart | same |
-| reveal (la bancada) | the order ticket and the start line leave, Ramiro changes pose, the attempts hang on the rail one by one, his line arrives about 0.9 s after | recorded and checked frame by frame on the real stage |
+| reveal (la bancada) | the order ticket and the start line leave, Ramiro squints at the plates (1.3 s) while the attempts hang on the rail one by one, then the verdict pose and his line | recorded and checked frame by frame on the real stage |
 | countdown | each second lands with a small anticipation; the digit then softens from `ROND` 0 to 100 as the second runs out; tabular figures | `src/stage/Match.module.css` |
 | scores | a new score bumps (0.88 → 1.12 → 1) and softens for a beat | `src/stage/SeatRail.module.css` |
 | chosen game | its name arrives from ExtraLight to Black | `src/stage/Ready.module.css` |
-| winner | the name in Allo's celebratory voice: Black, `ROND` 100, two flat palette layers behind, letters landing one by one at slightly different angles | `src/stage/Result.module.css` |
+| winner | the name in Allo's celebratory voice: Black, `ROND` 100, two flat palette layers behind, letters landing one by one at slightly different angles for short merit winners. A final draw shows the complete name and marker immediately on both screens. Long names wrap by word | `src/stage/Result.module.css` |
 | language choice | the chosen greeting swells from Light to Black and softens a little, with a check beside it | `src/play/LangChoice.module.css` |
+| the cloth between acts | the awning falls in the color of the game, the scene changes behind it, it rises; on every screen, only on the hinges of the evening | `src/stage/Curtain.tsx` |
+| the three windows | each game's rule in a loop of 7 to 9 s; still on phones until chosen | `src/art/scene/GameWindow.tsx` |
+| the cover on the home | peeks every few seconds, tilts under the pointer, lifts on a press; the sweet settles | `src/art/scene/TastingCloche.tsx` |
+| a vote or an answer arrives | the person's marker is set down on the rail, once | `src/stage/SeatRail.module.css` |

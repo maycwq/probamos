@@ -51,24 +51,16 @@
   }
 }
 
+/* The fact of the match, the same words as on the big screen: something to say out loud. */
+.moment {
+  font: 700 19px/1.25 var(--font);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
 .scorePoints {
   font: 900 30px/1 var(--font);
   font-variant-numeric: tabular-nums;
-}
-
-/* The end of a seat opens like the entry: the lettering on its guava field. */
-.brand {
-  display: grid;
-  gap: var(--space-16);
-  margin: calc(var(--space-12) + env(safe-area-inset-top)) var(--space-12) 0;
-  padding: var(--space-32) var(--space-16) var(--space-8);
-  border-radius: var(--radius-28);
-  background: var(--guava);
-}
-
-.mark {
-  width: min(92%, 340px);
-  justify-self: center;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -76,4 +68,95 @@
   .result[data-won] .resultTitle {
     animation: none;
   }
+}
+
+.thanked {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  margin: 0;
+}
+.thanked > header {
+  width: min(calc(100% - var(--phone-gutter) * 2), calc(520px - var(--phone-gutter) * 2));
+  margin-inline: auto;
+}
+.poster {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.scorePoints small {
+  display: block;
+  font: 700 14px/1.25 var(--font);
+}
+.result[data-lottery], .result[data-lottery] .resultTitle { animation: none; }
+
+/* Ramiro's little stage from the big screen's result, held on the page in ink. */
+.podium {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  padding-top: var(--space-48, 48px);
+  border-radius: var(--radius-28);
+  background: var(--ink);
+  overflow: hidden;
+}
+
+.podiumArt {
+  display: block;
+  width: min(100%, 300px);
+  height: auto;
+  aspect-ratio: 800 / 900;
+}
+
+.podiumBubble {
+  position: absolute;
+  left: var(--space-16);
+  right: var(--space-16);
+  top: var(--space-16);
+  max-width: none;
+  font-size: 16px;
+}
+
+.endActions {
+  display: grid;
+  gap: var(--space-8);
+}
+
+/* On the plum counter: cream for the main action, cream outline and cream text for the rest. */
+.endActions[data-on='plum'] > button {
+  color: var(--cream);
+}
+/* The main action keeps the primary's rise and landing: only its surface and edge change color. */
+.endActions[data-on='plum'] > button:first-child {
+  --surface: var(--cream);
+  --surface-up: var(--scene-butter-light);
+  --edge-color: var(--scene-plum-3);
+  color: var(--ink);
+}
+.endActions[data-on='plum'] > button:not(:first-child):not(.codeLink) {
+  border-color: var(--cream);
+}
+/* The ink ring would vanish on plum: here focus is drawn in cream. */
+.endActions[data-on='plum'] > button:focus-visible {
+  outline-color: var(--cream);
+}
+.endActions[data-on='plum'] > .codeLink {
+  justify-self: start;
+  width: auto;
+  background: none;
+}
+
+/* A wide farewell is the whole scene, with the wordmark in it; the buttons stand in a row. */
+@media (min-aspect-ratio: 5/4) {
+  .thanked > header { display: none; }
+  .endActions[data-on='plum'] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-12) var(--space-16);
+  }
+  .endActions[data-on='plum'] > button:not(.codeLink) { min-height: 56px; padding-inline: var(--space-24); font-size: 18px; }
 }

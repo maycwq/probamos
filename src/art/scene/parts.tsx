@@ -4,10 +4,13 @@
 // outline, no gradient, no blurred shadow) and every layer is named so an
 // illustrator can replace it. They are never interactive.
 
+import type { CSSProperties } from 'react';
+import ambient from './ambient.module.css';
+
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 
 /** Striped awning on a rod, with shallow scallops. */
-export function Awning({ x, y, width, height = 64, stripes = 14, shadow }: { x: number; y: number; width: number; height?: number; stripes?: number; shadow?: string }) {
+export function Awning({ x, y, width, height = 64, stripes = 14, shadow, tone = 'guava' }: { x: number; y: number; width: number; height?: number; stripes?: number; shadow?: string; tone?: 'guava' | 'lilac' | 'moss' | 'butter' }) {
   const w = width / stripes;
   const scallop = Math.min(w / 2, 26);
   if (shadow) {
@@ -29,9 +32,9 @@ export function Awning({ x, y, width, height = 64, stripes = 14, shadow }: { x: 
           const light = i % 2 === 1;
           return (
             <g key={i}>
-              <rect x={sx} y={y} width={w + 0.5} height={height} fill={light ? 'var(--cream)' : 'var(--guava)'} />
-              <rect x={sx} y={y} width={w + 0.5} height={height * 0.22} fill={light ? 'var(--scene-cream-3)' : 'var(--scene-guava-shade)'} />
-              <path d={`M${sx} ${y + height} A ${w / 2} ${scallop} 0 0 0 ${sx + w} ${y + height} Z`} fill={light ? 'var(--cream)' : 'var(--guava)'} />
+              <rect x={sx} y={y} width={w + 0.5} height={height} fill={light ? 'var(--cream)' : `var(--${tone})`} />
+              <rect x={sx} y={y} width={w + 0.5} height={height * 0.22} fill={light ? 'var(--scene-cream-3)' : `var(--scene-${tone}-shade)`} />
+              <path d={`M${sx} ${y + height} A ${w / 2} ${scallop} 0 0 0 ${sx + w} ${y + height} Z`} fill={light ? 'var(--cream)' : `var(--${tone})`} />
             </g>
           );
         })}
@@ -88,7 +91,9 @@ export function Plant({ x, bottom, scale = 1 }: { x: number; bottom: number; sca
     <g data-layer="plant" transform={`translate(${x} ${bottom}) scale(${scale})`}>
       <g data-layer="plant / leaves">
         {leaves.map(([lx, ly, rot, fill], i) => (
-          <path key={i} d={leaf} transform={`translate(${lx} ${ly}) rotate(${rot})`} fill={fill} />
+          <g key={i} transform={`translate(${lx} ${ly}) rotate(${rot})`}>
+            <path d={leaf} fill={fill} className={ambient.leaf} style={leafSway(i, x)} />
+          </g>
         ))}
       </g>
       <g data-layer="plant / pot">
@@ -97,6 +102,12 @@ export function Plant({ x, bottom, scale = 1 }: { x: number; bottom: number; sca
       </g>
     </g>
   );
+}
+
+/** Each leaf on its own period and phase, so no two plants (or leaves) ever line up. */
+export function leafSway(i: number, seed = 0): CSSProperties {
+  const k = (i * 7 + Math.round(seed)) % 11;
+  return { '--period': `${4.6 + k * 0.29}s`, '--offset': `${-k * 0.83}s`, '--reach': `${1.6 + (k % 4) * 0.45}deg` } as CSSProperties;
 }
 
 /** Rolling pin lying on a surface, seen from the front. (x, y) is its resting center. */

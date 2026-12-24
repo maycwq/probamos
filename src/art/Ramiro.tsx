@@ -1,23 +1,24 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 
-// Ramiro Migas' official performances (Figma 03 · brand assets, node 415:2425),
-// named here by what he does in the experience. He is never the only carrier of
+// Ramiro Migas' official performances, drawn by ./ramiro/draw and written to public/art/ramiro
+// by scripts/brand/build.mjs. Named here by what he does in the experience. He is never the only carrier of
 // an instruction, so the images are decorative for assistive technology.
 
+// (w and h are written by scripts/brand/build.mjs; the height is the same in all of them, so he never changes size)
 export const RAMIRO = {
-  welcome: { file: 'convite-recepcao-aberta', figma: '402:2425', w: 1107, h: 1341 },
-  explain: { file: 'explicacao-um-detalhe', figma: '403:2429', w: 878, h: 1324 },
-  focus: { file: 'explicacao-recheio-em-foco', figma: '403:2439', w: 1025, h: 1260 },
-  wait: { file: 'ajuda-espere-um-instante', figma: '403:2431', w: 961, h: 1370 },
-  hint: { file: 'pista-observe-a-textura', figma: '403:2442', w: 989, h: 1294 },
-  suspense: { file: 'reacao-julgamento-cumplice', figma: '403:2428', w: 1198, h: 1296 },
-  doubt: { file: 'reacao-desconfianca', figma: '403:2427', w: 731, h: 1390 },
-  surprise: { file: 'reacao-surpresa-encantada', figma: '403:2435', w: 807, h: 1338 },
-  idea: { file: 'descoberta-ideia-luminosa', figma: '403:2441', w: 1023, h: 1341 },
-  reveal: { file: 'celebracao-grande-revelacao', figma: '403:2443', w: 1115, h: 1407 },
-  victory: { file: 'celebracao-vitoria', figma: '403:2440', w: 918, h: 1381 },
-  approve: { file: 'aprovacao-polegar', figma: '403:2434', w: 969, h: 1412 },
-  encourage: { file: 'incentivo-mais-uma-tentativa', figma: '403:2444', w: 1011, h: 1387 },
+  welcome: { file: 'convite-recepcao-aberta', w: 1780, h: 1900 },
+  explain: { file: 'explicacao-um-detalhe', w: 1122, h: 1900 },
+  focus: { file: 'explicacao-recheio-em-foco', w: 1375, h: 1900 },
+  wait: { file: 'ajuda-espere-um-instante', w: 980, h: 1900 },
+  hint: { file: 'pista-observe-a-textura', w: 1300, h: 1900 },
+  suspense: { file: 'reacao-julgamento-cumplice', w: 1395, h: 1900 },
+  doubt: { file: 'reacao-desconfianca', w: 1053, h: 1900 },
+  surprise: { file: 'reacao-surpresa-encantada', w: 1026, h: 1900 },
+  idea: { file: 'descoberta-ideia-luminosa', w: 1685, h: 1900 },
+  reveal: { file: 'celebracao-grande-revelacao', w: 1757, h: 1900 },
+  victory: { file: 'celebracao-vitoria', w: 1397, h: 1900 },
+  approve: { file: 'aprovacao-polegar', w: 1386, h: 1900 },
+  encourage: { file: 'incentivo-mais-uma-tentativa', w: 1304, h: 1900 },
 } as const;
 
 export type RamiroAct = keyof typeof RAMIRO;
@@ -25,7 +26,8 @@ export type RamiroAct = keyof typeof RAMIRO;
 export const ramiroUrl = (act: RamiroAct) => `/art/ramiro/${RAMIRO[act].file}.svg`;
 
 /**
- * Ramiro has no rig, so he moves only as a whole drawing (docs/motion.md): a pose
+ * The light Ramiro, for the phone and the home (the stage uses the rig in
+ * ./ramiro/). He moves only as a whole drawing (docs/motion.md): a pose
  * change dips (anticipation), swaps pose at the lowest point, rises past rest and
  * settles; at rest he shifts his weight around his feet on his own period. Both
  * are added on top of whatever entrance the screen gives him (Web Animations,
@@ -96,8 +98,3 @@ export function Ramiro({ act, className, style, alive = true }: { act: RamiroAct
   );
 }
 
-/** The same, inside a scene drawing: place() gives the box for a pose. */
-export function RamiroImage({ act, place, className }: { act: RamiroAct; place: (act: RamiroAct) => { x: number; y: number; width: number; height: number }; className?: string }) {
-  const { ref, shown } = useRamiroMotion<SVGImageElement>(act);
-  return <image ref={ref} href={ramiroUrl(shown)} {...place(shown)} className={className} style={{ transformBox: 'fill-box', transformOrigin: '50% 100%' }} />;
-}

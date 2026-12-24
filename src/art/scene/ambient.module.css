@@ -1,0 +1,39 @@
+/*
+ * The scenes' own small life, as on Allo's site: each thing moves on a period of
+ * its own (no two line up, so nothing reads as a loop), by a few degrees, around
+ * the point it hangs or grows from. Flat as the drawing: no blur, no fade. With
+ * reduced motion the drawing is still, exactly as authored.
+ */
+
+/* A leaf sways around its stem, where its path starts (0 0 in its own space). */
+.leaf {
+  transform-origin: 0 0;
+  animation: sway var(--period, 5.3s) ease-in-out var(--offset, 0s) infinite alternate;
+}
+
+@keyframes sway {
+  from { transform: rotate(calc(var(--reach, 2.4deg) * -1)); }
+  to { transform: rotate(var(--reach, 2.4deg)); }
+}
+
+/* A trailing vine swings a little more, from where it leaves the pot. */
+.vine {
+  transform-origin: 30px -44px;
+  animation: sway 6.7s ease-in-out -2.1s infinite alternate;
+  --reach: 3.2deg;
+}
+
+/* One cloud crosses the window's sky, slowly, and comes back round. */
+.cloud {
+  animation: drift var(--period, 70s) linear var(--offset, 0s) infinite;
+}
+
+@keyframes drift {
+  from { transform: translateX(var(--from)); }
+  to { transform: translateX(var(--to)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .leaf, .vine, .cloud { animation: none; }
+  .cloud { transform: translateX(var(--rest, 0)); }
+}
