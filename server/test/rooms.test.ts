@@ -234,4 +234,81 @@ describe('phones in a room', () => {
     expect(back.view().you).toMatchObject({ nickname: 'Ana', seat: 0 });
     expect(back.view().session!.phase).toBe('lobby');
   });
+
+  /** Ana and Bruno at a result, with the credential Ana's phone holds there. */
+  const atResult = () => {
+    const env = setup();
+    const [a, b] = [env.phone('Ana'), env.phone('Bruno')];
+    env.startGame([a, b], 'eyes');
+    for (let i = 0; i < 6; i++) {
+      env.ackAll([a, b]);
+      env.clock.advance(T.leadIn + T.eyesObserve + T.eyesChange);
+      const challengeId = a.view().session!.challenge!.challengeId;
+      const target = (a.view().session!.challenge!.data as EyesPublic).change!.position;
+      expectOk(a.send({ c: 'commit', challengeId, payload: { position: target } }));
+      expectOk(b.send({ c: 'commit', challengeId, payload: { position: ((target + 1) % 3) as 0 | 1 | 2 } }));
+      env.clock.advance(T.revealHold);
+    }
+    expect(env.phase()).toBe('result');
+    return { env, a, b, old: a.resume! };
+  };
+
+  it('finds the seat it already took when the connection drops before the new credential arrives', () => {
+    const { env, a, b, old } = atResult();
+    expectOk(a.send({ c: 'again' }));
+    a.disconnect();
+    const back = new TestClient(env.hub, 'play').hello({ resume: old });
+    expect(back.view().you).toMatchObject({ nickname: 'Ana', seat: 0 });
+    expect(back.view().session!.phase).toBe('lobby');
+    expect(back.resume!.sessionId).not.toBe(old.sessionId);
+    expectOk(b.send({ c: 'again' }));
+    expect(b.view().session!.seats.filter((s) => s.participantId).map((s) => s.nickname)).toEqual(['Ana', 'Bruno']);
+  });
+
+  it('finds that seat even after everyone moved and the old table closed', () => {
+    const { env, a, b, old } = atResult();
+    expectOk(a.send({ c: 'again' }));
+    a.disconnect();
+    expectOk(b.send({ c: 'again' }));
+    const back = new TestClient(env.hub, 'play').hello({ resume: old });
+    expect(back.resets()).toEqual([]);
+    expect(back.view().you).toMatchObject({ nickname: 'Ana', seat: 0 });
+  });
+
+  it('follows the move only with the credential of the seat that moved', () => {
+    const { env, a, old } = atResult();
+    expectOk(a.send({ c: 'again' }));
+    const other = new TestClient(env.hub, 'play').hello({ resume: { ...old, token: 'wrong' } });
+    expect(other.view().you).toBeUndefined();
+    expect(other.resets()).toEqual(['removed']);
+  });
+
+  it('keeps one seat when two tabs of the same phone play again', () => {
+    const { env, a, old } = atResult();
+    const tab = new TestClient(env.hub, 'play').hello({ resume: old });
+    expectOk(a.send({ c: 'again' }));
+    expectOk(tab.send({ c: 'again' }));
+    expect(tab.view().you!.participantId).toBe(a.view().you!.participantId);
+    expect(tab.resume).toEqual(a.resume);
+  });
+
+  it('takes one seat when a first join or a new room is sent again after a drop', () => {
+    const env = setup();
+    const first = new TestClient(env.hub, 'play').hello({ joinCode: env.room.code });
+    expectOk(first.send({ c: 'join', joinCode: env.room.code, nickname: 'Ana' }, 'join-event-1'));
+    first.disconnect();
+    const back = new TestClient(env.hub, 'play').hello({ joinCode: env.room.code });
+    expectOk(back.send({ c: 'join', joinCode: env.room.code, nickname: 'Ana' }, 'join-event-1'));
+    expect(back.resume).toEqual(first.resume);
+    expect(env.room.current.seated()).toHaveLength(1);
+
+    const maker = new TestClient(env.hub, 'play').hello();
+    expectOk(maker.send({ c: 'create', nickname: 'Bia' }, 'create-event-1'));
+    maker.disconnect();
+    const rooms = env.hub.roomCount();
+    const again = new TestClient(env.hub, 'play').hello();
+    expectOk(again.send({ c: 'create', nickname: 'Bia' }, 'create-event-1'));
+    expect(env.hub.roomCount()).toBe(rooms);
+    expect(again.resume).toEqual(maker.resume);
+  });
 });
