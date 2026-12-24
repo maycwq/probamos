@@ -37,6 +37,8 @@ Start with [product and engineering continuity](docs/continuity.md) when picking
 
 [The show](docs/the-show.md) is the idea that orders every screen: the shop opens a performance and its awning is the curtain.
 
+[The identity proposal](docs/identity-proposal/README.md) is awaiting evaluation: a redrawn wordmark, Ramiro, sweets and graphic system. It is not used by the app.
+
 - **Color:** the ten primitives and the semantic aliases from the Figma variables, as CSS custom properties in `src/styles/tokens.css`. No other color is used.
 - **Type:** [Allo](https://allo.joshpuckett.me) by Josh Puckett (SIL OFL 1.1), the Regular, Bold and Black static fonts the Figma styles use, served from `public/fonts/allo` with the license. The stage scales one composition unit with the viewport so that at 1366 px wide it matches the Figma text styles.
 - **Artwork:** sweets, signatures and Ramiro are the official components exported as SVG with their paths untouched (`public/art`). The lettering is always the vector asset, never set as text.
