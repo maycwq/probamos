@@ -1,130 +1,130 @@
 {
   "aderezar": {
     "node": "710:5813",
-    "sha256": "c47499ce0e2dd92a0418b23d37bc3f0729b3cd164273224f91feddaaddb79cb9"
+    "sha256": "3b07671828f000f6cdf54a93aec17642a65ec34e7cccebea7fd7e20c0329766d"
   },
   "añadir": {
     "node": "710:5814",
-    "sha256": "2a27c295e342fe7b984373cc1fbad2f47b6f902bb2fdd56fd2ed4bac20fcb42e"
+    "sha256": "b8de1e4a9a70825de6e364822a229438794414c418b42171ab6a272ca7f6f960"
   },
   "mezclar": {
     "node": "710:5815",
-    "sha256": "3e3d52b7a18651b9442cd046132401fcf8c95a83754cb28e678d1860bddebae0"
+    "sha256": "2501b4bb791e22e2fbab865a8e65edea9d76c849094e4c5d0c57205754a7423d"
   },
   "rebozar": {
     "node": "710:5816",
-    "sha256": "6fdd76a4e821a3983c1f5ae06211166515edc8beb8d7d3c5837c033939784ee0"
+    "sha256": "c0a597cdda7a43a87f9bf4527b9ece74fc7b7cebe4c2870513d13ea5789e7ce9"
   },
   "rellenar": {
     "node": "710:5817",
-    "sha256": "90d914971ec13aa489d5116013bc17a816f65869eee50e195e7f96f2c38fdd59"
+    "sha256": "2b437b7a1a18fd327b061e602931b747efa23facb0c20eeb6422dd456d645fe4"
   },
   "trocear": {
     "node": "710:5818",
-    "sha256": "00751663b4b23f0e3c462665b25166952bef7c84b9b9f8969f1aadc2739073e6"
+    "sha256": "80440f3ea9d1fb1ec82d4727dfde380de44d8e887438ffde793e89cf362f931b"
   },
   "flambear": {
     "node": "710:5819",
-    "sha256": "b6c6fc281e1adbc81258e8dc6d33afa5b2c56a372fef6a4bf6971ef0f44dfb2b"
+    "sha256": "434a7ec2cb08653f7846efca7f6f6d266abbbb745b5e8ea86446317577e2f548"
   },
   "marinar": {
     "node": "710:5820",
-    "sha256": "e61a4fc35981e932aee42d856a284bb7c0c577c052f105e26ba2b36f00e5f93b"
+    "sha256": "d21df2facd435dcf8dc12685863b6dfc11580742ec2e2cdb1cfa595354aaff6a"
   },
   "sofreír": {
     "node": "710:5821",
-    "sha256": "5ab2a69fa1395e425a9b7de0bd2b5b76dcf1298581d5ce5f44d4df1b6a4c7a1c"
+    "sha256": "34b9c70590d2e7e221e9f61b7d6657e7457c4534d5b3e3166b84e30dc1d26071"
   },
   "espolvorear": {
     "node": "710:5822",
-    "sha256": "89358b007c5b274aca004c3546d239cd3369673e8fca883eff093c20ace347f0"
+    "sha256": "8a870f1da074fd798abfc4e2f0341b29a2a47acaad895874b521cc8d9ee8483a"
   },
   "rallar": {
     "node": "710:5823",
-    "sha256": "fccde247c950cef23080ffdd31020164c90b9b4d7466248812ce4c9a2c8df223"
+    "sha256": "f1a3e401be35dbac9be32c941eb17ecb4f7bf714253a0c2ef51a64c8b4878263"
   },
   "pelar": {
     "node": "710:5824",
-    "sha256": "f41924edfb76a981a3e51bc57f933186f62cb22306e6e24972ac36f07fd835c1"
+    "sha256": "ae7e7d5ec3bc74c9074fe1f54375d1f159f0664f7b57618252316c46356c3df7"
   },
   "revolver": {
     "node": "710:5825",
-    "sha256": "ead2829f79122e76c15320153a68cb5408287dc25271537f98002b8f891ad20d"
+    "sha256": "d436654f6c6ad5722e1d944f70bc3deed210e3f45483e6cf71c89c38cf1ab3b2"
   },
   "rebanar": {
     "node": "710:5826",
-    "sha256": "be63ed1da444a6d9f3b2241de135ad3571e6465ae35d6c2dc98558d39f4f23d9"
+    "sha256": "16427dd3744b7a74917a7b944423d3472e0f45906abc8acc5a052812fc6b608d"
   },
   "verter": {
     "node": "710:5827",
-    "sha256": "25a2276a40805be28ce766a81e5795093c85b8ab624c9509a2d7594bec37e8a9"
+    "sha256": "1b3e6b4c26151505811839a1ecaf421b4265f7597e82036473d3aca6e94542c1"
   },
   "cocer": {
     "node": "710:5828",
-    "sha256": "0070d58bd7da194ff2d807dd4a65042c0a0e255ad3bca1f4ec899dc5a55f895e"
+    "sha256": "c57a5f5ab2cb77148bb0f15c7d0b569c930811193c5585e588c4994dbc2ef4f9"
   },
   "hornear": {
     "node": "710:5829",
-    "sha256": "c7afd659a41d39c8d5f16dc9ce98ab3444fe8598c876c97d569bc8465c2efcc2"
+    "sha256": "977a51b52892cf9e4b5569dde88dd2da9d033fbc0beb30f45dea9764d06eeb9e"
   },
   "untar": {
     "node": "710:5830",
-    "sha256": "2616433724d4311578a31782e97a521b3d32086e787c826983b577fe7d67a520"
+    "sha256": "c6b1e98adbb8b4a4b5864aeb7dfbba19de5307e8e92bd146ae8fa56012496515"
   },
   "cascar": {
     "node": "710:5831",
-    "sha256": "77852f4a2639fe8a977694c955b750feabd9e08173e0964b6b182f0c725254fd"
+    "sha256": "5f4ed5b91b64df579c3a3461be6bd31798d215f3b74a678c8f52b1f79df6933b"
   },
   "guisar": {
     "node": "710:5832",
-    "sha256": "570b17bdae922b4941c79bd0859e0a9b4e8f28bcf3b45531fc10d19d95f3607e"
+    "sha256": "42b1fbaf38a1e2b8eb0f94ac25ed32b23c76dbb717dd003727c4dc79cfa34c22"
   },
   "escurrir": {
     "node": "710:5833",
-    "sha256": "f61653d4e4017614cb20aa524955071804e25d1a2d33e65febf75dc152ac805e"
+    "sha256": "11b5709dca95b2ff0ccb855f012b24dbb892bec3d977a41758a39259c142ad2f"
   },
   "tamizar": {
     "node": "710:5834",
-    "sha256": "968e8d707b074480f6f333225551f399a3540e0a25bce09978ce4fdefd98f780"
+    "sha256": "4909ae213f179de6f8d06349e39a0928252b9c59f19dcf5089e8b987ae13f1c4"
   },
   "machacar": {
     "node": "710:5835",
-    "sha256": "8e8172c8511998be8b857b8d8b8f0993cb56bc1d135c8b83597d24330857f315"
+    "sha256": "b60423f7d7514783455aae80ad9d777d9687ba81bc5cb170df080bbd1e9016bf"
   },
   "licuar": {
     "node": "710:5836",
-    "sha256": "541de5dc5bdffe1efae5768be3c4b141696f6cf06147ea7326383b83bf8ebd84"
+    "sha256": "e4d868604c2c6501ab299e4d92582d885079a49e03c9a95a50849f4466f72c7d"
   },
   "exprimir": {
     "node": "710:5837",
-    "sha256": "d30f25a985705a3422344da53ee3189003e61edea97419f94a92349e233a8468"
+    "sha256": "e47bae086d5497f7709374e6f7fe0ab8445af4b999ee105da84df31df42670c8"
   },
   "amasar": {
     "node": "710:5838",
-    "sha256": "cebb2f7ab734b490c4de0d7f4817f72c62bbd9b6b24e9adba9dc895ca9e5874e"
+    "sha256": "a974a9fb0293d942ecb7e560822b7d4ed6340e115fa380a89070b2c90111cd49"
   },
   "saltear": {
     "node": "710:5839",
-    "sha256": "33a87bec63c12222c0d921d8618f9841a64c569c76710b256ce2ee448811cbf0"
+    "sha256": "8dde61f8642328bd2b3f02a5c16c68e9e9cc85d9841f5bbf138bc1ba044f3509"
   },
   "destapar": {
     "node": "710:5840",
-    "sha256": "149b504cb0c7d780da9664a0cb13111eaaeb9881dad31345a79ee07b4365ed66"
+    "sha256": "36775d0850944be3da47b6997dd1d29ff433319119ece83706697fcde094acdb"
   },
   "desmenuzar": {
     "node": "710:5841",
-    "sha256": "7077ce23e4bc7630111b7477e3e7141af3fbc3f418e22e0e36d89292160468e1"
+    "sha256": "311224eade0242f81f0c153ee2cc2d0b23f06a914df5af8b1a37f16eaf8fbac2"
   },
   "sellar": {
     "node": "710:5842",
-    "sha256": "8d19293bf0073b7740f50cea079d64639866eaa4a217ff422ebbe93c53911dd1"
+    "sha256": "e0b50c4230bb5bd1935cecf7d4c0b1634502049449fb06a7b501ee67257981ea"
   },
   "glasear": {
     "node": "710:5843",
-    "sha256": "894ccd034898ab6b7159a1c477f848c36eb2754c13ac0080232114d3c297bcbd"
+    "sha256": "a46889a3174e9fa562de826aa8615b638898db8ccf1fe2225f1ff238c48d34ab"
   },
   "desmoldar": {
     "node": "710:5844",
-    "sha256": "0a8be4f7e704d53dc596771aa88c2fd7b39ba3d00ac0bc0ebe72d238c9e9880f"
+    "sha256": "0f6477f00640287aa443c1cc11776fc519b563f1e80dd82edae94b14dbf6e557"
   }
 }

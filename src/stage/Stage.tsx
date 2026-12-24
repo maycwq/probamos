@@ -2,12 +2,10 @@ import { RamiroRoom, SpeechAvailable } from '../ui/Speech.tsx';
 import { browserLang, isLang, LANG_TAG, LangProvider, type Lang } from '../i18n/lang.tsx';
 import { UI } from '../i18n/ui.ts';
 import { useEffect, useRef, useState } from 'react';
-import { preloadImages, usePreloadChallenge } from '../net/preload.ts';
+import { usePreloadChallenge } from '../net/preload.ts';
 import { screenStorage } from '../net/storage.ts';
 import { useMoment } from '../ui/useMoment.ts';
 import { useServerClock, useStation } from '../net/useStation.ts';
-import { ramiroUrl, RAMIRO, type RamiroAct } from '../art/Ramiro.tsx';
-import { preloadRamiroRig } from '../art/ramiro/RamiroRig.tsx';
 import { ACT, Curtain } from './Curtain.tsx';
 import { End } from './End.tsx';
 import { Lobby, Pairing } from './Lobby.tsx';
@@ -79,12 +77,6 @@ export function Stage() {
   }, [watching]);
 
   usePreloadChallenge(session);
-
-  // Ramiro's performances are decoded (and taken apart for his rig) up front so he never pops in half-drawn.
-  useEffect(() => {
-    preloadImages((Object.keys(RAMIRO) as RamiroAct[]).map(ramiroUrl)).catch(() => {});
-    preloadRamiroRig();
-  }, []);
 
   useEffect(() => {
     document.title = code ? `¿probamos? · ${code}` : '¿probamos? · tela grande';

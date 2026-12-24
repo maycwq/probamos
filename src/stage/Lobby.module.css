@@ -54,24 +54,16 @@
 
 .ramiro {
   /* Placed in the illustration's own coordinates, as everything in it: his feet (the
-     welcome master's ground point, 400 × 1330 of 1107 × 1341) on the floor shadow the
+     middle of his stance, 685 × 1890 of his 1380 × 1900 box) on the floor shadow the
      room drew for him (its left half: his open hand stays clear of the invitation), at 274 × 862 of 1672 × 941, at the room's scale. */
   --h: calc(var(--set-h) * .61);
   position: absolute;
   /* (where the crop takes that spot off the screen, he keeps to the left edge instead) */
-  left: max(-2%, calc(var(--crop-x) + var(--set-w) * 274 / 1672 - var(--h) * 1107 / 1341 * 400 / 1107));
-  bottom: calc(100% - var(--crop-y) - var(--set-h) * 862 / 941 - var(--h) * 11 / 1341);
+  left: max(-2%, calc(var(--crop-x) + var(--set-w) * 274 / 1672 - var(--h) * 685 / 1900));
+  bottom: calc(100% - var(--crop-y) - var(--set-h) * 862 / 941 - var(--h) * 10 / 1900);
   height: var(--h);
   width: auto;
   animation: enter 700ms var(--ease-out) both;
-}
-
-/* The bust (his close-up) has a cut at the waist: it leans in from below the frame,
-   so the cut is never on the floor, a little smaller than the full figure so the
-   close-up reads as leaning in, not as a jump cut. It wins over every layout's placement. */
-.ramiro[data-framing='bust'] {
-  bottom: -3%;
-  height: 50%;
 }
 
 @keyframes enter {

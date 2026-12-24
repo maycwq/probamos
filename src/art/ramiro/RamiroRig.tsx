@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { BEAT_MS, plainLine } from '../../i18n/ramiro-mind.ts';
-import { framing, RAMIRO, ramiroUrl, type RamiroAct } from '../Ramiro.tsx';
+import type { RamiroAct } from '../Ramiro.tsx';
 import { RamiroActor, type Beat, type Temper } from './actor.ts';
-import { deform, groupTransform } from './deform.ts';
-import { loadedPose, loadPose, type PoseModel } from './model.ts';
+import { figure, FRAME } from './draw/figure.ts';
+import { ACTS } from './draw/performances.ts';
+import { Painter } from './paint.ts';
 
 /** Performances that arrive with a jump instead of a dip. */
 const BIG = new Set<RamiroAct>(['victory', 'reveal', 'surprise', 'approve', 'idea']);
@@ -26,9 +27,19 @@ export interface RigProps {
   talk?: { line: string; delay?: number } | null;
   className?: string;
   style?: CSSProperties;
-  /** inside a scene drawing: the box for each pose, in the scene's units */
-  place?: (act: RamiroAct) => { x: number; y: number; width: number; height: number };
+  /** inside a scene drawing: his box (see frameAt), in the scene's units */
+  at?: Box;
 }
+
+export interface Box { x: number; y: number; width: number; height: number }
+
+/** His box when he stands with his feet at x on the floor line y, h tall (his box, raised hands included). */
+export const frameAt = (x: number, floor: number, h: number): Box => {
+  const k = h / FRAME.h;
+  return { x: x - (FEET - FRAME.x) * k, y: floor - (1840 - FRAME.y) * k, width: FRAME.w * k, height: h };
+};
+/** The middle of his stance, in the drawing. */
+const FEET = 745;
 
 function reducedMotion() {
   return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -54,98 +65,60 @@ export function talkPhrases(line: string, delay: number): { at: number; seconds:
 /** The bubble's word stagger (Speech.module.css --pace). */
 const WORD_MS = 45;
 
-/** Warm every performance so a pose swap never waits for the network. */
-export function preloadRamiroRig() {
-  for (const act of Object.keys(RAMIRO) as RamiroAct[]) loadPose(act, ramiroUrl(act), false).catch(() => {});
-}
-
 /**
- * Ramiro, alive. The official drawing is inlined and bent point by point by
- * RamiroActor (see actor.ts). React renders only the frame around him; the
- * paths are written directly every animation frame. With reduced motion the
- * master is shown at rest and poses change without travel.
+ * Ramiro, alive. There is one Ramiro: the same drawing that makes the masters
+ * (draw/figure.ts) is drawn here from the numbers RamiroActor gives it every frame.
+ * React renders only the frame around him; the paths are written directly. With
+ * reduced motion the performance is shown at rest and changes without travel.
  */
-export function RamiroRig({ act, temper = 'lively', look = 0, cue, talk, className, style, place }: RigProps) {
-  const svgRef = useRef<SVGSVGElement>(null);
+export function RamiroRig({ act, temper = 'lively', look = 0, cue, talk, className, style, at }: RigProps) {
   const groupRef = useRef<SVGGElement>(null);
   const actorRef = useRef<RamiroActor | null>(null);
-  const pathsRef = useRef<SVGPathElement[]>([]);
-  const queued = useRef<Array<() => void>>([]);
+  const painterRef = useRef<Painter | null>(null);
   const [shown, setShown] = useState<RamiroAct>(act);
-  const [ready, setReady] = useState(false);
 
-  const box = place?.(shown);
-  const pose = RAMIRO[shown];
-
-  /** Put a performance's paths into the group and size the frame for it. */
-  const mount = (model: PoseModel) => {
+  // First drawing, before the first paint, and the loop.
+  useLayoutEffect(() => {
     const g = groupRef.current;
-    const svg = svgRef.current;
-    if (!g || !svg) return;
-    g.innerHTML = model.markup;
-    pathsRef.current = [...g.querySelectorAll('path')];
-    svg.setAttribute('viewBox', `0 0 ${model.w} ${model.h}`);
-    if (place) {
-      const b = place(model.act);
-      svg.setAttribute('x', String(b.x));
-      svg.setAttribute('y', String(b.y));
-      svg.setAttribute('width', String(b.width));
-      svg.setAttribute('height', String(b.height));
-    } else {
-      svg.setAttribute('width', String(model.w));
-      svg.setAttribute('height', String(model.h));
-    }
-    setShown(model.act);
-    setReady(true);
-  };
-
-  // First drawing, and the loop.
-  useEffect(() => {
-    let alive = true;
+    if (!g) return;
+    const painter = new Painter(g);
+    painterRef.current = painter;
+    painter.draw(figure(ACTS[act]).shapes);
+    if (reducedMotion()) return () => painter.clear();
+    const actor = new RamiroActor(act);
+    actor.temper = temper;
+    actor.look = look;
+    actor.onSwap = setShown;
+    actorRef.current = actor;
     let raf = 0;
-    const still = reducedMotion();
-    loadPose(act, ramiroUrl(act)).then((model) => {
-      if (!alive) return;
-      mount(model);
-      if (still) return;
-      const actor = new RamiroActor(model);
-      actor.temper = temper;
-      actor.look = look;
-      actor.onSwap = (next) => {
-        const swapTo = (m: PoseModel) => {
-          actor.rebase(m);
-          mount(m);
-        };
-        const m = loadedPose(next);
-        if (m) swapTo(m);
-        else loadPose(next, ramiroUrl(next)).then((m2) => alive && swapTo(m2)).catch(() => {});
-      };
-      actorRef.current = actor;
-      for (const run of queued.current.splice(0)) run();
-      let last = performance.now();
-      const tick = (now: number) => {
-        const dt = (now - last) / 1000;
-        last = now;
-        const frame = actor.update(dt);
-        deform(actor.pose, frame, pathsRef.current);
-        groupRef.current?.setAttribute('transform', groupTransform(actor.pose, frame));
-        raf = requestAnimationFrame(tick);
-      };
+    let last = performance.now();
+    // On a slow screen he is drawn every other frame: half the rate, never a stutter.
+    let cost = 0;
+    let skip = false;
+    const tick = (now: number) => {
       raf = requestAnimationFrame(tick);
-    }).catch(() => {});
-    preloadRamiroRig();
+      if (cost > 7 && (skip = !skip)) return;
+      const from = performance.now();
+      const frame = actor.update((now - last) / 1000);
+      last = now;
+      const drawn = figure(frame.pose);
+      actor.seen(drawn);
+      painter.draw(drawn.shapes);
+      const t = (v: number) => Math.round(v * 100) / 100;
+      g.setAttribute('transform', `translate(${t(frame.x)} ${t(frame.y)}) rotate(${t(frame.rot)} ${FEET} 1840)`);
+      cost += (performance.now() - from - cost) * 0.08;
+    };
+    raf = requestAnimationFrame(tick);
     return () => {
-      alive = false;
       cancelAnimationFrame(raf);
       actorRef.current = null;
+      painter.clear();
     };
     // The rig is built once per mount; later props reach the actor below.
   }, []);
 
   const withActor = (run: (a: RamiroActor) => void) => {
-    const a = actorRef.current;
-    if (a) run(a);
-    else queued.current.push(() => actorRef.current && run(actorRef.current));
+    if (actorRef.current) run(actorRef.current);
   };
 
   // A new performance: through the actor's anticipation, or straight away when still.
@@ -153,15 +126,9 @@ export function RamiroRig({ act, temper = 'lively', look = 0, cue, talk, classNa
   useEffect(() => {
     if (target.current === act) return;
     target.current = act;
-    if (reducedMotion() || !actorRef.current) {
-      loadPose(act, ramiroUrl(act)).then((m) => {
-        if (target.current !== act) return;
-        if (actorRef.current) actorRef.current.rebase(m);
-        mount(m);
-      }).catch(() => {});
-      return;
-    }
-    actorRef.current.swap(act, BIG.has(act));
+    if (actorRef.current) return actorRef.current.swap(act, BIG.has(act));
+    painterRef.current?.draw(figure(ACTS[act]).shapes);
+    setShown(act);
   }, [act]);
 
   useEffect(() => {
@@ -184,33 +151,24 @@ export function RamiroRig({ act, temper = 'lively', look = 0, cue, talk, classNa
     for (const { at, seconds } of talkPhrases(talk.line, talk.delay ?? 0)) withActor((a) => a.play('talk', seconds, at));
   }, [talk?.line]);
 
-  const common = {
-    ref: svgRef,
-    viewBox: `0 0 ${pose.w} ${pose.h}`,
-    overflow: 'visible',
-    'aria-hidden': true,
-    focusable: 'false',
-    className,
-    style,
-    // The performance on show, for tests and rehearsals, and how it is framed (a bust is anchored by the scene).
-    'data-ramiro': shown,
-    'data-framing': framing(shown),
-    // In a box wider or taller than the drawing he stands at its bottom left, as the images did (object-position).
-    preserveAspectRatio: 'xMinYMax meet',
-  } as const;
-  const fallback = !ready && <image href={ramiroUrl(shown)} width={pose.w} height={pose.h} />;
-  if (box) {
-    return (
-      <svg {...common} x={box.x} y={box.y} width={box.width} height={box.height} data-layer="ramiro">
-        <g ref={groupRef} />
-        {fallback}
-      </svg>
-    );
-  }
   return (
-    <svg {...common} xmlns="http://www.w3.org/2000/svg" width={pose.w} height={pose.h}>
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox={`${FRAME.x} ${FRAME.y} ${FRAME.w} ${FRAME.h}`}
+      width={FRAME.w}
+      height={FRAME.h}
+      {...at}
+      overflow="visible"
+      aria-hidden="true"
+      focusable="false"
+      className={className}
+      style={style}
+      // The performance on show, for tests and rehearsals.
+      data-ramiro={shown}
+      // In a box wider or taller than the drawing he stands at its bottom left, as the images do (object-position).
+      preserveAspectRatio="xMinYMax meet"
+    >
       <g ref={groupRef} />
-      {fallback}
     </svg>
   );
 }

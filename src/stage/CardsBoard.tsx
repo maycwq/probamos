@@ -4,9 +4,9 @@ import { ramiroScene } from '../i18n/ramiro.ts';
 import { Bubble } from '../ui/Speech.tsx';
 import type { CSSProperties } from 'react';
 import { Marker } from '../art/Marker.tsx';
-import { framing, RAMIRO, type RamiroAct } from '../art/Ramiro.tsx';
+import type { RamiroAct } from '../art/Ramiro.tsx';
 import type { Beat } from '../art/ramiro/actor.ts';
-import { RamiroRig } from '../art/ramiro/RamiroRig.tsx';
+import { frameAt, RamiroRig } from '../art/ramiro/RamiroRig.tsx';
 import { CabinetFront, Jar, Plant, WallShelf } from '../art/scene/parts.tsx';
 import { ArchedWindow, Bowl, CardPile, Contact, TilePattern, UtensilPot } from '../art/scene/room.tsx';
 import type { CardsPublic, SessionView } from '../shared/protocol.ts';
@@ -24,12 +24,8 @@ const BACK = 496;
 const FRONT = 548;
 const SLAB = 22;
 
-/** Behind the counter the bust may lean in (the counter hides its cut); whoever stands is cut by it too. */
-const placeHost = (act: RamiroAct) => {
-  const height = framing(act) === 'bust' ? 452 : 640;
-  const width = (RAMIRO[act].w / RAMIRO[act].h) * height;
-  return { x: 330 - width / 2, y: framing(act) === 'bust' ? 96 : 128, width, height };
-};
+/** He stands behind his counter, on the floor nobody sees. */
+const HOST_BOX = frameAt(372, 790, 700);
 
 /** Each outcome of the table has its own body: the room reads it before the words. */
 const REACTION: Record<'all' | 'some' | 'none', { acts: RamiroAct[]; beat: Beat }> = {
@@ -64,7 +60,7 @@ function Room({ outcome, round, line }: { outcome?: keyof typeof REACTION; round
       {/* While they guess he leans on his counter and watches the room with them: he knows, and he will
           not tell. When the card turns he reacts to the table. */}
       <g data-layer="ramiro">
-        <RamiroRig act={host?.act ?? 'suspense'} temper={host ? 'lively' : 'watch'} look={host ? 1 : 0.4} talk={line ? { line, delay: 620 } : null} cue={host ? { beat: host.beat, key: host.act, delay: 420 } : null} place={placeHost} />
+        <RamiroRig act={host?.act ?? 'suspense'} temper={host ? 'lively' : 'watch'} look={host ? 1 : 0.4} talk={line ? { line, delay: 620 } : null} cue={host ? { beat: host.beat, key: host.act, delay: 420 } : null} at={HOST_BOX} />
       </g>
       <g data-layer="counter">
         <defs>

@@ -1,10 +1,13 @@
 import type { RamiroAct } from '../Ramiro.tsx';
-import type { PoseModel } from './model.ts';
+import { REST, shoulders, type Foot, type Placed, type Pose, type XY } from './draw/figure.ts';
+import { ACTS } from './draw/performances.ts';
 
 // Ramiro as an actor. The body is driven by a few channels (crouch, lean, head,
-// arms, eyes, a hop) that authored beats write with real timing: anticipation,
-// the action, overshoot, settle. Everything that hangs from him (hair, moustache,
-// earring, apron bow, sash) is not authored at all: it is a spring that trails
+// arms, eyes, mouth, a hop) that authored beats write with real timing:
+// anticipation, the action, overshoot, settle. They are added to the performance he
+// is in, which is a set of numbers too: changing performance is the body going there,
+// each part at its own speed. Everything that hangs from him (hair, moustache,
+// earring, apron bow, towel) is not authored at all: it is a spring that trails
 // the world position of what it hangs from, so it lags, overshoots and settles
 // on its own, and every beat gets its follow-through for free.
 //
@@ -49,6 +52,11 @@ export interface Channels {
   blink: number;
   /** the lower lid rising on its own: a squint, a smile pushing the cheek up */
   lower: number;
+  /** both brows, up */
+  brow: number;
+  /** speech: how much of the mouth belongs to the words, and how open it is */
+  say: number;
+  mouth: number;
 }
 
 /**
@@ -95,7 +103,7 @@ function blinkAt(k: (typeof BLINKS)[keyof typeof BLINKS], u: number) {
   return k.depth * (1 - (1 - (1 - e) * (1 - e)));
 }
 
-const ZERO: Channels = { x: 0, y: 0, rot: 0, crouch: 0, lean: 0, head: 0, arm0: 0, arm1: 0, px: 0, py: 0, blink: 0, lower: 0 };
+const ZERO: Channels = { x: 0, y: 0, rot: 0, crouch: 0, lean: 0, head: 0, arm0: 0, arm1: 0, px: 0, py: 0, blink: 0, lower: 0, brow: 0, say: 0, mouth: 0 };
 type Ch = keyof Channels;
 
 type Ease = 'in' | 'out' | 'io' | 'lin' | 'back';
@@ -264,6 +272,7 @@ function clip(beat: Beat, raise: readonly number[], rnd: () => number, param = 0
         dur: 1.25,
         tracks: {
           px: [[0, 0], [0.07, 0.85, 'out'], [0.95, 0.85], [1.1, 0]],
+          brow: [[0, 0], [0.1, 0.35, 'out'], [0.95, 0.35], [1.15, 0]],
           py: [[0, 0], [0.07, -0.3], [0.95, -0.3], [1.1, 0]],
           head: [[0, 0], [0.12, 1.4], [0.95, 1.1], [1.2, 0]],
           blink: [[0, 0], [0.1, 0.36, 'out'], [0.95, 0.36], [1.12, 0, 'io']],
@@ -289,6 +298,7 @@ function clip(beat: Beat, raise: readonly number[], rnd: () => number, param = 0
           head: [[0, 0], [0.74, 0], [0.82, -1.2], [0.95, 4.6, 'out'], [1.6, 3.4], [1.9, 0]],
           crouch: [[0, 0], [0.74, 0], [0.82, 9, 'in'], [0.95, -9, 'out'], [1.4, 0]],
           blink: [[0, 0], [0.68, 0], [0.72, 1, 'lin'], [0.78, 0]],
+          brow: [[0, 0], [0.78, 0], [0.9, 0.7, 'back'], [1.5, 0.5], [1.85, 0]],
         },
         kicks: [[0.95, 'hair', 0, -50], [0.95, 'stache', 0, -60]],
       };
@@ -343,6 +353,9 @@ function clip(beat: Beat, raise: readonly number[], rnd: () => number, param = 0
           lean: [[0, 0], [0.16, 2, 'out'], [0.6, 1.4], [1.0, 0]],
           arm0: [[0, 0], [0.16, 4 * r0, 'out'], [0.6, 3 * r0], [1.0, 0]],
           arm1: [[0, 0], [0.2, 4 * r1, 'out'], [0.6, 3 * r1], [1.05, 0]],
+          brow: [[0, 0], [0.12, 0.8, 'out'], [0.6, 0.6], [1.0, 0]],
+          say: [[0, 0], [0.08, 1], [0.7, 1], [1.0, 0]],
+          mouth: [[0, 0], [0.14, 0.8, 'out'], [0.6, 0.5], [1.0, 0]],
         },
         kicks: [[0.16, 'hair', 0, -70], [0.16, 'stache', 0, -80]],
       };
@@ -369,25 +382,36 @@ function clip(beat: Beat, raise: readonly number[], rnd: () => number, param = 0
         },
       };
     case 'talk': {
-      // Speech without a mouth rig: the head finds the stresses and the first word comes
-      // with a gesture. param is the length in seconds.
+      // Speech: the mouth goes at the pace of syllables, the head finds the stresses, the
+      // brows lift with them, and the first word comes with a gesture. param is the length
+      // in seconds.
       const dur = Math.max(0.6, param);
       const head: Key[] = [[0, 0]];
       const crouch: Key[] = [[0, 0]];
       const lean: Key[] = [[0, 0], [0.18, -1.4, 'out']];
       const kicks: Kick[] = [];
+      const mouth: Key[] = [[0, 0]];
+      const brow: Key[] = [[0, 0]];
+      for (let m = 0.04; m < dur - 0.16; ) {
+        const step = 0.09 + rnd() * 0.07;
+        mouth.push([m + step * 0.45, 0.22 + rnd() * 0.56, 'out'], [m + step, rnd() < 0.3 ? 0 : 0.1, 'io']);
+        m += step + (rnd() < 0.1 ? 0.12 : 0);
+      }
+      mouth.push([dur, 0]);
       let t = 0.12;
       let s = 1;
       while (t < dur - 0.3) {
         const amp = 1.2 + rnd() * 2.6;
         head.push([t, -amp * s, 'out'], [t + 0.12, amp * 0.3 * s, 'io']);
         crouch.push([t, 4 + rnd() * 3, 'out'], [t + 0.14, 0, 'io']);
+        if (amp > 2.6) brow.push([t, 0.4, 'out'], [t + 0.16, 0.05, 'io']);
         t += 0.17 + rnd() * 0.2;
         if (rnd() < 0.18) t += 0.25; // a breath between phrases
         s = rnd() < 0.7 ? -s : s;
       }
       head.push([dur, 0]);
       crouch.push([dur, 0]);
+      brow.push([dur, 0]);
       lean.push([dur - 0.3, -0.8], [dur, 0]);
       const a = r1 && rnd() < 0.5 ? 'arm1' : 'arm0';
       const sa = (a === 'arm1' ? r1 : r0) || 0;
@@ -397,6 +421,9 @@ function clip(beat: Beat, raise: readonly number[], rnd: () => number, param = 0
           head,
           crouch,
           lean,
+          mouth,
+          brow,
+          say: [[0, 0], [0.06, 1], [dur - 0.08, 1], [dur, 0]],
           [a]: [[0, 0], [0.1, -2 * sa], [0.3, 5 * sa, 'out'], [0.62, -1 * sa], [0.9, 0]],
         },
         kicks,
@@ -464,26 +491,41 @@ const AFFINITY: Partial<Record<RamiroAct, Partial<Record<Beat, number>>>> = {
   welcome: { flourish: 2.6, toss: 1.6, hum: 1.4, 'lean-in': 1.2 },
 };
 
-export interface Frame extends Channels {
-  /** lag of the hair (near and far), moustache, bow and sash, in drawing units */
-  hairN: [number, number];
-  hairF: [number, number];
-  stache: [number, number];
-  bow: [number, number];
-  sash: [number, number];
-  /** earring swing, radians */
-  ear: number;
-  /** ripple running through the hair */
-  wave: number;
-  waveAmp: number;
-  t: number;
+/** What the drawing needs for one frame: the pose, and the whole body's hop and turn around the feet. */
+export interface Frame {
+  pose: Pose;
+  x: number;
+  y: number;
+  rot: number;
 }
 
+/** The beats were tuned on drawings 1300 units tall; this one is 1838. */
+const S = 1.4;
+
+// How each part of him travels when the performance changes: frequency (rad/s) and
+// damping. The hips go first and the hands arrive last and overshoot; the face is quick.
+type Num = { [K in keyof Pose]: Pose[K] extends number ? K : never }[keyof Pose];
+const BODY: readonly Num[] = ['lean', 'hip', 'sh', 'str', 'swing'];
+const HEAD: readonly Num[] = ['hx', 'hy', 'hr', 'sway'];
+const FACE: readonly Num[] = ['lidN', 'lidF', 'lowN', 'lowF', 'px', 'py', 'ps', 'brN', 'brF', 'brNt', 'brFt', 'open', 'smile', 'mw', 'stN', 'stF'];
+const HANDS_: readonly Num[] = ['nr', 'nz', 'fr', 'fz', 'sweet', 'sr', 'bx', 'by', 'bd', 'burst', 'tail'];
+const TRAVEL: readonly (readonly [readonly Num[], number, number])[] = [[BODY, 15, 0.72], [HEAD, 13, 0.6], [FACE, 26, 0.9], [HANDS_, 17, 0.62]];
+const LIMBS = [['fe', 16, 0.72], ['fw', 14, 0.6], ['ne', 16, 0.72], ['nw', 14, 0.6], ['lf', 22, 0.95], ['rf', 22, 0.95]] as const;
+
+const poseOf = (act: RamiroAct): Pose => ({ ...REST, ...(ACTS[act] as Partial<Pose>) });
+
+/** A foot with its knee written down, so a standing leg can become a lifted one. */
+const foot = (a: Foot): number[] => [...a];
+
 export class RamiroActor {
-  pose: PoseModel;
+  act: RamiroAct;
   temper: Temper = 'lively';
   look = 0;
   onSwap: (act: RamiroAct) => void = () => {};
+  /** the performance he is going to, and the numbers on their way there */
+  private goal: Pose;
+  private now: Pose;
+  private speed = new Map<string, number[]>();
   private t = 0;
   private seed: number;
   private playing: Playing[] = [];
@@ -493,20 +535,20 @@ export class RamiroActor {
   private blinks: Array<{ at: number; kind: BlinkKind }> = [];
   private lastBeat: Beat | null = null;
   private pupil = { x: 0, y: 0, tx: 0, ty: 0, next: 2 };
-  private hairN = spring();
-  private hairF = spring();
+  private hair = spring();
   private stache = spring();
   private bow = spring();
-  private sash = spring();
   private ear = spring();
-  private speed = 0;
-  private lastHair = { x: 0, y: 0, init: false };
-  readonly frame: Frame;
+  /** where the last frame put his head: what hangs follows it */
+  private head = { x: 790, y: 770, tilt: 4 };
+  private frame: Frame;
 
-  constructor(pose: PoseModel, seed = Math.random() * 1000) {
-    this.pose = pose;
+  constructor(act: RamiroAct, seed = Math.random() * 1000) {
+    this.act = act;
     this.seed = seed;
-    this.frame = { ...ZERO, hairN: [0, 0], hairF: [0, 0], stache: [0, 0], bow: [0, 0], sash: [0, 0], ear: 0, wave: 0, waveAmp: 0, t: 0 };
+    this.goal = poseOf(act);
+    this.now = { ...this.goal };
+    this.frame = { pose: this.now, x: 0, y: 0, rot: 0 };
     this.nextIdle = 2.5 + this.rnd() * 3;
   }
 
@@ -515,12 +557,17 @@ export class RamiroActor {
     return this.seed / 233280;
   }
 
-  /**
-   * Which way each arm goes when it rises (depends on which side of the shoulder the
-   * hand is) and how far: a hand resting on the face barely leaves it.
-   */
+  /** How free each arm is, far and near: a hand on the hip, the chin or a cheek barely leaves it. */
+  private free(): readonly [number, number] {
+    const g = this.goal;
+    return [g.fo || g.fh === 'fist2' || g.fh === 'chest' ? 0.15 : 1, g.no || g.nh === 'fist2' ? 0.15 : 1];
+  }
+
+  /** Which way each arm goes when it rises (the side of the shoulder its hand is on) and how far. */
   private raise(): number[] {
-    return this.pose.anatomy.arms.map((a, i) => (a.hand[0] < a.shoulder[0] ? 1 : -1) * (0.15 + 0.85 * (this.pose.armFree[i] ?? 1)));
+    const [far, near] = this.free();
+    const [sf, sn] = shoulders(this.goal);
+    return [(this.goal.fw[0] < sf[0] ? 1 : -1) * far, (this.goal.nw[0] < sn[0] ? 1 : -1) * near];
   }
 
   busy(): boolean {
@@ -528,7 +575,6 @@ export class RamiroActor {
   }
 
   play(beat: Beat, param = 0, delay = 0) {
-    if (beat === 'flourish' && !this.pose.anatomy.arms.length) beat = 'nod';
     const c = clip(beat, this.raise(), () => this.rnd(), param);
     this.playing.push({ clip: c, start: this.t + delay, kicked: 0, beat });
     this.lastBeat = beat;
@@ -536,50 +582,62 @@ export class RamiroActor {
     this.nextIdle = Math.max(this.nextIdle, this.t + delay + c.dur + 1.5 + this.rnd() * 2);
   }
 
-  /** Change performance: the swap hides at the bottom of an anticipation. */
+  /** Change performance: the body gathers itself first, then goes. */
   swap(act: RamiroAct, big: boolean) {
     this.playing = this.playing.filter((p) => p.beat === 'talk');
     this.pendingSwap = act;
     this.play(big ? 'swap-big' : 'swap');
   }
 
-  /** The drawing changed under him: keep every lag where it was relative to its anchor. */
-  rebase(pose: PoseModel) {
-    const before = this.anchors();
-    this.pose = pose;
-    const after = this.anchors();
-    const move = (s: Spring, a: readonly [number, number], b: readonly [number, number]) => {
-      if (!s.init) return;
-      s.x += b[0] - a[0];
-      s.y += b[1] - a[1];
-    };
-    move(this.hairN, before.hairN, after.hairN);
-    move(this.hairF, before.hairF, after.hairF);
-    move(this.stache, before.mouth, after.mouth);
-    move(this.bow, before.bow, after.bow);
-    move(this.sash, before.sash, after.sash);
-    move(this.ear, before.earBob, after.earBob);
+  /** The new performance: hands change shape as they leave, everything else travels. */
+  private go(act: RamiroAct) {
+    this.act = act;
+    this.goal = poseOf(act);
+    const { goal, now } = this;
+    const had = now.sweet;
+    now.fh = goal.fh;
+    now.nh = goal.nh;
+    now.fo = goal.fo;
+    now.no = goal.no;
+    now.fb = goal.fb;
+    now.nf = goal.nf;
+    // a mirrored hand turns over at once: halfway it would be a sliver
+    if (Math.sign(now.fz) !== Math.sign(goal.fz)) now.fz = goal.fz;
+    if (Math.sign(now.nz) !== Math.sign(goal.nz)) now.nz = goal.nz;
+    // the alfajor grows out of the palm, and is simply gone when the hand has something else to do
+    if (goal.sweet && !had) now.sweet = 0.2;
+    if (!goal.sweet) now.sweet = 0;
+    if (goal.burst && !now.burst) {
+      now.bx = goal.bx;
+      now.by = goal.by;
+      now.bd = goal.bd;
+    }
+    if (goal.lf.length !== now.lf.length) now.lf = goal.lf;
+    if (goal.rf.length !== now.rf.length) now.rf = goal.rf;
+    this.blinks.push({ at: this.t, kind: 'quick' });
   }
 
-  /** World positions (after the body's motion) of what the hanging parts hang from. */
-  private anchors() {
-    const p = this.pose;
-    const f = this.frame;
-    const hc = p.head;
-    const scale = p.scale;
-    const back = (k: number) => [hc.cx + hc.r * 0.55 * k, hc.cy - hc.r * 0.35 * k] as const;
-    const world = (x: number, y: number, isHead: boolean) => transformPoint(p, f, x, y, isHead);
-    const ear = p.earring ? world(p.earring.x, p.earring.y, true) : world(hc.cx, hc.cy, true);
-    const knot = p.anatomy.bow?.knot ?? p.anatomy.hip;
-    return {
-      hairN: world(...back(0.6), true),
-      hairF: world(...back(1), true),
-      mouth: world(p.mouth[0], p.mouth[1], true),
-      bow: world(knot[0], knot[1], false),
-      sash: world(p.anatomy.hip[0], p.anatomy.hip[1] - 60 * scale, false),
-      ear,
-      earBob: [ear[0], ear[1] + (p.earring?.len ?? 40)] as const,
-    };
+  private step(key: string, i: number, x: number, to: number, w: number, z: number, dt: number): number {
+    let v = this.speed.get(key);
+    if (!v) this.speed.set(key, (v = []));
+    let s = v[i] ?? 0;
+    // two half steps keep the stiff ones quiet at 20 frames a second
+    for (let k = 0; k < 2; k++) {
+      s += (w * w * (to - x) - 2 * z * w * s) * (dt / 2);
+      x += s * (dt / 2);
+    }
+    v[i] = s;
+    return x;
+  }
+
+  private travel(dt: number) {
+    const { now, goal } = this;
+    for (const [keys, w, z] of TRAVEL) for (const k of keys) now[k] = this.step(k, 0, now[k], goal[k], w, z, dt);
+    for (const [k, w, z] of LIMBS) {
+      const to = foot(goal[k] as unknown as Foot);
+      const from = foot(now[k] as unknown as Foot);
+      (now as unknown as Record<string, number[]>)[k] = to.map((v, i) => this.step(k, i, from[i] ?? v, v, w, z, dt));
+    }
   }
 
   update(dt: number): Frame {
@@ -587,19 +645,21 @@ export class RamiroActor {
     dt = Math.min(Math.max(dt, 1 / 240), 1 / 20);
     this.t += dt;
     const t = this.t;
-    const f = this.frame;
-    const p = this.pose;
     const temper = TEMPERS[this.temper];
     const calm = this.temper === 'calm';
+    this.travel(dt);
+    const rest = this.now;
 
     // Idle: breath, a weight that never quite settles, a head that drifts.
     const energy = calm ? 0.6 : this.temper === 'watch' ? 0.8 : 1;
     const breath = Math.sin((t / 3.9) * Math.PI * 2);
     const out: Channels = { ...ZERO };
-    out.crouch = breath * 2.6 * energy;
+    out.crouch = breath * 1.6 * energy;
     out.head = Math.sin((t / 3.9) * Math.PI * 2 - 0.9) * 0.6 + noise(t * 0.23 + 11) * 1.5 * energy;
     out.lean = noise(t * 0.17 + 3) * 0.9 * energy;
-    out.rot = noise(t * 0.11 + 7) * 0.35 * energy;
+    out.rot = noise(t * 0.11 + 7) * 0.2 * energy;
+    out.arm0 = noise(t * 0.29 + 21) * 1.4 * energy;
+    out.arm1 = noise(t * 0.26 + 33) * 1.4 * energy;
 
     // Eyes wander between beats, toward whatever the scene asks him to watch.
     if (t > this.pupil.next) {
@@ -621,7 +681,7 @@ export class RamiroActor {
     // in pairs, some linger, and the moment colours the rest (a squint in doubt, a slow
     // knowing half-close when he's sure of himself). The head answers each one.
     if (t > this.nextBlink) {
-      const kind = pickBlink(this.pose.act, this.rnd());
+      const kind = pickBlink(this.act, this.rnd());
       if (kind === 'double') {
         this.blinks.push({ at: t, kind: 'quick' }, { at: t + 0.26, kind: 'quick' });
       } else this.blinks.push({ at: t, kind });
@@ -649,7 +709,7 @@ export class RamiroActor {
       const u = t - pl.start;
       if (u < 0) continue;
       for (const [ch, keys] of Object.entries(pl.clip.tracks) as [Ch, Key[]][]) {
-        if (ch === 'blink' || ch === 'lower') out[ch] = Math.max(out[ch], sample(keys, u));
+        if (ch === 'blink' || ch === 'lower' || ch === 'say' || ch === 'mouth') out[ch] = Math.max(out[ch], sample(keys, u));
         else if (ch === 'px' || ch === 'py') {
           // The beat takes the eyes from wherever they were wandering, and gives them back.
           const env = Math.max(0, Math.min(1, u / 0.07, (pl.clip.dur - u) / 0.2));
@@ -660,46 +720,30 @@ export class RamiroActor {
       const kicks = pl.clip.kicks ?? [];
       while (pl.kicked < kicks.length && kicks[pl.kicked]![0] <= u) {
         const [, what, kx, ky] = kicks[pl.kicked]!;
-        const s = what === 'hair' ? this.hairF : what === 'stache' ? this.stache : what === 'bow' ? this.bow : null;
+        const s = what === 'hair' ? this.hair : what === 'stache' ? this.stache : what === 'bow' ? this.bow : null;
         if (s) {
-          s.vx += kx * p.scale;
-          s.vy += ky * p.scale;
-          if (what === 'hair') {
-            this.hairN.vx += kx * 0.6 * p.scale;
-            this.hairN.vy += ky * 0.6 * p.scale;
-          }
-          if (what === 'bow') {
-            this.sash.vx += kx * 0.7;
-            this.sash.vy += ky * 0.4;
-          }
+          s.vx += kx * S * 2;
+          s.vy += ky * S * 2;
         }
         pl.kicked++;
       }
       if (pl.clip.swapAt !== undefined && this.pendingSwap && u >= pl.clip.swapAt) swapNow = true;
     }
     this.playing = this.playing.filter((pl) => t - pl.start < pl.clip.dur);
-    if (p.anatomy.bust) {
-      out.crouch *= 0.3;
-      out.y = 0;
-    }
     // A hand on the chin or the cheeks holds the head: it tilts, it doesn't whip.
-    out.head *= 0.4 + 0.6 * Math.min(1, ...(p.armFree ?? [1]));
-    out.px = Math.max(-1, Math.min(1, out.px));
-    out.py = Math.max(-1, Math.min(1, out.py));
-    out.blink = Math.min(1, out.blink);
-    out.lower = Math.min(1, out.lower);
-    Object.assign(f, out);
-    f.t = t;
+    const held = this.goal.no || this.goal.fo;
+    if (held) out.head *= 0.45;
 
     if (swapNow && this.pendingSwap) {
       const act = this.pendingSwap;
       this.pendingSwap = null;
+      this.go(act);
       this.onSwap(act);
     }
 
     // Spontaneous behaviour, by temper and by what this pose invites.
     if (t > this.nextIdle && !this.playing.length) {
-      const aff = AFFINITY[p.act] ?? {};
+      const aff = AFFINITY[this.act] ?? {};
       const options = Object.entries(temper.beats).map(([b, w]) => [b as Beat, (w ?? 0) * (aff[b as Beat] ?? 1) * (b === this.lastBeat ? 0.15 : 1)] as const);
       const total = options.reduce((s, [, w]) => s + w, 0);
       let pick = this.rnd() * total;
@@ -713,66 +757,92 @@ export class RamiroActor {
       this.nextIdle = Math.max(this.nextIdle, t + temper.every[0] + this.rnd() * (temper.every[1] - temper.every[0]));
     }
 
-    // Everything that hangs: it follows its anchor's world position, late.
-    const a = this.anchors();
-    const sc = p.scale;
-    const wind = (k: number) => [noise(t * 0.31 + k) * 5 * sc, noise(t * 0.27 + k + 40) * 3 * sc] as const;
-    const w1 = wind(1);
-    follow(this.hairN, a.hairN[0] + w1[0] * 0.4, a.hairN[1] + w1[1] * 0.4, 95, 11, dt);
-    follow(this.hairF, a.hairF[0] + w1[0], a.hairF[1] + w1[1], 34, 4.6, dt);
-    follow(this.stache, a.mouth[0], a.mouth[1], 230, 9, dt);
-    follow(this.bow, a.bow[0], a.bow[1] + 2, 52, 4.4, dt);
-    follow(this.sash, a.sash[0], a.sash[1], 40, 4.2, dt);
-    follow(this.ear, a.earBob[0], a.earBob[1] + 18 * sc, 70, 2.4, dt);
-    const lag = (s: Spring, gain: number, max: number): [number, number] => {
-      let x = (s.x - s.ax) * gain;
-      let y = (s.y - s.ay) * gain;
-      const m = Math.hypot(x, y);
-      if (m > max) {
-        x *= max / m;
-        y *= max / m;
-      }
-      return [x, y];
-    };
-    f.hairN = lag(this.hairN, 0.75, 28 * sc);
-    f.hairF = lag(this.hairF, 0.9, 52 * sc);
-    f.stache = lag(this.stache, 1, 30 * sc);
-    f.bow = lag(this.bow, 0.85, 46 * sc);
-    f.sash = lag(this.sash, 0.7, 34 * sc);
-    // A hoop swings a little and settles: past ten degrees or so it reads as a pendulum
-    // (and shows what the drawing never painted behind it).
-    f.ear = Math.max(-0.2, Math.min(0.2, Math.atan2(this.ear.x - a.ear[0], this.ear.y - a.ear[1]) * 0.6));
+    // The channels, on the drawing.
+    const q: Pose = { ...rest };
+    q.sink = rest.sink + (out.crouch > 0 ? out.crouch * S : out.crouch * S * 0.35);
+    q.str = rest.str - out.crouch * 0.016;
+    q.lean = rest.lean + out.lean * 0.3;
+    q.hip = rest.hip - out.lean * 0.12;
+    q.sh = rest.sh - out.lean * 0.5;
+    q.hr = rest.hr + out.head * 1.15;
+    q.breath = breath * 0.5 * energy;
+    const shutN = Math.max(rest.lidN, rest.lidN + (1 - rest.lidN) * out.blink);
+    const shutF = Math.max(rest.lidF, rest.lidF + (1 - rest.lidF) * out.blink);
+    q.lidN = shutN;
+    q.lidF = shutF;
+    // (lids already shut in a smile stay an arc: the lower one has nothing left to rise to)
+    q.lowN = Math.max(rest.lowN, out.lower * 0.5 * (1 - rest.lidN));
+    q.lowF = Math.max(rest.lowF, out.lower * 0.5 * (1 - rest.lidF));
+    q.px = clampUnit(rest.px * 0.55 + out.px * 0.75);
+    q.py = clampUnit(rest.py + out.py * 0.7);
+    q.brN = rest.brN + out.brow * 0.6 - out.blink * 0.12;
+    q.brF = rest.brF + out.brow * 0.5 - out.blink * 0.12;
+    q.open = Math.max(0, rest.open * (1 - out.say) + (0.06 + out.mouth * 0.9) * out.say * (0.75 + rest.open * 0.3));
+    q.smile = rest.smile;
 
-    // The ripple: always a little, more when the head is moving.
-    const hx = a.hairF[0];
-    const hy = a.hairF[1];
-    if (this.lastHair.init) {
-      const v = Math.hypot(hx - this.lastHair.x, hy - this.lastHair.y) / dt;
-      this.speed += (v - this.speed) * (1 - Math.exp(-dt * 6));
-    }
-    this.lastHair = { x: hx, y: hy, init: true };
-    f.wave = t * (2.1 + noise(t * 0.1) * 0.4);
-    f.waveAmp = (2.4 + Math.min(9, this.speed * 0.035)) * sc;
+    // Arms go with the shoulders, then turn around them; the hand lags its own arm.
+    const s0 = shoulders(rest);
+    const s1 = shoulders(q);
+    const swingArm = (e: XY, w: XY, k: 0 | 1, deg: number): [XY, XY] => {
+      const dx = s1[k][0] - s0[k][0];
+      const dy = s1[k][1] - s0[k][1];
+      const pivot = s0[k];
+      const E = rotate(e[0], e[1], pivot[0], pivot[1], deg * 0.7);
+      const H = rotate(w[0], w[1], pivot[0], pivot[1], deg * 1.15);
+      const f = held ? 0.95 : 0.9;
+      return [[E[0] + dx * f, E[1] + dy * f], [H[0] + dx * 0.85, H[1] + dy * f]];
+    };
+    [q.fe, q.fw] = swingArm(rest.fe, rest.fw, 0, out.arm0);
+    [q.ne, q.nw] = swingArm(rest.ne, rest.nw, 1, out.arm1);
+    q.fr = rest.fr + out.arm0 * 1.2;
+    q.nr = rest.nr + out.arm1 * 1.2;
+    q.bx = rest.bx + q.fw[0] - rest.fw[0];
+    q.by = rest.by + q.fw[1] - rest.fw[1];
+
+    // Everything that hangs: it follows its anchor's world position, late.
+    const r = (this.head.tilt * Math.PI) / 180;
+    const wx = this.head.x + out.x * S;
+    const wy = this.head.y + out.y * S;
+    const far = [wx + 260 * Math.cos(r) + 190 * Math.sin(r), wy + 260 * Math.sin(r) - 190 * Math.cos(r)] as const;
+    follow(this.hair, far[0] + noise(t * 0.31 + 1) * 9, far[1] + noise(t * 0.27 + 41) * 6, 52, 6.4, dt);
+    follow(this.stache, wx, wy, 190, 10, dt);
+    follow(this.bow, s1[1][0] + out.x * S, s1[1][1] + (out.y + out.crouch) * S, 46, 5, dt);
+    follow(this.ear, wx + 66 * Math.cos(r), wy + 66 * Math.sin(r), 74, 3, dt);
+    const lag = (s: Spring, max: number): [number, number] => {
+      const x = s.x - s.ax;
+      const y = s.y - s.ay;
+      const m = Math.hypot(x, y);
+      return m > max ? [(x * max) / m, (y * max) / m] : [x, y];
+    };
+    const hair = lag(this.hair, 90);
+    const tip = lag(this.stache, 40);
+    const bow = lag(this.bow, 80);
+    const ear = lag(this.ear, 60);
+    q.sway = rest.sway + hair[0] / 62 + hair[1] / 70;
+    q.stN = rest.stN - tip[1] / 26;
+    q.stF = rest.stF - tip[1] / 26;
+    q.tail = rest.tail + bow[0] / 40 - bow[1] / 90;
+    q.ear = rest.ear - ear[0] * 0.55;
+
+    const f = this.frame;
+    f.pose = q;
+    f.x = out.x * S;
+    f.y = out.y * S;
+    f.rot = out.rot;
     return f;
   }
-}
 
-/** Where a rest point of the drawing goes under the body's channels (no hanging parts). */
-export function transformPoint(p: PoseModel, f: Channels, x: number, y: number, isHead: boolean): readonly [number, number] {
-  const a = p.anatomy;
-  if (isHead) {
-    const w = Math.min(1, Math.hypot(x - a.neck[0], y - a.neck[1]) / (p.head.r * 0.5));
-    [x, y] = rotate(x, y, a.neck[0], a.neck[1], f.head * w);
+  /** The drawing of the frame is done: remember where his head went. */
+  seen(d: Placed) {
+    this.head.x = d.head[0];
+    this.head.y = d.head[1];
+    this.head.tilt = d.tilt;
   }
-  const hipY = a.hip[1];
-  const up = y <= hipY ? 1 : Math.max(0, (a.ground[1] - y) / (a.ground[1] - hipY));
-  [x, y] = rotate(x, y, a.hip[0], a.hip[1], f.lean * (y < hipY ? 1 : 0));
-  y += f.crouch * up;
-  [x, y] = rotate(x, y, a.ground[0], a.ground[1], f.rot);
-  return [x + f.x, y + f.y];
 }
 
-function rotate(x: number, y: number, cx: number, cy: number, deg: number): [number, number] {
+const clampUnit = (v: number) => Math.max(-1, Math.min(1, v));
+
+function rotate(x: number, y: number, cx: number, cy: number, deg: number): XY {
   if (!deg) return [x, y];
   const r = (deg * Math.PI) / 180;
   const c = Math.cos(r);

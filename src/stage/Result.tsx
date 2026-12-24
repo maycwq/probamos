@@ -3,8 +3,7 @@ import { Bubble } from '../ui/Speech.tsx';
 import { useRamiroTalk } from '../ui/useRamiroTalk.ts';
 import { useId, type CSSProperties } from 'react';
 import { Marker } from '../art/Marker.tsx';
-import { RAMIRO } from '../art/Ramiro.tsx';
-import { RamiroRig } from '../art/ramiro/RamiroRig.tsx';
+import { frameAt, RamiroRig } from '../art/ramiro/RamiroRig.tsx';
 import { Awning } from '../art/scene/parts.tsx';
 import { Contact } from '../art/scene/room.tsx';
 import { drawExplanation, listNames, useLang, useT } from '../i18n/lang.tsx';
@@ -35,9 +34,6 @@ function Pennant({ x, y }: { x: number; y: number }) {
 
 /** Ramiro's own little stage; the phone's result uses the same drawing. */
 export function RamiroStage({ host, className, talk }: { host: 'victory' | 'doubt'; className?: string; talk?: { line: string; delay?: number } | null }) {
-  const r = RAMIRO[host];
-  const rH = 560;
-  const rW = (r.w / r.h) * rH;
   const outer = `M40 ${SH} V330 C40 150 210 70 400 70 C590 70 760 150 760 330 V${SH} Z`;
   const clip = `stage-inner-${useId().replace(/[^A-Za-z0-9_-]/g, '')}`;
   const inner = `M96 ${SH} V340 C96 196 236 126 400 126 C564 126 704 196 704 340 V${SH} Z`;
@@ -81,7 +77,7 @@ export function RamiroStage({ host, className, talk }: { host: 'victory' | 'doub
       <g className={styles.host}>
         <Contact cx={PLAT.cx} cy={PLAT.cy + 8} rx={120} ry={16} fill="var(--scene-cream-3)" />
         {/* A victory lands with a celebration; a draw by lot with a shrug: the scales would not decide. */}
-        <RamiroRig act={host} temper={host === 'victory' ? 'show' : 'watch'} look={1} talk={talk} cue={host === 'victory' ? { beat: 'celebrate', key: host, delay: 700 } : { beat: 'shrug', key: host, delay: 900 }} place={() => ({ x: PLAT.cx - rW / 2, y: PLAT.cy + 14 - rH, width: rW, height: rH })} />
+        <RamiroRig act={host} temper={host === 'victory' ? 'show' : 'watch'} look={1} talk={talk} cue={host === 'victory' ? { beat: 'celebrate', key: host, delay: 700 } : { beat: 'shrug', key: host, delay: 900 }} at={frameAt(PLAT.cx, PLAT.cy + 4, 590)} />
       </g>
 
     </svg>

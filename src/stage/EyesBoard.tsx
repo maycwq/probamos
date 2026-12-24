@@ -2,8 +2,8 @@ import type { CSSProperties } from 'react';
 import { useLang, useT } from '../i18n/lang.tsx';
 import { ramiroScene } from '../i18n/ramiro.ts';
 import { Marker } from '../art/Marker.tsx';
-import { RAMIRO, standing, type RamiroAct } from '../art/Ramiro.tsx';
-import { RamiroRig } from '../art/ramiro/RamiroRig.tsx';
+import type { RamiroAct } from '../art/Ramiro.tsx';
+import { frameAt, RamiroRig } from '../art/ramiro/RamiroRig.tsx';
 import type { Temper } from '../art/ramiro/actor.ts';
 import { Bubble } from '../ui/Speech.tsx';
 import { ClocheArt } from '../art/scene/Cloche.tsx';
@@ -154,13 +154,9 @@ function SideFurniture() {
   );
 }
 
-// Ramiro stands on the floor right of the vitrine, nearly as tall as the case. A wide
-// pose grows toward the vitrine, never past the right edge of the picture.
-const RAMIRO_AT = { x: 1436, floor: 618, h: 456, edge: W - 8 };
-const placeHost = (a: RamiroAct) => {
-  const w = (RAMIRO[a].w / RAMIRO[a].h) * RAMIRO_AT.h;
-  return { x: Math.min(RAMIRO_AT.x - w / 2, RAMIRO_AT.edge - w), y: RAMIRO_AT.floor + 8 - RAMIRO_AT.h, width: w, height: RAMIRO_AT.h };
-};
+// Ramiro stands on the floor right of the vitrine, nearly as tall as the case.
+const RAMIRO_AT = { x: 1436, floor: 618, h: 456 };
+const HOST_BOX = frameAt(RAMIRO_AT.x, RAMIRO_AT.floor, RAMIRO_AT.h);
 
 /** His innocent hum, from the moment the covers drop: through the change and a breath into the answers. */
 const HUM_MS = 2_900;
@@ -205,7 +201,7 @@ export function EyesBoard({ session, now }: { session: SessionView; now: number 
   const { data, started, covered, change, swapped, reveal } = eyesMoment(session, now);
   const challengeId = session.challenge!.challengeId;
   const performance = reveal ? ramiroScene(lang, session, 'reveal', undefined, now) : null;
-  const host = performance ? { act: standing(performance.act), temper: 'lively' as const, look: -1, humming: false } : hostMoment(session, now, started);
+  const host = performance ? { act: performance.act, temper: 'lively' as const, look: -1, humming: false } : hostMoment(session, now, started);
 
   return (
     <div className={styles.scene}>
@@ -303,7 +299,7 @@ export function EyesBoard({ session, now }: { session: SessionView; now: number 
             look={host.look}
             cue={host.humming ? { beat: 'hum', key: challengeId, delay: 300 } : null}
             talk={performance ? { line: performance.line, delay: 620 } : null}
-            place={placeHost}
+            at={HOST_BOX}
           />
         </g>
       </svg>

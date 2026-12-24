@@ -13,7 +13,7 @@
   display: grid;
   grid-template-rows: var(--arch-top) minmax(min-content,1fr) minmax(max-content,calc(100svh - var(--counter-top)));
   color: var(--ink);
-  background: var(--cream) url('/art/scene/landing-cena.svg') center calc(var(--crop-position) * 100%) / cover no-repeat;
+  background: var(--cream) url('/art/scene/casa.svg') center calc(var(--crop-position) * 100%) / cover no-repeat;
 }
 /*
  * Ramiro's bubble, anchored to the Ramiro of the drawing. This layer has the box of
@@ -35,30 +35,29 @@
   --oy: calc((100cqh - var(--img-h)) * var(--crop-position));
 }
 /*
- * Ramiro himself: the welcome pose stands exactly where the poster drew him (its
- * 1107 × 1341 drawing at 948 × 145.3, scale .787, in the poster's 1920 × 1080); the
- * scene file is the poster with him taken out and the wall behind him rebuilt.
+ * Ramiro himself, in the butter arch of the scene (1920 × 1080): his box is the drawing's
+ * FRAME (1380 × 1900, src/art/ramiro/draw/figure.ts) at .53, his open hands reach out of it.
  */
 .ramiro {
   position: absolute;
-  left: calc(var(--ox) + var(--img-w) * 948 / 1920);
-  top: calc(var(--oy) + var(--img-h) * 145.3 / 1080);
-  width: calc(var(--img-w) * 871.2 / 1920);
+  left: calc(var(--ox) + var(--img-w) * 1022 / 1920);
+  top: calc(var(--oy) + var(--img-h) * 150 / 1080);
+  width: calc(var(--img-w) * 731.4 / 1920);
   height: auto;
-  aspect-ratio: 1107 / 1341;
+  aspect-ratio: 1380 / 1900;
 }
 /* He stands behind the counter: the same scene, from the counter top (y 781) down,
    drawn again over him, so whatever he does below it stays behind it. */
 .counter {
   position: absolute;
   inset: 0;
-  background: url('/art/scene/landing-cena.svg') var(--ox) var(--oy) / var(--img-w) var(--img-h) no-repeat;
+  background: url('/art/scene/casa.svg') var(--ox) var(--oy) / var(--img-w) var(--img-h) no-repeat;
   clip-path: inset(calc(var(--oy) + var(--img-h) * 781 / 1080) 0 0 0);
 }
 /* Up and to the left of his face, over the raised hand: the tail lands at his mouth. */
 .bubble {
   position: absolute;
-  right: calc(100cqw - var(--ox) - var(--img-w) * 1352 / 1920);
+  right: calc(100cqw - var(--ox) - var(--img-w) * 1296 / 1920);
   bottom: calc(100cqh - var(--oy) - var(--img-h) * 262 / 1080);
   width: max-content;
   max-width: calc(var(--img-w) * .205);
@@ -232,7 +231,7 @@
     display: block;
     position: absolute;
     inset: 0;
-    background: url('/art/scene/landing-cena.svg') var(--ox) var(--oy) / var(--img-w) var(--img-h) no-repeat;
+    background: url('/art/scene/casa.svg') var(--ox) var(--oy) / var(--img-w) var(--img-h) no-repeat;
   }
   .bubble {
     right: var(--r);

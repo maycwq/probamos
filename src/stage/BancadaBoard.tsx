@@ -3,8 +3,8 @@ import { ramiroScene } from '../i18n/ramiro.ts';
 import { Bubble } from '../ui/Speech.tsx';
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { Marker } from '../art/Marker.tsx';
-import { RAMIRO, type RamiroAct } from '../art/Ramiro.tsx';
-import { RamiroRig } from '../art/ramiro/RamiroRig.tsx';
+import type { RamiroAct } from '../art/Ramiro.tsx';
+import { frameAt, RamiroRig } from '../art/ramiro/RamiroRig.tsx';
 import { DisplayStand } from '../art/scene/DisplayStand.tsx';
 import { CabinetFront, Jar, Plant, RollingPin, Towel, WallShelf } from '../art/scene/parts.tsx';
 import { Bowl, Contact, PlateStack, TrailingPlant, UtensilPot } from '../art/scene/room.tsx';
@@ -219,16 +219,13 @@ function Station({ children, host, line, ticket, rail, round }: { children: Reac
           <ellipse cx={RAMIRO_AT.x + 8} cy={RAMIRO_AT.floor} rx={124} ry={15} />
         </g>
         {/* While they build he watches the island; at the reveal he speaks to the room. */}
-        <RamiroRig act={host} temper={rail ? 'lively' : 'watch'} look={rail ? 0 : -1} talk={line ? { line, delay: rail ? VERDICT_MS + 220 : 520 } : null} place={placeHost} />
+        <RamiroRig act={host} temper={rail ? 'lively' : 'watch'} look={rail ? 0 : -1} talk={line ? { line, delay: rail ? VERDICT_MS + 220 : 520 } : null} at={HOST_BOX} />
       </g>
     </svg>
   );
 }
 
-const placeHost = (a: RamiroAct) => {
-  const w = (RAMIRO[a].w / RAMIRO[a].h) * RAMIRO_AT.h;
-  return { x: RAMIRO_AT.x - w / 2, y: RAMIRO_AT.floor + 8 - RAMIRO_AT.h, width: w, height: RAMIRO_AT.h };
-};
+const HOST_BOX = frameAt(RAMIRO_AT.x, RAMIRO_AT.floor, RAMIRO_AT.h);
 
 /** How long he squints at the plates before the verdict comes out. */
 const VERDICT_MS = 1_300;
