@@ -1,6 +1,6 @@
 # the show · one direction for every screen
 
-December 2026. **Status: implemented on the branch `claude/gifted-albattani-t4h6a2`, proposed, not published.** The official brand masters in Figma are untouched; anything here that would change them waits for approval.
+December 2026. **Status: implemented on the branch `claude/gifted-albattani-t4h6a2`, proposed, not published.** The official brand masters in Figma are untouched; anything here that would change them waits for approval. The visual summary, with the directions compared, before and after, and studies outside the product, is the Figma page [proposta · a função](https://www.figma.com/design/tl4WTXeOWDWKUZEbFZyDiG/?node-id=865-1807).
 
 The name of the product is an invitation: ¿probamos?, shall we taste? This page records the idea that now carries that invitation through the whole evening, why it was chosen, and how to make the next piece. How the drawings are built stays in [art direction](art-direction.md), movement in [motion](motion.md), Ramiro's writing in [ramiro](ramiro.md).
 
@@ -84,4 +84,4 @@ The game is played in a noisy fair, in a living room, or by people in different 
 - **Verified** with local rooms over real WebSockets: full matches of the three games with the browser rehearsal and visual inspection at 320 × 568, 375 × 667, 390 × 844, 1024 × 768, 1366 × 768 and 1920 × 1080; axe (WCAG 2.2 A and AA rules) on every phase of la bancada and cartas, stage and phones, with reduced motion.
 - **Known in the rehearsal**: in a slow container the 3.2 s reveal is shorter than the checks; the starting commit fails there in the same way. `REHEARSAL_HOLD=4800` gives it room, `REHEARSAL_CHROME` points to a browser and `REHEARSAL_GAMES` splits it by game.
 - **Hypotheses**: that the windows teach a game faster than text, that the moment makes people talk and ask for another match, that the cover invites a touch. None was tested with people.
-- **Pending**: native review of the French; a projector, real phones and a touch keyboard; the eight official Ramiro performances still outside the product (their files could not be exported from here).
+- **Pending**: native review of the French; a projector, real phones and a touch keyboard; the eight official Ramiro performances still outside the product (each needs its rig built and reviewed, not only its file).
