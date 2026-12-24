@@ -6,7 +6,7 @@ function fairCard(slug: string, lemmaEs: string, canonicalPt: string, alternativ
   return {
     cardId: `card-${slug}`, lemmaEs, canonicalPt, acceptedPt: [canonicalPt, ...alternatives],
     illustrationRef: `/art/cards/${slug}.svg`, illustrationStatus: 'approved', semanticScope,
-    status: 'approved', approvedBy: 'Product owner · fair release 2026-12-03', difficulty, cardPool: 'digital', contentRevision: 'cocina-1',
+    status: 'approved', approvedBy: 'Product owner · fair release 2026-12-03', difficulty, cardPool: 'digital', contentRevision: 'cocina-2',
   };
 }
 

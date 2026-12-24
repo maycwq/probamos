@@ -143,8 +143,55 @@ export function bones(s: XY, e: XY, w: XY): readonly [XY, XY] {
   return [[at(0), at(1)], [s[0] + u[0] * far, s[1] + u[1] * far]];
 }
 
-function arm(out: Shape[], part: string, s: XY, q: { e: XY; w: XY; hand: HandName; turn: number; size: number; rim: number; over: boolean }) {
-  const [e, w] = bones(s, q.e, q.w);
+/**
+ * Forearm and hand as one skin: each side leaves the cuff, narrows at the wrist and enters the outline
+ * of the hand on its own tangent, so a bent wrist shows a curve and never the seam of two pieces.
+ */
+function oneSkin(hand: string, mid: number, w: XY, u: XY, v: XY, b: XY, L: number, fat: number, wr: number, deg: number, k: number, flip: number): Pt[] {
+  const c = hand.match(/-?[\d.]+/g)!.map(Number);
+  const z = c.length; // (the last curve is the wrist line itself)
+  const put = (x: number, y: number): XY => {
+    const d = rot((x - mid) * k * flip, y * k, deg);
+    return [w[0] + d[0], w[1] + d[1]];
+  };
+  // the first knuckle of the outline on each side of the wrist, and a point behind it on its tangent
+  const ends = [
+    [put(c[6]!, c[7]!), put(c[4]!, c[5]!)],
+    [put(c[z - 14]!, c[z - 13]!), put(c[z - 12]!, c[z - 11]!)],
+  ] as const;
+  const sides = ends.map(([e, back]) => {
+    const along = (e[0] - b[0]) * u[0] + (e[1] - b[1]) * u[1];
+    const side = (back[0] - w[0]) * v[0] + (back[1] - w[1]) * v[1] > 0 ? 1 : -1;
+    const at = Math.max(L * 0.3, Math.min(L - 12, along - 40));
+    const go = Math.atan2(e[1] - back[1], e[0] - back[0]);
+    const path: Pt[] = [add(b, v, side * fat, u, 4)];
+    if (at > L * 0.3 + 34) path.push(add(b, v, side * fat, u, L * 0.3));
+    // no room to narrow when the cuff is close to the hand: there it only curves
+    const out = ((e[0] - b[0]) * v[0] + (e[1] - b[1]) * v[1]) * side;
+    const tight = 1 - clamp((along - at) / 40);
+    path.push(add(b, v, side * (wr + 3 + tight * Math.max(0, (fat + out) / 2 - wr)), u, at));
+    return { side, path, end: { x: e[0], y: e[1], c: true, i: go, o: go } as Pt };
+  });
+  const [l, r] = sides[0]!.side > 0 ? [sides[0]!, sides[1]!] : [sides[1]!, sides[0]!];
+  const inside = put(mid, -86);
+  const to = (a: Pt, x: number, y: number) => Math.atan2(y - a.y, x - a.x);
+  const tl = to(l.end, ...inside);
+  const tr = to(r.end, ...inside);
+  return [
+    ...l.path, { ...l.end, o: tl }, { x: inside[0], y: inside[1], c: true, i: tl, o: tr + Math.PI }, { ...r.end, i: tr + Math.PI, o: r.end.o! + Math.PI },
+    ...[...r.path].reverse(), add(b, v, -fat * 0.6, u, -9), add(b, u, -14), add(b, v, fat * 0.6, u, -9),
+  ];
+}
+
+/** The hand from knuckle to knuckle, without the square corners of its wrist: `oneSkin` draws from there down. */
+function fingers(H: { s: string; m: readonly [number, number] }): string {
+  const c = H.s.match(/[MCZ][^MCZ]*/g)!;
+  const at = c[1]!.match(/-?[\d.]+/g)!.slice(4).join(' ');
+  return `M${(H.m[0] + H.m[1]) / 2} 6L${at}${c.slice(2, -3).join('')}Z`;
+}
+
+function arm(out: Shape[], part: string, s: XY, q: { e: XY; w: XY; hand: HandName; turn: number; size: number; rim: number; over: boolean; free?: boolean | undefined }) {
+  const [e, w] = q.free ? [q.e, q.w] : bones(s, q.e, q.w);
   const u = unit(w[0] - e[0], w[1] - e[1]);
   const v: XY = [-u[1], u[0]];
   const reach = Math.hypot(w[0] - e[0], w[1] - e[1]);
@@ -184,15 +231,14 @@ function arm(out: Shape[], part: string, s: XY, q: { e: XY; w: XY; hand: HandNam
   const t = `translate(${f(w[0])} ${f(w[1])}) rotate(${f(deg)}) scale(${f(Math.sign(q.size) * k * 100) / 100} ${f(k * 100) / 100}) translate(${f(-(H.m[0] + H.m[1]) / 2)} 0)`;
   // where skin meets skin the hand keeps a line of its own, under the wrist so it never cuts it
   if (q.rim) out.push({ part: `${part}-hand`, d: H.s, fill: INK.crease, m: t, line: 9 });
-  out.push({
-    part,
-    d: shape([
+  const skin = H.join
+    ? shape(oneSkin(H.s, (H.m[0] + H.m[1]) / 2, w, u, v, b, L, fat, wr, deg, k, Math.sign(q.size)))
+    : shape([
       add(b, v, fat, u, 4), add(b, v, fat * 1.0, u, L * 0.3), add(w, v, wr, u, -14), add(w, v, wr * 0.62, u, wr * 0.62), add(w, u, wr * 0.84),
       add(w, v, -wr * 0.62, u, wr * 0.62), add(w, v, -wr, u, -14), add(b, v, -fat * 1.0, u, L * 0.3), add(b, v, -fat, u, 4), add(b, v, -fat * 0.6, u, -9), add(b, u, -14), add(b, v, fat * 0.6, u, -9),
-    ]),
-    fill: INK.skin,
-  });
-  out.push({ part: `${part}-hand`, d: H.s, fill: INK.skin, m: t, rule: 'evenodd' });
+    ]);
+  out.push({ part, d: skin, fill: INK.skin });
+  out.push({ part: `${part}-hand`, d: H.join ? fingers(H) : H.s, fill: INK.skin, m: t, rule: 'evenodd' });
   if (H.d) out.push({ part: `${part}-hand`, d: H.d, fill: INK.turn, m: t });
   if (H.c) out.push({ part: `${part}-hand`, d: H.c, fill: INK.crease, m: t, rule: 'evenodd' });
   return { deg, k, H, w, cut };
@@ -368,6 +414,16 @@ export interface Placed {
   /** where things ended up, for the scene and for what follows them */
   head: XY;
   tilt: number;
+  /** each forearm with its hand, to put something between it and him: `at` turns the hand's own units into the canvas */
+  far: Held;
+  near: Held;
+}
+export interface Held {
+  shapes: readonly Shape[];
+  /** where the arm hangs from */
+  from: XY;
+  deg: number;
+  at: (x: number, y: number) => XY;
 }
 
 /** One line of action: the hips shift, the spine leans, the shoulders tip, the belly keeps its volume. */
@@ -403,7 +459,11 @@ export function shoulders(q: Pose): readonly [XY, XY] {
  */
 export const FRAME = { x: 60, y: -50, w: 1380, h: 1900 } as const;
 
-export function figure(over: Partial<Pose> = {}, opt: { shadow?: string } = {}): Placed {
+/**
+ * `free`: elbows exactly where the pose says, for a drawing that works towards us with its bones
+ * foreshortened. Who asks for it answers for the anatomy (scripts/brand/kitchen.js does).
+ */
+export function figure(over: Partial<Pose> = {}, opt: { shadow?: string; free?: boolean } = {}): Placed {
   const q: Pose = { ...REST, ...over };
   const b = q.breath * 10;
   const W = spine(q);
@@ -446,7 +506,7 @@ export function figure(over: Partial<Pose> = {}, opt: { shadow?: string } = {}):
   out.push(...H.back);
 
   const farArm: Shape[] = [];
-  const A = arm(farArm, 'arm-far', W(...FAR), { e: q.fe, w: q.fw, hand: q.fh, turn: q.fr, size: q.fz, rim: q.fo, over: !q.fb });
+  const A = arm(farArm, 'arm-far', W(...FAR), { e: q.fe, w: q.fw, hand: q.fh, turn: q.fr, size: q.fz, rim: q.fo, over: !q.fb, free: opt.free });
   const sweet: Shape[] = [];
   if (q.sweet) {
     const at = SEAT[q.fh] ?? [0, -120];
@@ -458,7 +518,7 @@ export function figure(over: Partial<Pose> = {}, opt: { shadow?: string } = {}):
   if (q.fb) out.push(...farArm, ...sweet);
 
   const near: Shape[] = [];
-  const N = arm(near, 'arm-near', W(...NEAR), { e: q.ne, w: q.nw, hand: q.nh, turn: q.nr, size: q.nz, rim: q.no, over: q.nf >= 0 });
+  const N = arm(near, 'arm-near', W(...NEAR), { e: q.ne, w: q.nw, hand: q.nh, turn: q.nr, size: q.nz, rim: q.no, over: q.nf >= 0, free: opt.free });
   if (q.nf < 0) out.push(...near);
   // the trunk, shoulders to waist
   S('shirt', shape(T('800,704c 712,702 630,706 566,750 536,840 530,940 548,1060c 1086,1060c 1104,980 1112,880 1096,770 1050,706 980,698c')), INK.cream);
@@ -489,7 +549,16 @@ export function figure(over: Partial<Pose> = {}, opt: { shadow?: string } = {}):
   out.push(...H.front);
   if (!q.fb && q.fo) out.push(...farArm.slice(A.cut), ...sweet);
   if (q.nf > 0) out.push(...near.slice(N.cut));
-  return { shapes: out, head: [hx, hy], tilt };
+  const held = (list: readonly Shape[], a: typeof A, size: number, from: XY): Held => ({
+    from,
+    shapes: list.slice(a.cut),
+    deg: a.deg,
+    at: (x, y) => {
+      const o = rot((x - (a.H.m[0] + a.H.m[1]) / 2) * a.k * Math.sign(size || 1), y * a.k, a.deg);
+      return [a.w[0] + o[0], a.w[1] + o[1]];
+    },
+  });
+  return { shapes: out, head: [hx, hy], tilt, far: held(farArm, A, q.fz, W(...FAR)), near: held(near, N, q.nz, W(...NEAR)) };
 }
 
 /** Where an alfajor sits in each hand that can hold one, in the hand's own units. */
