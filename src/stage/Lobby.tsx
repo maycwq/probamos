@@ -187,7 +187,7 @@ export function Lobby({ session, room, online, lang, onLang, onLeave }: { sessio
                   {l.orOpen} <strong style={{ '--chars': typed.length } as CSSProperties}>{typed}</strong> {l.andType}
                 </p>
                 {/* The same five cells the phone shows when the code is typed. */}
-                <p className={styles.code} aria-label={l.code(joinCode.split('').join(' '))}>
+                <p className={styles.code} role="img" aria-label={l.code(joinCode.split('').join(' '))}>
                   {joinCode.split('').map((ch, i) => <span key={i} aria-hidden="true">{ch}</span>)}
                 </p>
               </>

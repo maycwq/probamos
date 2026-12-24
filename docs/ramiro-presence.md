@@ -28,7 +28,7 @@ His unreliable autobiography has three recurring traits: inflated achievements, 
 | Stage, first arrival | Original welcome first, optional story after waiting | The second arrival interrupts the previous line as a new context |
 | Stage, two arrivals | Original pair line first, optional acknowledgement, then quiet | At three people the game takes priority |
 | Phone, one or two arrivals | Optional private aside follows the original line after quiet | Disabled while editing nickname and when all three seats are taken |
-| Voting / game chosen | Keep existing essential vote summary, instructions and original performance | No auto-chatter while selecting or counting down |
+| Voting / game chosen | Keep existing essential vote summary, instructions and original performance | He opens the vote as a barker and says one line when a vote is missing. No auto-chatter while selecting or counting down |
 | Ojos / bancada / cartas | Keep existing referee-bound reveal, player receipts and surprises | No clues, spoilers or speech during concentration |
 | Tiebreak, results, outage, exit | Keep existing scene-specific timing and functional feedback | No idle dialogue when recovering or judging |
 

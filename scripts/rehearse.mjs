@@ -111,7 +111,7 @@ async function rehearse(game, lang, secondLang, ending) {
     ...(ending && { random: () => 0.99, finalDrawIndex: () => 0 }), // exercise a long winner name on every surface
     clock: { ...systemClock, setTimeout: (fn, ms) => setTimeout(fn, ms).unref() },
     timings: { ...DEFAULT_TIMINGS, introHold: 900, leadIn: 350, eyesObserve: 450, eyesChange: 200,
-      eyesAnswer: 6500, cardsGuess: 15000, bancadaAssemble: 14000, cardsFlip: 450, revealHold: 3200, resultHold: 4500, nextRoundDelay: 950, ...(ending && { disconnectGrace: 250, resumeDelay: 450, introHold: 2600, leadIn: 1200, resultHold: 14000 }) },
+      eyesAnswer: 6500, cardsGuess: 15000, bancadaAssemble: 14000, cardsFlip: 450, revealHold: Number(process.env.REHEARSAL_HOLD ?? 3200), resultHold: 4500, nextRoundDelay: 950, ...(ending && { disconnectGrace: 250, resumeDelay: 450, introHold: 2600, leadIn: 1200, resultHold: 14000 }) },
   });
   const server = startServer(hub, { port: 0, host: '127.0.0.1', staticRoot: root });
   await once(server, 'listening');
@@ -222,7 +222,11 @@ async function rehearse(game, lang, secondLang, ending) {
       await a.getByRole('heading', { name: UI[lang].join.screenTitle }).waitFor();
     } else if (game === 'bancada') {
       await a.goto(origin);
-      await a.getByRole('link', { name: /criar uma sala/ }).click();
+      // The home speaks the phone's own language, and its cover answers the name of the game.
+      await a.getByRole('heading', { name: UI[lang].home.title }).waitFor();
+      await a.getByRole('button', { name: UI[lang].home.lift }).click();
+      await a.locator('button[data-open] image').waitFor();
+      await a.getByRole('link', { name: UI[lang].home.create }).click();
       await a.waitForURL(origin + '/play?nova');
     } else {
       await a.goto(origin + '/play?nova');
@@ -626,19 +630,20 @@ async function rehearse(game, lang, secondLang, ending) {
 }
 try {
   await build({ mode: 'rehearsal', logLevel: 'warn', define: { 'import.meta.env.VITE_GAME_SERVER': '""' }, build: { outDir: root, emptyOutDir: false } });
-  browser = await chromium.launch({ channel: 'chrome' });
-  if (!process.argv.includes('--extras-only')) await rehearse(null,'pt','es');
+  browser = await chromium.launch(process.env.REHEARSAL_CHROME ? { executablePath: process.env.REHEARSAL_CHROME } : { channel: 'chrome' });
+  if (!process.argv.includes('--extras-only') && (!process.env.REHEARSAL_GAMES || process.env.REHEARSAL_GAMES === 'home')) await rehearse(null,'pt','es');
   const languages = ['pt', 'es', 'en', 'fr'];
   const passes = process.argv.includes('--all-languages') ? 4 : 1;
   for (let pass = 0; pass < passes && !process.argv.includes('--extras-only'); pass++) {
     for (const [game, first, second] of [['eyes',1,0], ['bancada',3,2], ['cards',0,1]]) {
       if (process.argv.includes('--all-cards') && game !== 'cards') continue;
+      if (process.env.REHEARSAL_GAMES && !process.env.REHEARSAL_GAMES.split(',').includes(game)) continue;
       const stageLanguage = languages[(first + pass) % 4];
       if (process.env.REHEARSAL_LANGS && !process.env.REHEARSAL_LANGS.split(',').includes(stageLanguage)) continue;
       await rehearse(game, stageLanguage, languages[(second + pass) % 4]);
     }
   }
-  const extraLanguages = process.env.REHEARSAL_LANGS?.split(',') ?? (passes === 4 ? languages : ['pt']);
+  const extraLanguages = process.env.REHEARSAL_GAMES ? [] : process.env.REHEARSAL_LANGS?.split(',') ?? (passes === 4 ? languages : ['pt']);
   for (const locale of extraLanguages) {
     const other = languages[(languages.indexOf(locale) + 2) % 4];
     await rehearse('cards',locale,other,locale === 'es' || locale === 'fr' ? 'draw-three' : 'draw');

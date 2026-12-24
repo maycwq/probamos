@@ -206,7 +206,7 @@ const pt = {
     yours: 'seu voto',
     canChange: 'pode trocar até a votação fechar.',
     secret: 'seu voto fica secreto até todos votarem.',
-    missing: (names: string) => ` falta ${names}.`,
+    missing: (names: string, many: boolean) => ` ${many ? 'faltam' : 'falta'} ${names}.`,
   },
   ready: {
     drawn: 'jogo escolhido por sorteio',
@@ -674,7 +674,7 @@ const es: Dict = {
     yours: 'tu voto',
     canChange: 'puedes cambiarlo hasta que se cierre la votación.',
     secret: 'tu voto es secreto hasta que votéis todos.',
-    missing: (names) => ` falta ${names}.`,
+    missing: (names, many) => ` ${many ? 'faltan' : 'falta'} ${names}.`,
   },
   ready: {
     drawn: 'juego elegido por sorteo',
@@ -1430,9 +1430,9 @@ const fr: Dict = {
   },
   home: {
     title: 'jeux, saveurs et découvertes en espagnol.',
-    text: 'de 2 à 3 personnes, chacune sur son téléphone. crée une salle, invite qui tu veux et jouez ensemble, tout près ou à distance.',
+    text: 'de 2 à 3 personnes, chacune sur son téléphone. crée un salon, invite qui tu veux et jouez ensemble, tout près ou à distance.',
     nav: 'accès au jeu',
-    create: 'créer une salle',
+    create: 'créer un salon',
     createText: 'commence sur ton téléphone et invite jusqu’à deux personnes.',
     join: 'entrer avec un code',
     joinText: 'tu as reçu un lien ou un code ? c’est par ici.',

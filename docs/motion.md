@@ -88,3 +88,7 @@ Every move above has a still equivalent on the same schedule: Ramiro is the mast
 | chosen game | its name arrives from ExtraLight to Black | `src/stage/Ready.module.css` |
 | winner | the name in Allo's celebratory voice: Black, `ROND` 100, two flat palette layers behind, letters landing one by one at slightly different angles for short merit winners. A final draw shows the complete name and marker immediately on both screens. Long names wrap by word | `src/stage/Result.module.css` |
 | language choice | the chosen greeting swells from Light to Black and softens a little, with a check beside it | `src/play/LangChoice.module.css` |
+| the cloth between acts | the awning falls in the color of the game, the scene changes behind it, it rises; on every screen, only on the hinges of the evening | `src/stage/Curtain.tsx` |
+| the three windows | each game's rule in a loop of 7 to 9 s; still on phones until chosen | `src/art/scene/GameWindow.tsx` |
+| the cover on the home | peeks every few seconds, tilts under the pointer, lifts on a press; the sweet settles | `src/art/scene/TastingCloche.tsx` |
+| a vote or an answer arrives | the person's marker is set down on the rail, once | `src/stage/SeatRail.module.css` |

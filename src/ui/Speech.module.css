@@ -129,7 +129,7 @@
 .behind {
   align-self: end;
   height: calc(var(--bust) * 1.02);
-  overflow: hidden;
+  clip-path: inset(-1rem -2rem 0 -1rem);
 }
 
 .phoneRamiro {

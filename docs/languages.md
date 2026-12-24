@@ -6,7 +6,7 @@
 
 | surface | language | who sets it | when it can change |
 | --- | --- | --- | --- |
-| phone | each person's own | the person, on the entry screen (four greetings: Olá · Hola · Hello · Salut); the browser's language is the default | on the entry and end screens. It never changes anyone else's screen. It is wiped with the rest of the phone's data when the seat ends, so a borrowed phone starts fresh for the next person |
+| phone | each person's own | the person, on the home page or the entry screen (four greetings: Olá · Hola · Hello · Salut); the browser's language is the default | on the entry and end screens. It never changes anyone else's screen. It is wiped with the rest of the phone's data when the seat ends, so a borrowed phone starts fresh for the next person |
 | screen (`/stage`, any number per room) | each screen's own | on the screen itself: the selector sits on its QR screen and at the bottom of the room's lobby; the browser's language is the default, and the choice is kept on that device | between matches, where the selector is shown. It never changes any phone or any other screen watching the same room, so two screens can show one match in two languages |
 
 The server never sends text to phones or screens: it sends state, and rejections carry a code that each device words in its own language. `STAGE_LANG`, which once set the single stage's language at boot, is ignored.

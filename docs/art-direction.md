@@ -1,5 +1,7 @@
 # art direction notes
 
+The idea that orders the screens, and how to make a new one, is in [the show](the-show.md).
+
 The identity comes from the Figma file. This page records how the illustrated universe is used as the place where the games happen, which outside references informed that, and which visual complements are provisional.
 
 ## product signature
@@ -57,7 +59,7 @@ The identity's own pages show a different way to set information: the poster's b
 | --- | --- | --- |
 | **paper and folio** | the page is cream; where you are is a folio in plum, parts divided by slashes, never an app bar | phone masthead (marker, nickname, "sair" over an ink rule); every phone screen; the stage's game header |
 | **the command** | one instruction per state in Allo Black, 36–58 px on the phone and up to 7.6u on the stage, first letter lowered like the poster's voice; names keep their case; on the stage a long command takes two lines in a smaller size instead of being cut | every state on both surfaces |
-| **one field** | one rounded plane of color per screen for what matters now: your color in the lobby, the game's color for its intro and controls, moss or butter for a verdict, ink for a pause. Fields are never outlined | phone lobby, vote, intro, ojos shelf, cards table, verdict, result, pause; stage vote bands |
+| **one field** | one rounded plane of color per screen for what matters now: your color in the lobby, the game's color for its intro and controls, moss or butter for a verdict, ink for a pause. Fields are never outlined | phone lobby, vote, intro, ojos shelf, cards table, verdict, result, pause |
 | **ink outlines mean feedback** | as in the scenes: a chosen vote, a held tag, focus. Containers never get one | vote choice, focus rings |
 | **the rule is the clock** | the identity's rule burns down toward the seconds, with a round head at the burning end; the seconds stay written; the last five turn rose and pulse on the roundness axis | every timer |
 | **rows, not cards** | lists are typeset under a 2 px rule with hairlines between items | the table in the phone lobby, the final score, the stage's lobby seats, the stage's scoreboard |
@@ -106,7 +108,7 @@ The 32 independent action masters live under `Illustration / Cocina / [verbo]` i
 | reference | what was checked | principle | where it lands | what we don't take |
 | --- | --- | --- | --- | --- |
 | @online.by.annie, cake and cookie sites (two Instagram reels) | only the cover frame and caption of each; the posts answer 429 to automated access and the video was not watched | ingredients and products as the controls themselves, an obvious destination (a box being filled), progress next to the destination, the instruction written next to the object | bancada: sweets are the things you move, dishes are the destinations, the count of places and pieces sits next to the tray | photographic and 3D rendering, gingham textures, script type, glass, e-commerce panels |
-| Aurélia Durand site by Granyon | the live case page (hero and first sections) and its written case | characters and color fields are the structure of the page, not pictures placed on it | Ramiro enters from the edge and crosses color planes; sweets bleed out of the vote bands | page-wide wavy transitions and cursor play |
+| Aurélia Durand site by Granyon | the live case page (hero and first sections) and its written case | characters and color fields are the structure of the page, not pictures placed on it | Ramiro enters from the edge and crosses color planes; the vote is a shopfront with a window per game | page-wide wavy transitions and cursor play |
 | Agency Eats by Isadora | the live page at desktop width | food at large scale against heavy type, one dominant object per section | each game screen has one dominant object: three sweets, one tray, one card | the dark background and dense patterns |
 | Jackbox "how to play" | the page text only; the video sits behind a cookie wall | a shared screen plus phones works when joining is one code and the host screen explains the room | QR plus a typed code, seats filling on the stage, a phone that always says where to look | their scoring, speed and audience play |
 | Paper Planes, Active Theory / Google | the experiment page description only | a private gesture becomes a shared event | private answers become a collective reveal on the stage | 3D and physics |

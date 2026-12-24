@@ -10,7 +10,7 @@ There are three games, all part of the MVP: **ojos de confitero** (spot which of
 
 One room, one competition, one referee, different presentations.
 
-- **`/`** is the home page: "criar uma sala" on a phone, or watch a room on a big screen.
+- **`/`** is the home page, in the browser's language with a picker for the other three: open a room, join one with a code, or watch it on a big screen.
 - **`/play`** is the phone, and the whole game: nickname, the room's invitation (link, QR, code), start with two, vote, then each game's scene with its controls (observe, interact, reveal), a receipt for every locked answer, every reveal with the collective result, the scoreboard, the winner, and "jogar novamente".
 - **`/stage`** is an optional screen: it shows a QR that opens a room, or watches a room by its code. It holds no seat and sends no command; any number of screens may watch one room, each in its own language.
 - **the server** owns rooms, sessions, credentials, phases, deadlines, challenges, answer keys, scores and results, and decides when each device may see what (the change in ojos, the order in bancada, a card's meaning). No phone can advance a phase, score itself or declare a winner.
@@ -34,6 +34,8 @@ The rules are not repeated here. Decisions taken where the spec is silent, and t
 Start with [product and engineering continuity](docs/continuity.md) when picking up development. The [1 December UX audit](docs/ux-audit.md) records the baseline, evidence and open decisions.
 
 ## visual system
+
+[The show](docs/the-show.md) is the idea that orders every screen: the shop opens a performance and its awning is the curtain.
 
 - **Color:** the ten primitives and the semantic aliases from the Figma variables, as CSS custom properties in `src/styles/tokens.css`. No other color is used.
 - **Type:** [Allo](https://allo.joshpuckett.me) by Josh Puckett (SIL OFL 1.1), the Regular, Bold and Black static fonts the Figma styles use, served from `public/fonts/allo` with the license. The stage scales one composition unit with the viewport so that at 1366 px wide it matches the Figma text styles.

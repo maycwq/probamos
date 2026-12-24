@@ -48,7 +48,7 @@ function Invite({ room, seats }: { room: RoomView; seats: number }) {
         {qr && <div className={pre.qr} role="img" aria-label={l.qr} dangerouslySetInnerHTML={{ __html: qr }} />}
         <div className={pre.code}>
           <span className={styles.label}>{l.codeLabel}</span>
-          <span className={pre.codeCells} aria-label={room.code.split('').join(' ')}>
+          <span className={pre.codeCells} role="img" aria-label={room.code.split('').join(' ')}>
             {room.code.split('').map((ch, i) => <span key={i} aria-hidden="true">{ch}</span>)}
           </span>
           {host && <span className={pre.codeWhere}>{l.typeAt(host)}</span>}
@@ -237,7 +237,7 @@ export function Voting({ session, you, now, send }: { session: SessionView; you:
       </RadioGroup>
       <p className={styles.quiet} role="status">
         {t.delivery.voteCloses} {you.vote ? t.vote.canChange : t.vote.secret}
-        {waiting.length > 0 && you.vote ? t.vote.missing(listNames(waiting, t)) : ''}
+        {waiting.length > 0 && you.vote ? t.vote.missing(listNames(waiting, t), waiting.length > 1) : ''}
       </p>
     </main>
   );
