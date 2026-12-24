@@ -1,4 +1,4 @@
-// The 12 official colored masters (Figma 03 · brand assets, node 548:1435).
+// The 12 official colored masters (Figma, universo ilustrativo, component "doce").
 // Files in public/art/sweets are the component groups exported from Figma with
 // no path changes; first-level layers keep their names as data-layer.
 

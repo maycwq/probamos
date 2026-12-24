@@ -1,4 +1,4 @@
-// Functional copy in four languages (05 · verbal identity: the functional text
+// Functional copy in four languages (Figma, marca, voz: the functional text
 // resolves the action on its own, with no jokes; Ramiro's voice lives apart, in
 // ramiro.ts). Portuguese is the source; every other language has the same keys.
 // Game names "ojos de confitero" and "la bancada" are names and stay in Spanish.

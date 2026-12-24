@@ -1,4 +1,4 @@
-// The lettering is a vector asset, not a type style (06 · guidelines).
+// The lettering is a vector asset, not a type style (Figma, marca).
 export function Wordmark({ tone = 'ink', className }: { tone?: 'ink' | 'cream'; className?: string }) {
   return (
     <img

@@ -25,9 +25,10 @@ Every server message is a complete snapshot filtered for its reader, so a phone 
 
 The Figma file is the source for identity, assets and behavior:
 
-- [functional spec · 07 · game experience](https://www.figma.com/design/tl4WTXeOWDWKUZEbFZyDiG/Untitled?node-id=638-897): rules, state machine, sync and failures, prize, contracts, acceptance scenarios
-- [12 colored sweets](https://www.figma.com/design/tl4WTXeOWDWKUZEbFZyDiG/Untitled?node-id=548-1435), [24 monochrome versions](https://www.figma.com/design/tl4WTXeOWDWKUZEbFZyDiG/Untitled?node-id=570-4013), [21 performances of Ramiro Migas](https://www.figma.com/design/tl4WTXeOWDWKUZEbFZyDiG/Untitled?node-id=415-2425)
-- `01 · identity` to `06 · guidelines` for the brand, palette, type and voice
+- [experiência](https://www.figma.com/design/tl4WTXeOWDWKUZEbFZyDiG/?node-id=638-897): every screen by journey, the rules and timings as they run today, and the prototype with its starting points
+- [universo ilustrativo](https://www.figma.com/design/tl4WTXeOWDWKUZEbFZyDiG/?node-id=10-5): 12 sweets, 24 one-ink versions, 32 kitchen verbs, places and props; [ramiro](https://www.figma.com/design/tl4WTXeOWDWKUZEbFZyDiG/?node-id=893-36547): 21 performances and 8 scenes
+- [marca](https://www.figma.com/design/tl4WTXeOWDWKUZEbFZyDiG/?node-id=10-3) for signature, colour, type, voice and print, [foundations](https://www.figma.com/design/tl4WTXeOWDWKUZEbFZyDiG/?node-id=10-4) for tokens and styles, [componentes](https://www.figma.com/design/tl4WTXeOWDWKUZEbFZyDiG/?node-id=893-36548) for the interface parts
+- [materiais de apoio](https://www.figma.com/design/tl4WTXeOWDWKUZEbFZyDiG/?node-id=601-4447) for the group presentation, team training, table sheets and printable cards, [assets](https://www.figma.com/design/tl4WTXeOWDWKUZEbFZyDiG/?node-id=893-36550) for files ready to export
 
 The rules are not repeated here. Decisions taken where the spec is silent, and the places where the implementation differs from it, are in [docs/product-decisions.md](docs/product-decisions.md). The few principles taken from outside references are in [docs/art-direction.md](docs/art-direction.md).
 
@@ -140,7 +141,7 @@ Production refuses development content unless `ALLOW_DEVELOPMENT_CONTENT=1`. The
 ## limitations
 
 - No iOS Safari or Android Chrome test on real devices yet; only Chromium emulation. Joining by QR on real phones, on mobile data, has to be tried on www.probamos.fun once both parts are deployed.
-- Ramiro's lines follow `05 · verbal identity` but are not reviewed by the team yet; the French ones also need a native speaker.
+- Ramiro's lines follow the voice section of the `marca` page but are not reviewed by the team yet; the French ones also need a native speaker.
 - Rounds live in the referee's memory. A restart (a deploy, or Render restarting its free instance) ends the round in progress without a winner, and the stage opens a new one by itself.
 - In ojos every phone draws the changed sweet, so the change reaches phones once the covers are down; someone reading the traffic with developer tools could read the answer. See [product decisions](docs/product-decisions.md).
 - Card illustrations are public static files, as before.

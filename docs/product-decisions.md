@@ -1,6 +1,6 @@
 # product decisions
 
-Decisions taken during implementation that complement the Figma file. The functional spec (`07 · game experience`) and the identity pages stay the main source; this file covers what they leave open, and says plainly where the implementation differs from them.
+Decisions taken during implementation that complement the Figma file. The Figma page `experiência` shows the product as it runs and the brand pages stay the main source for identity; this file covers what they leave open, and says plainly where the implementation differs from them.
 
 When an open point is decided, move it to the decided list. When a decision changes, edit it here instead of keeping the old version.
 
@@ -84,7 +84,7 @@ A result stores its ID, decision time, winner, method and both scores. A `final-
 
 **Separate deployments.** An updated referee advertises `extraLimit` in game snapshots. An updated client shows the policy only when advertised and can display a legacy result, including a genuine old terminal tie. New results always include a winning seat and `technicalDraw: false` for older clients. An old client cannot explain a final draw, so update the frontend first, refresh the stage, and let existing rounds finish before switching the WebSocket referee. A server restart loses its in-memory sessions. There is no database migration.
 
-**Handoff.** In Figma page 07, the three modality rules, state transitions, result entity, scoring and acceptance scenarios still describe the superseded terminal tie. Update those sections in the next design handoff. On the new clients the result snapshot reveals the reason, equal chances and winner together. No device runs a second reveal clock.
+**Handoff.** The Figma page `experiência` carries the current rule since 24 December 2026. On the new clients the result snapshot reveals the reason, equal chances and winner together. No device runs a second reveal clock.
 
 
 - **Every result closes itself after `resultHold`** (60 s) so borrowed phones are freed; anyone who chose "jogar novamente" is already at the room's next table. The winner's name is on the stage for the whole time, which is what the stand needs to hand anything over.

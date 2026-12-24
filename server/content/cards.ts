@@ -1,6 +1,6 @@
 import type { CardContent } from './types.ts';
 
-// Main components from 03 · brand assets / Illustration / Cocina. The card ID
+// Main components from the Figma page universo ilustrativo, "verbo de cozinha". The card ID
 // also names its isolated SVG. The fair release uses the Portuguese keys recorded with each illustration.
 function fairCard(slug: string, lemmaEs: string, canonicalPt: string, alternatives: string[], semanticScope: string, difficulty: 1 | 2 | 3 = 2): CardContent {
   return {

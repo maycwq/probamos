@@ -1,6 +1,6 @@
 # Ramiro's head
 
-Ramiro is a pastry chef from Spain who has lived long enough in Brazil to be wrong in both languages with total confidence. He is not a joke dispenser: he is someone funny who happens to live in ¿probamos?. This page says how he decides what to say, when, and when to keep quiet. The verbal identity pages in Figma stay the source for who he is; [languages.md](languages.md) says how the languages mix and [narrative-direction.md](narrative-direction.md) which game events he reacts to.
+Ramiro is a pastry chef from Spain who has lived long enough in Brazil to be wrong in both languages with total confidence. He is not a joke dispenser: he is someone funny who happens to live in ¿probamos?. This page says how he decides what to say, when, and when to keep quiet. The `ramiro` page in Figma stays the source for who he is; [languages.md](languages.md) says how the languages mix and [narrative-direction.md](narrative-direction.md) which game events he reacts to.
 
 ## Two ways of speaking
 

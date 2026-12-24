@@ -190,6 +190,7 @@
 .points small {
   display: block;
   white-space: nowrap;
+  letter-spacing: 0;
   font-size: calc(var(--u) * 1.35);
   font-weight: 700;
 }

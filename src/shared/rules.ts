@@ -1,4 +1,4 @@
-// Competition rules from Figma 07 and the amendments in docs/product-decisions.md.
+// Competition rules from the original spec and the amendments in docs/product-decisions.md.
 // These are not operational settings: changing one changes the competition.
 
 export const GAME_IDS = ['eyes', 'bancada', 'cards'] as const;

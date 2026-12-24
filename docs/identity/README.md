@@ -56,10 +56,10 @@ Change the drawing, never the exported file.
 
 Without an argument the first writes both. `cd scripts/brand && python3 -I type.py` regenerates `type.js` after a change in `strings.json` (needs `fonttools`, `brotli`, `uharfbuzz`); it sets Allo as outlines.
 
-In Figma: components on page 03, pieces on 04, rules on 06. The drawings used before this date are on the archive page.
+In Figma: signature, colour, type, graphics, voice, pieces and brand components on [marca](https://www.figma.com/design/tl4WTXeOWDWKUZEbFZyDiG/?node-id=10-3); the drawings on [universo ilustrativo](https://www.figma.com/design/tl4WTXeOWDWKUZEbFZyDiG/?node-id=10-5) and [ramiro](https://www.figma.com/design/tl4WTXeOWDWKUZEbFZyDiG/?node-id=893-36547); files ready to export on [assets](https://www.figma.com/design/tl4WTXeOWDWKUZEbFZyDiG/?node-id=893-36550). The file keeps only the current version.
 
 ## limits
 
 - No print proof. Check colour, bleed and ink gain with the printer.
 - Recognition and taste were not tested with people. Spanish and French copy need a native reader.
-- Still in the earlier drawing: the lobby and farewell scenery, the notebook and phone of the home, and the 24 monochrome sweets in Figma. The kitchen actions keep their original gestures and food under the new head.
+- Still in the earlier drawing: the lobby and farewell scenery, the notebook and phone of the home, and the 24 monochrome sweets in Figma.
