@@ -326,6 +326,11 @@ async function rehearse(game, lang, secondLang, ending) {
       for (const [i, page] of [a,b,c].entries()) await page.getByRole('radio').nth(i).click();
       await stage.getByText(t.stage.ready.tie(1), { exact: true }).waitFor();
       await stage.getByText(t.competition.policy(MAX_TIEBREAKS_BY_GAME.cards), { exact: false }).waitFor();
+      // The rules stand on the counter's front: every line inside it, in every language.
+      assert(await stage.locator('[class*="_counter_"]').first().evaluate(counter => {
+        const box = counter.getBoundingClientRect();
+        return [...counter.querySelectorAll('p')].every(p => { const r = p.getBoundingClientRect(); return r.top >= box.top && r.bottom <= box.bottom; });
+      }), 'the rules fit the counter');
       const clock = await stage.locator('section [data-size="normal"]').boundingBox();
       const rail = await stage.locator('section ol').boundingBox();
       assert(clock.y + clock.height < rail.y, 'intro clock clears the player rail');

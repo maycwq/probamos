@@ -50,7 +50,7 @@ The referee's clock doesn't wait for it: about a second of the vote and of the 8
 `src/stage/Ready.tsx`. One wall, one prop and one giant name per game, with Ramiro behind the counter. The rules live on the counter because that is where they are read.
 
 ### 4. The marks ¿ ?
-The two marks of the signature frame what isn't known yet: the verb on the card, the cover on the counter. When there is an answer they are gone. They are never used as decoration.
+The two marks of the signature frame what isn't known yet: the verb on the card, the cover on the counter. When there is an answer they are gone. They are never used as decoration, and never overlap the word between them.
 
 ### 5. The moment
 `src/i18n/moment.ts`. One sentence of the result says what happened in this match: "só Maria sabia: sofreír é refogar." It comes from what everybody already saw at the reveals, prefers something a person who didn't win managed alone, never grades anyone, and stays silent if this screen missed a round or nothing stood out.

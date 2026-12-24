@@ -4,7 +4,7 @@
   inset: 0;
   overflow: hidden;
   --rail: calc(var(--u) * 9.5);
-  --counter: calc(var(--u) * 13);
+  --counter: calc(var(--u) * 13.6);
   --floor: calc(var(--rail) + var(--counter));
   --wall: var(--lilac);
   background: var(--wall);
@@ -81,9 +81,9 @@
   box-sizing: border-box;
   padding: calc(var(--u) * 2.4) calc(var(--u) * 4) calc(var(--u) * .8);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) calc(var(--u) * 27);
+  grid-template-columns: minmax(0, 1fr) calc(var(--u) * 23);
   align-items: center;
-  gap: calc(var(--u) * 5);
+  gap: calc(var(--u) * 3);
   background:
     linear-gradient(var(--scene-wood-1) 0 60%, var(--scene-wood-3) 60%) 0 0 / 100% calc(var(--u) * 1.6) no-repeat,
     var(--plum);

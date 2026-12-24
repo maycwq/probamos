@@ -100,7 +100,7 @@
   font: 900 calc(var(--w) * 0.5) / 0.8 var(--font);
 }
 .open { left: calc(var(--w) * 0.07); top: calc(var(--w) * 0.02); }
-.shut { right: calc(var(--w) * 0.07); bottom: calc(var(--w) * 0.24); }
+.shut { right: calc(var(--w) * 0.07); bottom: calc(var(--w) * 0.06); }
 
 .verb {
   position: relative;
@@ -112,7 +112,8 @@
 
 .hint {
   position: absolute;
-  inset-inline: calc(var(--w) * 0.08);
+  /* Beside the closing mark, never under it. */
+  inset-inline: calc(var(--w) * 0.08) calc(var(--w) * 0.42);
   bottom: calc(var(--w) * 0.07);
   font: 700 calc(var(--w) * 0.055) / 1.2 var(--font);
   color: var(--plum);
